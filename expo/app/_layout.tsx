@@ -106,6 +106,7 @@ export default function RootLayout() {
                     <Stack.Protected guard={onboarding.done} redirectTo={{ name: "boas-vindas" }}>
                       <Stack.Screen name="(tabs)" />
                       <Stack.Screen name="materia/[id]" />
+                      <Stack.Screen name="pasta/[id]" />
                     </Stack.Protected>
                   </Stack>
                 </ExpandHost>

@@ -1,27 +1,16 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { type AndroidSymbol, SymbolView } from "expo-symbols";
+import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
-import type { SFSymbol } from "sf-symbols-typescript";
 
 import { useToast } from "@/components/ui/Toast";
+import { type Folder, folders, type Glyph, glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
 import { useTabInsets } from "@/lib/tabInsets";
-import { space, useAppColorScheme, useThemeColors } from "@/lib/theme";
+import { space, useThemeColors } from "@/lib/theme";
 
 const BLUE = "#1d6fe0";
-
-const folders = [
-  { id: "documentos", name: "Documentos" },
-  { id: "fotografias", name: "Fotografias" },
-  { id: "videos", name: "Vídeos" },
-  { id: "musica", name: "Música" },
-] as const;
-
-type Glyph = { ios: SFSymbol; android: AndroidSymbol; web: AndroidSymbol };
-
-const glyph = (ios: SFSymbol, md: AndroidSymbol): Glyph => ({ ios, android: md, web: md });
 
 const icons = {
   menu: glyph("line.3.horizontal", "menu"),
@@ -38,25 +27,6 @@ const menuItems = [
   { id: "transferencias", title: "Transferências", subtitle: "Ficheiros recebidos e descarregados", icon: glyph("arrow.down.to.line", "download") },
   { id: "externas", title: "Unidades externas", subtitle: "Dispositivos ligados", icon: glyph("externaldrive", "usb") },
 ] as const;
-
-const kinds = {
-  documentos: { icon: glyph("doc.text", "description"), color: "#1d6fe0", tint: "#1d6fe01f" },
-  fotografias: { icon: glyph("photo", "image"), color: "#d9622b", tint: "#d9622b1f" },
-  videos: { icon: glyph("video", "videocam"), color: "#17915a", tint: "#17915a1f" },
-  musica: { icon: glyph("music.note", "music_note"), color: "#7a4bd6", tint: "#7a4bd61f" },
-};
-
-function useSurface() {
-  const dark = useAppColorScheme() === "dark";
-  const colors = useThemeColors();
-  return {
-    page: dark ? colors.background : "#f5f6f8",
-    card: dark ? colors.card : "#ffffff",
-    search: dark ? colors.input : "#e9ebef",
-    text: colors.foreground,
-    muted: colors.mutedForeground,
-  };
-}
 
 function RoundButton({ icon, label, onPress }: { icon: Glyph; label: string; onPress: () => void }) {
   const c = useSurface();
@@ -75,8 +45,8 @@ function RoundButton({ icon, label, onPress }: { icon: Glyph; label: string; onP
   );
 }
 
-function IconTile({ kind, size }: { kind: keyof typeof kinds; size: number }) {
-  const { icon, color, tint } = kinds[kind];
+function IconTile({ folder, size }: { folder: Folder; size: number }) {
+  const { icon, color, tint } = folder;
   return (
     <View style={{ width: size, height: size, borderRadius: size * 0.32, backgroundColor: tint, alignItems: "center", justifyContent: "center" }}>
       <SymbolView name={icon} size={size * 0.52} tintColor={color} />
@@ -175,10 +145,10 @@ export default function HomeScreen() {
             key={folder.id}
             accessibilityRole="button"
             accessibilityLabel={folder.name}
-            onPress={openFiles}
+            onPress={() => router.push({ pathname: "/pasta/[id]", params: { id: folder.id } })}
             style={{ ...card, width: "48%", padding: space.inset }}
           >
-            <IconTile kind={folder.id} size={50} />
+            <IconTile folder={folder} size={50} />
             <Text style={{ fontSize: 16, fontWeight: "700", color: c.text, marginTop: space.item }}>{folder.name}</Text>
           </Pressable>
         ))}

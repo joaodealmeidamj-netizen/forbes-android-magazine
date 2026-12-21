@@ -2,16 +2,16 @@ import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
-import { useToast } from "@/components/ui/Toast";
 import { type Glyph, glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
+import { type InfoId, showInfo } from "@/lib/panel";
 import { useTabInsets } from "@/lib/tabInsets";
 import { space } from "@/lib/theme";
 
 const PURPLE = "#7a78dc";
 const RED = "#d64545";
 
-type Row = { title: string; subtitle?: string; icon: Glyph; href?: "/privacidade" | "/politica" | "/nuvem" | "/ficheiros" };
+type Row = { title: string; subtitle?: string; icon: Glyph; href?: "/privacidade" | "/politica" | "/nuvem" | "/ficheiros"; info?: InfoId };
 
 const services: Row[] = [
   { title: "Omnia Cloud", subtitle: "Sincronização e cópias de segurança", icon: glyph("cloud", "cloud"), href: "/nuvem" },
@@ -19,20 +19,19 @@ const services: Row[] = [
 ];
 
 const settings: Row[] = [
-  { title: "Notificações", icon: glyph("bell", "notifications") },
+  { title: "Notificações", icon: glyph("bell", "notifications"), info: "notificacoes" },
   { title: "Privacidade e segurança", icon: glyph("checkmark.shield", "verified_user"), href: "/privacidade" },
-  { title: "Idioma e região", icon: glyph("globe", "language") },
-  { title: "Ajuda e suporte", icon: glyph("questionmark.circle", "help") },
+  { title: "Idioma e região", icon: glyph("globe", "language"), info: "idioma" },
+  { title: "Ajuda e suporte", icon: glyph("questionmark.circle", "help"), info: "ajuda" },
   { title: "Sobre a Omnia", icon: glyph("info.circle", "info"), href: "/politica" },
 ];
 
 export default function PerfilScreen() {
   const insets = useTabInsets();
   const c = useSurface();
-  const toast = useToast();
-  const soon = () => {
+  const explain = (id: InfoId) => () => {
     tick();
-    toast.show({ message: "Em breve" });
+    showInfo(id);
   };
   const card = { backgroundColor: c.card, borderRadius: 22, marginTop: space.inset } as const;
 
@@ -44,7 +43,7 @@ export default function PerfilScreen() {
           accessibilityRole="button"
           accessibilityLabel={row.title}
           onPress={() => {
-            if (!row.href) return soon();
+            if (!row.href) return row.info && explain(row.info)();
             tick();
             router.push(row.href);
           }}
@@ -69,7 +68,7 @@ export default function PerfilScreen() {
     >
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <Text accessibilityRole="header" style={{ fontSize: 24, fontWeight: "700", color: c.text }}>Perfil</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Definições" onPress={soon} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Definições" onPress={explain("definicoes")} hitSlop={12}>
           <SymbolView name={glyph("gearshape", "settings")} size={26} tintColor={c.text} />
         </Pressable>
       </View>
@@ -80,7 +79,7 @@ export default function PerfilScreen() {
         </View>
         <Text style={{ fontSize: 24, fontWeight: "700", color: c.text, marginTop: space.inset }}>Utilizador Omnia</Text>
         <Text style={{ fontSize: 14, color: c.muted, marginTop: space.stack }}>Omnia ID · Não associado</Text>
-        <Pressable accessibilityRole="button" onPress={soon} hitSlop={8} style={{ paddingVertical: space.inset }}>
+        <Pressable accessibilityRole="button" onPress={explain("editarPerfil")} hitSlop={8} style={{ paddingVertical: space.inset }}>
           <Text style={{ fontSize: 14, color: c.muted }}>Editar perfil</Text>
         </Pressable>
       </View>
@@ -111,7 +110,7 @@ export default function PerfilScreen() {
       {group(services, PURPLE)}
       {group(settings, c.muted)}
 
-      <Pressable accessibilityRole="button" onPress={soon} style={{ alignItems: "center", paddingTop: space.group, paddingBottom: space.stack }}>
+      <Pressable accessibilityRole="button" onPress={explain("terminarSessao")} style={{ alignItems: "center", paddingTop: space.group, paddingBottom: space.stack }}>
         <Text style={{ fontSize: 16, fontWeight: "600", color: RED }}>Terminar sessão</Text>
       </Pressable>
       <Text style={{ fontSize: 12, color: c.muted, textAlign: "center" }}>Omnia · A tua vida digital, num só lugar.</Text>

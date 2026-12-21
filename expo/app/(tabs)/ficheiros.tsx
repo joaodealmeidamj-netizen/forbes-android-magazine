@@ -4,9 +4,10 @@ import { useState } from "react";
 import { Modal, Platform, Pressable, ScrollView, Text, useWindowDimensions, View, type GestureResponderEvent } from "react-native";
 
 import { FolderArt } from "@/components/FileArt";
-import { useToast } from "@/components/ui/Toast";
 import { type FolderId, type Glyph, glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
+import { allFolders, createFolder, type MyFolder, removeFolder, renameFolder, setFolderDeleted, useMyFolders } from "@/lib/myFolders";
+import { type InfoId, showInfo, showPanel } from "@/lib/panel";
 import { useTabInsets } from "@/lib/tabInsets";
 import { space } from "@/lib/theme";
 
@@ -53,29 +54,115 @@ const icons = {
   card: glyph("sdcard", "sd_card"),
 };
 
+type Target = { own?: MyFolder };
+type Order = "original" | "az" | "za";
+
+// Menu entries that only explain themselves for now.
+const actionInfo: Record<string, InfoId> = {
+  Selecionar: "selecionar",
+  Copiar: "copiar",
+  Mover: "mover",
+  Partilhar: "partilhar",
+  "Importar ficheiro": "importar",
+};
+
 /** Also the "Unidades externas" page, which passes `external`. */
 export default function FicheirosScreen({ external = false }: { external?: boolean }) {
   const insets = useTabInsets();
   const c = useSurface();
-  const toast = useToast();
   const { height } = useWindowDimensions();
   const [grid, setGrid] = useState(false);
-  const [menu, setMenu] = useState<{ items: Item[]; y: number; left: boolean } | null>(null);
+  const [menu, setMenu] = useState<{ items: Item[]; y: number; left: boolean; target?: Target } | null>(null);
+  const [order, setOrder] = useState<Order>("original");
+  const mine = useMyFolders();
 
-  const soon = () => toast.show({ message: "Em breve" });
   // Opens beside the pressed button, moved up when it would leave the screen.
-  const open = (items: Item[], left = false) => (e: GestureResponderEvent) => {
+  const open = (items: Item[], left = false, target?: Target) => (e: GestureResponderEvent) => {
     tick();
     const tall = items.length * 52 + 24;
     const y = Math.max(space.group, Math.min(e.nativeEvent.pageY + 20, height - tall - insets.bottom - space.group));
-    setMenu({ items, y, left });
+    setMenu({ items, y, left, target });
   };
 
   const round = { width: 46, height: 46, borderRadius: 23, backgroundColor: c.search, alignItems: "center", justifyContent: "center" } as const;
   const heading = { fontSize: 17, fontWeight: "600", color: c.text, marginTop: space.margin, marginBottom: space.stack } as const;
   const line = { height: 1, backgroundColor: c.search } as const;
-  const more = (name: string) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Opções de ${name}`} onPress={open(fileActions)} hitSlop={8} style={{ padding: 8 }}>
+  const rows = [
+    ...folderRows.map((f) => ({ ...f, own: undefined as MyFolder | undefined })),
+    ...mine
+      .filter((f) => !f.deleted)
+      .map((f) => ({ name: f.name, color: "#5b8def", symbol: glyph("folder.fill", "folder"), id: undefined, own: f })),
+  ];
+  if (order !== "original") rows.sort((a, b) => a.name.localeCompare(b.name, "pt") * (order === "az" ? 1 : -1));
+
+  const newFolder = () => {
+    if (external) return showInfo("semUnidade");
+    showPanel({
+      icon: glyph("folder.badge.plus", "create_new_folder"),
+      title: "Nova pasta",
+      text: "Cria uma pasta tua para organizar ficheiros.",
+      input: { placeholder: "Nome da pasta", label: "Criar pasta", onSubmit: createFolder },
+    });
+  };
+  const trash = () => {
+    const gone = allFolders().filter((f) => f.deleted);
+    showPanel({
+      icon: glyph("trash", "delete"),
+      title: "Eliminados",
+      text: gone.length ? "Toca numa pasta para a restaurar ou apagar de vez." : "As pastas que eliminares ficam aqui. Ainda não há nada.",
+      choices: gone.map((f) => ({
+        label: f.name,
+        onPress: () =>
+          showPanel({
+            icon: glyph("trash", "delete"),
+            title: f.name,
+            text: "O que queres fazer com esta pasta?",
+            choices: [
+              { label: "Restaurar", onPress: () => setFolderDeleted(f.id, false) },
+              { label: "Apagar de vez", danger: true, onPress: () => removeFolder(f.id) },
+            ],
+          }),
+      })),
+    });
+  };
+  const sort = () =>
+    showPanel({
+      icon: glyph("arrow.up.arrow.down", "swap_vert"),
+      title: "Ordenar",
+      text: "Escolhe a ordem das pastas.",
+      choices: (
+        [
+          ["original", "Ordem original"],
+          ["az", "Nome (A a Z)"],
+          ["za", "Nome (Z a A)"],
+        ] as const
+      ).map(([value, label]) => ({ label, selected: order === value, onPress: () => setOrder(value) })),
+    });
+
+  const run = (label: string, own?: MyFolder) => {
+    if (label === "Nova pasta") return newFolder();
+    if (label === "Eliminados") return trash();
+    if (label === "Ordenar") return external ? showInfo("ordenar") : sort();
+    if (label !== "Mudar o nome" && label !== "Eliminar") return showInfo(actionInfo[label]);
+    if (!own) return showInfo("pastaDoSistema");
+    if (label === "Eliminar") {
+      return showPanel({
+        icon: glyph("trash", "delete"),
+        title: `Eliminar "${own.name}"?`,
+        text: "A pasta vai para Eliminados e podes restaurá-la depois.",
+        choices: [{ label: "Eliminar", danger: true, onPress: () => setFolderDeleted(own.id, true) }],
+      });
+    }
+    showPanel({
+      icon: glyph("square.and.pencil", "edit_square"),
+      title: "Mudar o nome",
+      text: "Escreve o novo nome da pasta.",
+      input: { initial: own.name, placeholder: "Nome da pasta", label: "Guardar", onSubmit: (name) => renameFolder(own.id, name) },
+    });
+  };
+
+  const more = (name: string, own?: MyFolder) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={`Opções de ${name}`} onPress={open(fileActions, false, { own })} hitSlop={8} style={{ padding: 8 }}>
       <SymbolView name={icons.more} size={22} tintColor={c.text} />
     </Pressable>
   );
@@ -142,15 +229,16 @@ export default function FicheirosScreen({ external = false }: { external?: boole
 
           <Text style={heading}>Pastas</Text>
           <View style={grid ? { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" } : undefined}>
-            {folderRows.map((f) => (
+            {rows.map((f) => (
               <Pressable
-                key={f.name}
+                key={f.own?.id ?? f.name}
                 accessibilityRole="button"
                 accessibilityLabel={f.name}
                 onPress={() => {
                   tick();
                   if (f.id) router.push({ pathname: "/pasta/[id]", params: { id: f.id } });
-                  else soon();
+                  else if (f.own) showPanel({ icon: glyph("folder", "folder"), title: f.name, text: "Esta pasta está vazia. Poderás juntar ficheiros quando o acesso ao telefone estiver ligado." });
+                else showInfo("transferencias");
                 }}
                 style={
                   grid
@@ -160,7 +248,7 @@ export default function FicheirosScreen({ external = false }: { external?: boole
               >
                 <FolderArt color={f.color} symbol={f.symbol} size={grid ? 88 : 52} />
                 <Text style={{ flex: grid ? undefined : 1, fontSize: 17, fontWeight: "500", color: c.text }}>{f.name}</Text>
-                {more(f.name)}
+                {more(f.name, f.own)}
               </Pressable>
             ))}
           </View>
@@ -169,7 +257,7 @@ export default function FicheirosScreen({ external = false }: { external?: boole
             accessibilityRole="button"
             onPress={() => {
               tick();
-              soon();
+              newFolder();
             }}
             style={{ flexDirection: "row", alignItems: "center", gap: space.inset, minHeight: 60 }}
           >
@@ -193,7 +281,7 @@ export default function FicheirosScreen({ external = false }: { external?: boole
                   onPress={() => {
                     tick();
                     setMenu(null);
-                    soon();
+                    run(item.label, menu.target?.own);
                   }}
                   style={{ flexDirection: "row", alignItems: "center", gap: space.inset, minHeight: 52, paddingHorizontal: space.inset, borderTopWidth: item.danger ? 1 : 0, borderTopColor: c.search }}
                 >

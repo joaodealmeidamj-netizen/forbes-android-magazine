@@ -11,11 +11,11 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 
-import { useToast } from "@/components/ui/Toast";
 import { findFolder, type Glyph, glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { tempo, useReduceMotion } from "@/lib/motion";
+import { showInfo } from "@/lib/panel";
 import { space } from "@/lib/theme";
 
 // The phones slide the page in themselves; Quick view has no page transition, so the page draws the same slide.
@@ -73,7 +73,6 @@ export default function FolderScreen() {
   const insets = useSafeAreaInsets();
   const c = useSurface();
   const [filterId, setFilterId] = useState<string | undefined>(undefined);
-  const toast = useToast();
   const [grid, setGrid] = useState(false);
   const [menu, setMenu] = useState(false);
   const reduceMotion = useReduceMotion();
@@ -151,7 +150,7 @@ export default function FolderScreen() {
                 onPress={() => {
                   tick();
                   setMenu(false);
-                  toast.show({ message: "Em breve" });
+                  showInfo(label === "Ordenar" ? "ordenar" : "selecionar");
                 }}
                 style={{ minHeight: 48, justifyContent: "center", paddingHorizontal: space.inset }}
               >

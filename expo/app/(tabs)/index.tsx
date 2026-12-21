@@ -4,9 +4,9 @@ import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 
-import { useToast } from "@/components/ui/Toast";
 import { type Folder, folders, type Glyph, glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
+import { showInfo } from "@/lib/panel";
 import { useTabInsets } from "@/lib/tabInsets";
 import { space, useThemeColors } from "@/lib/theme";
 
@@ -103,9 +103,7 @@ export default function HomeScreen() {
   const insets = useTabInsets();
   const colors = useThemeColors();
   const c = useSurface();
-  const toast = useToast();
   const [menuOpen, setMenuOpen] = useState(false);
-  const soon = () => toast.show({ message: "Em breve" });
   const openFiles = () => router.navigate("/ficheiros");
   const card = { backgroundColor: c.card, borderRadius: 22 };
 
@@ -166,7 +164,7 @@ export default function HomeScreen() {
           if (id === "dispositivo") openFiles();
           else if (id === "externas") router.push("/unidades");
           else if (id === "cloud") router.navigate("/nuvem");
-          else soon();
+          else if (id === "transferencias") showInfo("transferencias");
         }}
       />
     </ScrollView>

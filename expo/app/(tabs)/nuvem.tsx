@@ -3,9 +3,9 @@ import { SymbolView } from "expo-symbols";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { FolderArt } from "@/components/FileArt";
-import { useToast } from "@/components/ui/Toast";
 import { folders, glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
+import { showInfo } from "@/lib/panel";
 import { useTabInsets } from "@/lib/tabInsets";
 import { space, useAppColorScheme } from "@/lib/theme";
 
@@ -21,12 +21,7 @@ export default function NuvemScreen() {
   const insets = useTabInsets();
   const c = useSurface();
   const dark = useAppColorScheme() === "dark";
-  const toast = useToast();
   const blue = dark ? "#74b0ff" : "#1d6fe0";
-  const soon = () => {
-    tick();
-    toast.show({ message: "Em breve" });
-  };
   const card = { backgroundColor: c.card, borderRadius: 22 } as const;
   const title = { fontSize: 19, fontWeight: "700", color: c.text, marginTop: space.group, marginBottom: space.item } as const;
 
@@ -79,7 +74,10 @@ export default function NuvemScreen() {
 
       <Pressable
         accessibilityRole="button"
-        onPress={soon}
+        onPress={() => {
+          tick();
+          showInfo("carregar");
+        }}
         style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.stack, minHeight: 56, borderRadius: 28, backgroundColor: blue, marginTop: space.margin }}
       >
         <SymbolView name={glyph("square.and.arrow.up", "upload")} size={22} tintColor={dark ? "#0d0d0d" : "#ffffff"} />

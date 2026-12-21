@@ -22,6 +22,9 @@ import { space } from "@/lib/theme";
 const SLIDES_ITSELF = Platform.OS === "web";
 const SLIDE = 64;
 
+// Which reader opens the files of each folder.
+const readerOf = { documentos: "documento", fotografias: "foto", videos: "video", musica: "musica" } as const;
+
 function goBack() {
   if (router.canGoBack()) router.back();
   else router.replace("/");
@@ -137,6 +140,17 @@ export default function FolderScreen() {
         {/* No files are read yet, so there is nothing to list: one quiet line, no card. */}
         <ScrollView contentContainerStyle={{ flexGrow: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: space.margin, paddingBottom: insets.bottom + space.group }}>
           <Text style={{ fontSize: 16, color: c.muted, textAlign: "center" }}>{filter.emptyTitle}</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              tick();
+              router.push({ pathname: "/ver/[tipo]", params: { tipo: readerOf[folder.id] } });
+            }}
+            hitSlop={8}
+            style={{ marginTop: space.item, minHeight: 44, justifyContent: "center" }}
+          >
+            <Text style={{ fontSize: 15, fontWeight: "600", color: folder.color }}>Ver o leitor de exemplo</Text>
+          </Pressable>
         </ScrollView>
       </Animated.View>
 

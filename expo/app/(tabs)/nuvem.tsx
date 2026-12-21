@@ -3,9 +3,10 @@ import { SymbolView } from "expo-symbols";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { FolderArt } from "@/components/FileArt";
+import { createCloudFolder, deleteCloudFolder, renameCloudFolder, type CloudFolder, useCloud } from "@/lib/cloud";
 import { folders, glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
-import { showInfo } from "@/lib/panel";
+import { showInfo, showPanel } from "@/lib/panel";
 import { useTabInsets } from "@/lib/tabInsets";
 import { space, useAppColorScheme } from "@/lib/theme";
 
@@ -17,9 +18,55 @@ const art = {
   musica: { color: "#8275e0", symbol: glyph("music.note", "music_note") },
 } as const;
 
+const newCloudFolder = () =>
+  showPanel({
+    icon: glyph("folder.badge.plus", "create_new_folder"),
+    title: "Nova pasta na nuvem",
+    text: "Esta pasta fica só na nuvem. Não aparece na página Ficheiros do telefone.",
+    input: { placeholder: "Nome da pasta", label: "Criar pasta", onSubmit: createCloudFolder },
+  });
+
+const openCloudFolder = (folder: CloudFolder) =>
+  showPanel({
+    icon: glyph("folder", "folder"),
+    title: folder.name,
+    text: "Esta pasta está vazia. Vais poder guardar aqui ficheiros quando a Omnia Cloud estiver ligada.",
+  });
+
+const cloudFolderOptions = (folder: CloudFolder) =>
+  showPanel({
+    icon: glyph("folder", "folder"),
+    title: folder.name,
+    text: "O que queres fazer com esta pasta?",
+    choices: [
+      {
+        label: "Mudar o nome",
+        onPress: () =>
+          showPanel({
+            icon: glyph("square.and.pencil", "edit_square"),
+            title: "Mudar o nome",
+            text: "Escreve o novo nome da pasta.",
+            input: { initial: folder.name, placeholder: "Nome da pasta", label: "Guardar", onSubmit: (name) => renameCloudFolder(folder.id, name) },
+          }),
+      },
+      {
+        label: "Eliminar",
+        danger: true,
+        onPress: () =>
+          showPanel({
+            icon: glyph("trash", "delete"),
+            title: `Eliminar "${folder.name}"?`,
+            text: "A pasta e o que tiver dentro são apagados da nuvem. Isto não se pode desfazer.",
+            choices: [{ label: "Eliminar de vez", danger: true, onPress: () => deleteCloudFolder(folder.id) }],
+          }),
+      },
+    ],
+  });
+
 export default function NuvemScreen() {
   const insets = useTabInsets();
   const c = useSurface();
+  const { folders: mine, sent } = useCloud();
   const dark = useAppColorScheme() === "dark";
   const blue = dark ? "#74b0ff" : "#1d6fe0";
   const card = { backgroundColor: c.card, borderRadius: 22 } as const;
@@ -45,6 +92,63 @@ export default function NuvemScreen() {
           <Text style={{ fontSize: 13, color: c.muted }}>0 B utilizados</Text>
         </View>
         <View style={{ height: 8, borderRadius: 4, backgroundColor: c.search, marginTop: space.inset }} />
+      </View>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Conteúdo partilhado"
+        onPress={() => {
+          tick();
+          router.push("/partilhado");
+        }}
+        style={{ ...card, flexDirection: "row", alignItems: "center", gap: space.inset, padding: space.inset, marginTop: space.item }}
+      >
+        <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: blue + "22", alignItems: "center", justifyContent: "center" }}>
+          <SymbolView name={glyph("person.2.fill", "group")} size={26} tintColor={blue} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontSize: 16, fontWeight: "700", color: c.text }}>Conteúdo partilhado</Text>
+          <Text style={{ fontSize: 13, color: c.muted, marginTop: 2 }}>
+            {sent.length ? `${sent.length} ${sent.length === 1 ? "envio" : "envios"}` : "Recebe e envia ficheiros pelo ID"}
+          </Text>
+        </View>
+        <SymbolView name={glyph("chevron.right", "chevron_right")} size={20} tintColor={c.muted} />
+      </Pressable>
+
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+        <Text accessibilityRole="header" style={title}>As minhas pastas</Text>
+        <Pressable accessibilityRole="button" onPress={() => { tick(); newCloudFolder(); }} hitSlop={12} style={{ marginTop: space.group, marginBottom: space.item }}>
+          <Text style={{ fontSize: 14, fontWeight: "600", color: blue }}>Nova pasta</Text>
+        </Pressable>
+      </View>
+      <View style={card}>
+        {mine.length === 0 ? (
+          <Text style={{ fontSize: 15, color: c.muted, textAlign: "center", padding: space.group }}>
+            Ainda não criaste pastas na nuvem
+          </Text>
+        ) : (
+          mine.map((folder, i) => (
+            <Pressable
+              key={folder.id}
+              accessibilityRole="button"
+              accessibilityLabel={folder.name}
+              onPress={() => { tick(); openCloudFolder(folder); }}
+              style={{ flexDirection: "row", alignItems: "center", gap: space.inset, minHeight: 64, paddingLeft: space.inset, borderTopWidth: i ? 1 : 0, borderTopColor: c.search }}
+            >
+              <SymbolView name={glyph("folder.fill", "folder")} size={30} tintColor="#5b8def" />
+              <Text numberOfLines={1} style={{ flex: 1, fontSize: 16, fontWeight: "500", color: c.text }}>{folder.name}</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Opções de ${folder.name}`}
+                onPress={() => { tick(); cloudFolderOptions(folder); }}
+                hitSlop={8}
+                style={{ padding: space.item }}
+              >
+                <SymbolView name={glyph("ellipsis", "more_horiz")} size={22} tintColor={c.text} />
+              </Pressable>
+            </Pressable>
+          ))
+        )}
       </View>
 
       <Text accessibilityRole="header" style={title}>Todos os ficheiros</Text>

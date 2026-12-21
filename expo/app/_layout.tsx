@@ -106,7 +106,8 @@ export default function RootLayout() {
                     <Stack.Protected guard={onboarding.done} redirectTo={{ name: "boas-vindas" }}>
                       <Stack.Screen name="(tabs)" />
                       <Stack.Screen name="materia/[id]" />
-                      <Stack.Screen name="pasta/[id]" />
+                      {/* A folder slides in over the home page like the next page of the same app (Android's default looks like another app opening). */}
+                      <Stack.Screen name="pasta/[id]" options={{ animation: Platform.OS === "android" ? "slide_from_right" : "default" }} />
                     </Stack.Protected>
                   </Stack>
                 </ExpandHost>

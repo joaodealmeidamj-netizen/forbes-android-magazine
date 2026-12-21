@@ -1,4 +1,5 @@
-import { router } from "expo-router";
+import { Redirect, router } from "expo-router";
+import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -10,6 +11,11 @@ type Props = { title: string; sections: { heading: string; text: string }[] };
 export function LegalPage({ title, sections }: Props) {
   const insets = useSafeAreaInsets();
   const c = useThemeColors();
+  // These pages are only ever reached from a link. Opened with nothing behind them
+  // (a reload or a restored address), they would trap the reader, so the app opens normally instead.
+  const [openedDirectly] = useState(() => !router.canGoBack());
+
+  if (openedDirectly) return <Redirect href="/" />;
 
   return (
     <ScrollView
@@ -19,7 +25,7 @@ export function LegalPage({ title, sections }: Props) {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Voltar"
-        onPress={() => router.back()}
+        onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
         style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}
       >
         <Text style={{ color: c.primary, fontSize: 17 }}>‹ Voltar</Text>

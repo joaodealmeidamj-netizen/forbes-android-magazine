@@ -1,5 +1,4 @@
-import { router } from "expo-router";
-import { FlatList, Pressable, Text, View } from "react-native";
+import { FlatList, Text, View } from "react-native";
 
 import { RowSeparator, StoryRow } from "@/components/StoryRow";
 import { stories } from "@/lib/content";
@@ -24,9 +23,6 @@ export default function SearchScreen() {
           <Text accessibilityRole="header" className="text-foreground" style={{ fontFamily: serif, fontSize: 34, lineHeight: 40 }}>
             Descobrir
           </Text>
-          <Pressable accessibilityRole="search" accessibilityLabel="Pesquisar" onPress={() => router.push("/pesquisa")} className="rounded-2xl bg-muted px-inset py-inset">
-            <Text className="text-[16px] text-muted-foreground">Pesquisar ficheiros e conteúdos</Text>
-          </Pressable>
         </View>
       }
       ListEmptyComponent={<Text className="px-margin pt-group text-[17px] text-muted-foreground">Ainda não há conteúdos para descobrir.</Text>}

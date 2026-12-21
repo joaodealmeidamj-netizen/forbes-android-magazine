@@ -4,8 +4,6 @@ import { useState } from "react";
 import { Modal, Pressable, ScrollView, Text, TextInput, View, type GestureResponderEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { RowSeparator, StoryRow } from "@/components/StoryRow";
-import { stories } from "@/lib/content";
 import { glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
 import { space } from "@/lib/theme";
@@ -23,20 +21,12 @@ const icons = {
   clear: glyph("xmark", "close"),
 };
 
-/** Lowercase with accents removed, so "cafe" finds "café". */
-function fold(text: string) {
-  return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-}
-
 export default function PesquisaScreen() {
   const insets = useSafeAreaInsets();
   const c = useSurface();
   const [query, setQuery] = useState("");
   const [chosen, setChosen] = useState<Record<string, string>>({});
   const [menu, setMenu] = useState<{ filter: (typeof filters)[number]; x: number; y: number } | null>(null);
-
-  const q = fold(query.trim());
-  const results = q ? stories.filter((s) => fold(`${s.title} ${s.deck} ${s.section} ${s.author} ${s.body.join(" ")}`).includes(q)) : [];
 
   const open = (filter: (typeof filters)[number]) => (e: GestureResponderEvent) => {
     tick();
@@ -86,23 +76,16 @@ export default function PesquisaScreen() {
           ))}
         </View>
 
-        {q ? (
-          results.length ? (
-            results.map((story, i) => (
-              <View key={story.id}>
-                {i > 0 ? <RowSeparator /> : null}
-                <StoryRow story={story} />
-              </View>
-            ))
+        <View style={{ paddingHorizontal: space.margin }}>
+          {query.trim() ? (
+            <Text style={{ fontSize: 15, color: c.muted }}>Nenhum ficheiro encontrado para “{query.trim()}”.</Text>
           ) : (
-            <Text style={{ fontSize: 16, color: c.muted, paddingHorizontal: space.margin }}>Nada encontrado para “{query.trim()}”.</Text>
-          )
-        ) : (
-          <View style={{ paddingHorizontal: space.margin }}>
-            <Text accessibilityRole="header" style={{ fontSize: 16, fontWeight: "600", color: c.text }}>Abertos recentemente</Text>
-            <Text style={{ fontSize: 15, color: c.muted, marginTop: space.inset }}>Ainda sem ficheiros abertos</Text>
-          </View>
-        )}
+            <>
+              <Text accessibilityRole="header" style={{ fontSize: 16, fontWeight: "600", color: c.text }}>Abertos recentemente</Text>
+              <Text style={{ fontSize: 15, color: c.muted, marginTop: space.inset }}>Ainda sem ficheiros abertos</Text>
+            </>
+          )}
+        </View>
       </ScrollView>
 
       <Modal visible={menu !== null} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setMenu(null)}>

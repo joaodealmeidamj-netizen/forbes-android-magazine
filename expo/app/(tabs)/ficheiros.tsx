@@ -5,6 +5,7 @@ import { Modal, Platform, Pressable, ScrollView, Text, useWindowDimensions, View
 
 import { FolderArt } from "@/components/FileArt";
 import { RecentFiles } from "@/components/RecentFiles";
+import { StorageSection } from "@/components/StorageSection";
 import { type FolderId, type Glyph, glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
 import { allFolders, createFolder, type MyFolder, removeFolder, renameFolder, setFolderDeleted, useMyFolders } from "@/lib/myFolders";
@@ -224,6 +225,7 @@ export default function FicheirosScreen({ external = false }: { external?: boole
           </View>
         ) : (
           <>
+          <StorageSection />
           <Text style={heading}>Recentes</Text>
           <RecentFiles />
           <View style={line} />

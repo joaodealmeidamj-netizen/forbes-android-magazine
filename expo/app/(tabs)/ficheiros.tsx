@@ -10,6 +10,7 @@ import { type FolderId, type Glyph, glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
 import { allFolders, createFolder, type MyFolder, removeFolder, renameFolder, setFolderDeleted, useMyFolders } from "@/lib/myFolders";
 import { type InfoId, showInfo, showPanel } from "@/lib/panel";
+import { createInInternalStorage, friendly, useStorageAccess } from "@/lib/storage";
 import { useTabInsets } from "@/lib/tabInsets";
 import { space } from "@/lib/theme";
 
@@ -77,6 +78,7 @@ export default function FicheirosScreen({ external = false }: { external?: boole
   const [menu, setMenu] = useState<{ items: Item[]; y: number; left: boolean; target?: Target } | null>(null);
   const [order, setOrder] = useState<Order>("original");
   const mine = useMyFolders();
+  const { access } = useStorageAccess();
 
   // Opens beside the pressed button, moved up when it would leave the screen.
   const open = (items: Item[], left = false, target?: Target) => (e: GestureResponderEvent) => {
@@ -102,8 +104,19 @@ export default function FicheirosScreen({ external = false }: { external?: boole
     showPanel({
       icon: glyph("folder.badge.plus", "create_new_folder"),
       title: "Nova pasta",
-      text: "Cria uma pasta tua para organizar ficheiros.",
-      input: { placeholder: "Nome da pasta", label: "Criar pasta", onSubmit: createFolder },
+      text: access === "granted" ? "Cria uma pasta no armazenamento interno do telefone." : "Cria uma pasta tua para organizar ficheiros.",
+      input: {
+        placeholder: "Nome da pasta",
+        label: "Criar pasta",
+        // With access to the phone's storage the folder is a real one, shown by the phone's own file manager too.
+        onSubmit:
+          access === "granted"
+            ? (name) =>
+                createInInternalStorage(name)
+                  .then(() => showPanel({ icon: glyph("folder.badge.plus", "create_new_folder"), title: "Pasta criada", text: `"${name}" foi criada no armazenamento interno e já aparece no gestor de ficheiros do telefone.` }))
+                  .catch((e) => showPanel({ icon: glyph("exclamationmark.triangle", "warning"), title: "Não foi possível criar a pasta", text: friendly(e) }))
+            : createFolder,
+      },
     });
   };
   const trash = () => {

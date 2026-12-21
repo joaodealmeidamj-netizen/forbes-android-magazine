@@ -1,6 +1,6 @@
 import { requireOptionalNativeModule } from "expo";
 import { useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { AppState, PermissionsAndroid, Platform } from "react-native";
 
 /** The real storage of an Android phone. Only exists in an Android build that includes the omnia-storage module. */
@@ -17,12 +17,33 @@ export type StorageEntry = {
   items: number | null;
 };
 
+export type StorageInfo = {
+  name: string;
+  path: string;
+  parent: string | null;
+  isDirectory: boolean;
+  size: number;
+  modified: number;
+  readable: boolean;
+  writable: boolean;
+  mime: string | null;
+  items: number | null;
+};
+
 type Native = {
   hasAllFilesAccess(): boolean;
   openAllFilesAccessSettings(): void;
   getRoots(): Promise<StorageRoot[]>;
   getLocations(): Promise<StorageLocation[]>;
   listDirectory(path: string): Promise<StorageEntry[]>;
+  getInfo(path: string): Promise<StorageInfo>;
+  createDirectory(parent: string, name: string): Promise<string>;
+  rename(path: string, name: string): Promise<string>;
+  copy(paths: string[], destination: string): Promise<string[]>;
+  move(paths: string[], destination: string): Promise<string[]>;
+  delete(paths: string[]): Promise<number>;
+  openFile(path: string, mime: string | null): void;
+  shareFiles(paths: string[], mime: string | null): void;
   startWatching(path: string): void;
   stopWatching(path: string): void;
   addListener(event: "onChange", listener: (change: { path: string; name: string | null }) => void): { remove(): void };
@@ -135,4 +156,63 @@ export function useDirectory(path: string) {
   );
 
   return { entries, error, reload: load };
+}
+
+const need = (): Native => {
+  if (!native) throw new Error("O acesso ao armazenamento não está disponível neste telefone.");
+  return native;
+};
+
+/** The phone's own wording for a failure, without Expo's "Calling the function has failed" wrapper. */
+export function friendly(error: unknown): string {
+  const text = error instanceof Error ? error.message : String(error);
+  const cause = text.split("Caused by:").pop() ?? text;
+  return cause.split("\n")[0].trim() || "Não foi possível concluir a operação.";
+}
+
+export const getInfo = (path: string) => need().getInfo(path);
+export const createFolder = (parent: string, name: string) => need().createDirectory(parent, name);
+export const renameEntry = (path: string, name: string) => need().rename(path, name);
+export const copyEntries = (paths: string[], destination: string) => need().copy(paths, destination);
+export const moveEntries = (paths: string[], destination: string) => need().move(paths, destination);
+export const deleteEntries = (paths: string[]) => need().delete(paths);
+
+/** Opens a file in whichever app the person picks. Throws when no app opens its type. */
+export const openWithApp = (path: string, mime: string | null) => need().openFile(path, mime);
+export const shareWithApps = (paths: string[], mime: string | null = null) => need().shareFiles(paths, mime);
+
+/** A new folder at the root of the internal storage, the same place the phone's file manager starts at. */
+export async function createInInternalStorage(name: string): Promise<string> {
+  const roots = await need().getRoots();
+  const primary = roots.find((r) => r.primary) ?? roots[0];
+  if (!primary) throw new Error("Não foi possível encontrar o armazenamento interno.");
+  return need().createDirectory(primary.path, name);
+}
+
+export const bytesText = (bytes: number) => {
+  if (bytes >= 1e9) return gigabytes(bytes);
+  if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1).replace(".", ",")} MB`;
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+};
+
+/** What "Copiar" or "Mover" picked up, waiting for a folder to be pasted into. */
+export type Clipboard = { mode: "copy" | "move"; paths: string[] } | null;
+
+let clipboard: Clipboard = null;
+const clipboardListeners = new Set<() => void>();
+
+export function setClipboard(next: Clipboard) {
+  clipboard = next;
+  clipboardListeners.forEach((l) => l());
+}
+
+export function useClipboard(): Clipboard {
+  return useSyncExternalStore(
+    (l) => {
+      clipboardListeners.add(l);
+      return () => void clipboardListeners.delete(l);
+    },
+    () => clipboard,
+    () => clipboard,
+  );
 }

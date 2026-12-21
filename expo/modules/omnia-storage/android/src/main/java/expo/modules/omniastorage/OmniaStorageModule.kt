@@ -1,9 +1,12 @@
 package expo.modules.omniastorage
 
 import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -12,6 +15,7 @@ import android.os.StatFs
 import android.os.storage.StorageManager
 import android.provider.Settings
 import android.webkit.MimeTypeMap
+import androidx.core.content.FileProvider
 import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
@@ -45,6 +49,20 @@ class OmniaStorageModule : Module() {
     Function("startWatching") { path: String -> startWatching(path) }
 
     Function("stopWatching") { path: String -> stopWatching(path) }
+
+    AsyncFunction("createDirectory") { parent: String, name: String -> createDirectory(parent, name) }
+
+    AsyncFunction("rename") { path: String, name: String -> rename(path, name) }
+
+    AsyncFunction("copy") { paths: List<String>, destination: String -> transfer(paths, destination, false) }
+
+    AsyncFunction("move") { paths: List<String>, destination: String -> transfer(paths, destination, true) }
+
+    AsyncFunction("delete") { paths: List<String> -> delete(paths) }
+
+    Function("openFile") { path: String, mime: String? -> openFile(path, mime) }
+
+    Function("shareFiles") { paths: List<String>, mime: String? -> shareFiles(paths, mime) }
 
     OnDestroy {
       observers.values.forEach { it.stopWatching() }
@@ -192,6 +210,181 @@ class OmniaStorageModule : Module() {
 
   private fun stopWatching(path: String) {
     observers.remove(path)?.stopWatching()
+  }
+
+  // ---- Alterações ao armazenamento real: o gestor de ficheiros do telefone vê o mesmo que a Omnia. ----
+
+  private fun canonical(file: File): String = try {
+    file.canonicalPath
+  } catch (e: Exception) {
+    file.absolutePath
+  }
+
+  // A raiz de cada unidade nunca se elimina nem se move.
+  @Suppress("DEPRECATION")
+  private fun protectedRoots(): Set<String> {
+    val roots = mutableSetOf(canonical(Environment.getExternalStorageDirectory()))
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+      val manager = context.getSystemService(Context.STORAGE_SERVICE) as StorageManager
+      manager.storageVolumes.forEach { volume -> volume.directory?.let { roots.add(canonical(it)) } }
+    }
+    return roots
+  }
+
+  private fun validName(raw: String): String {
+    val name = raw.trim()
+    if (name.isEmpty() || name == "." || name == ".." || name.contains('/') || name.length > 255) {
+      throw StorageException("Este nome não é válido.")
+    }
+    return name
+  }
+
+  private fun filesUnder(file: File): List<String> =
+    if (file.isDirectory) file.walkTopDown().filter { it.isFile }.take(5000).map { it.absolutePath }.toList()
+    else listOf(file.absolutePath)
+
+  // Avisa o sistema, para a Galeria e as outras aplicações verem as alterações logo.
+  private fun scan(paths: List<String>) {
+    if (paths.isEmpty()) return
+    try {
+      MediaScannerConnection.scanFile(context, paths.toTypedArray(), null, null)
+    } catch (e: Exception) {
+      // O ficheiro já foi alterado; só a atualização da Galeria pode demorar mais.
+    }
+  }
+
+  private fun uniqueTarget(directory: File, name: String): File {
+    var target = File(directory, name)
+    if (!target.exists()) return target
+    val dot = name.lastIndexOf('.')
+    val hasExtension = dot > 0 && !File(directory, name).isDirectory
+    val base = if (hasExtension) name.substring(0, dot) else name
+    val extension = if (hasExtension) name.substring(dot) else ""
+    var number = 1
+    while (target.exists()) {
+      target = File(directory, "$base ($number)$extension")
+      number++
+    }
+    return target
+  }
+
+  private fun createDirectory(parent: String, name: String): String {
+    val parentDir = File(parent)
+    if (!parentDir.isDirectory) throw StorageException("A pasta de destino já não existe.")
+    val dir = File(parentDir, validName(name))
+    if (dir.exists()) throw StorageException("Já existe uma pasta ou um ficheiro com este nome.")
+    if (!dir.mkdirs()) throw StorageException("Não foi possível criar a pasta.")
+    return dir.absolutePath
+  }
+
+  private fun rename(path: String, name: String): String {
+    val file = File(path)
+    if (!file.exists()) throw StorageException("Este item já não existe.")
+    if (canonical(file) in protectedRoots()) throw StorageException("Não é possível mudar o nome desta pasta.")
+    val target = File(file.parentFile, validName(name))
+    if (target.exists()) throw StorageException("Já existe uma pasta ou um ficheiro com este nome.")
+    val before = filesUnder(file)
+    if (!file.renameTo(target)) throw StorageException("Não foi possível mudar o nome.")
+    scan(before + filesUnder(target))
+    return target.absolutePath
+  }
+
+  private fun transfer(paths: List<String>, destination: String, move: Boolean): List<String> {
+    val destDir = File(destination)
+    if (!destDir.isDirectory) throw StorageException("A pasta de destino já não existe.")
+    if (!destDir.canWrite()) throw StorageException("A Omnia não pode escrever nesta pasta.")
+    val destCanonical = canonical(destDir)
+    val guarded = protectedRoots()
+    val results = mutableListOf<String>()
+    val toScan = mutableListOf<String>()
+
+    for (path in paths) {
+      val source = File(path)
+      if (!source.exists()) throw StorageException("\"${source.name}\" já não existe.")
+      val sourceCanonical = canonical(source)
+      if (move && sourceCanonical in guarded) throw StorageException("Não é possível mover esta pasta.")
+      if (source.isDirectory && (destCanonical == sourceCanonical || destCanonical.startsWith(sourceCanonical + File.separator))) {
+        throw StorageException("Não é possível colocar uma pasta dentro dela própria.")
+      }
+      if (move && canonical(source.parentFile ?: destDir) == destCanonical) {
+        results.add(source.absolutePath)
+        continue
+      }
+      val target = uniqueTarget(destDir, source.name)
+      val before = filesUnder(source)
+      try {
+        if (move) {
+          if (!source.renameTo(target)) {
+            // Outra unidade ou outro volume: copia e só depois apaga o original.
+            source.copyRecursively(target, overwrite = false)
+            if (!source.deleteRecursively()) throw StorageException("Copiado, mas não foi possível apagar o original de \"${source.name}\".")
+          }
+        } else {
+          source.copyRecursively(target, overwrite = false)
+        }
+      } catch (e: StorageException) {
+        throw e
+      } catch (e: Exception) {
+        throw StorageException("Não foi possível ${if (move) "mover" else "copiar"} \"${source.name}\".")
+      }
+      results.add(target.absolutePath)
+      toScan.addAll(filesUnder(target))
+      if (move) toScan.addAll(before)
+    }
+    scan(toScan)
+    return results
+  }
+
+  private fun delete(paths: List<String>): Int {
+    val guarded = protectedRoots()
+    val toScan = mutableListOf<String>()
+    var count = 0
+    for (path in paths) {
+      val file = File(path)
+      if (canonical(file) in guarded) throw StorageException("Não é possível eliminar a raiz do armazenamento.")
+      if (!file.exists()) continue
+      toScan.addAll(filesUnder(file))
+      if (!file.deleteRecursively()) throw StorageException("Não foi possível eliminar \"${file.name}\".")
+      count++
+    }
+    scan(toScan)
+    return count
+  }
+
+  private fun uriFor(file: File): Uri =
+    FileProvider.getUriForFile(context, "${context.packageName}.omniastorage.fileprovider", file)
+
+  private fun openFile(path: String, mime: String?) {
+    val file = File(path)
+    if (!file.isFile) throw StorageException("Este ficheiro já não existe.")
+    val intent = Intent(Intent.ACTION_VIEW)
+      .setDataAndType(uriFor(file), mime ?: mimeOf(file.name) ?: "*/*")
+      .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+    try {
+      context.startActivity(intent)
+    } catch (e: ActivityNotFoundException) {
+      throw StorageException("Não há nenhuma aplicação no telefone que abra este tipo de ficheiro.")
+    }
+  }
+
+  private fun shareFiles(paths: List<String>, mime: String?) {
+    val files = paths.map { File(it) }.filter { it.isFile }
+    if (files.isEmpty()) throw StorageException("Escolhe ficheiros para partilhar. As pastas não se podem partilhar.")
+    val uris = ArrayList(files.map { uriFor(it) })
+    val intent = if (uris.size == 1) {
+      Intent(Intent.ACTION_SEND)
+        .putExtra(Intent.EXTRA_STREAM, uris[0])
+        .setType(mime ?: mimeOf(files[0].name) ?: "*/*")
+    } else {
+      Intent(Intent.ACTION_SEND_MULTIPLE)
+        .putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+        .setType("*/*")
+    }
+    val clip = ClipData.newRawUri(null, uris[0])
+    for (i in 1 until uris.size) clip.addItem(ClipData.Item(uris[i]))
+    intent.clipData = clip
+    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    context.startActivity(Intent.createChooser(intent, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
   }
 }
 

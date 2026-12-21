@@ -5,5 +5,15 @@
   <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
   <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
 
-  <application android:requestLegacyExternalStorage="true" />
+  <application android:requestLegacyExternalStorage="true">
+    <provider
+      android:name="expo.modules.omniastorage.OmniaFileProvider"
+      android:authorities="${applicationId}.omniastorage.fileprovider"
+      android:exported="false"
+      android:grantUriPermissions="true">
+      <meta-data
+        android:name="android.support.FILE_PROVIDER_PATHS"
+        android:resource="@xml/omnia_storage_paths" />
+    </provider>
+  </application>
 </manifest>

@@ -1,17 +1,21 @@
+import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
+import { useEventListener } from "expo";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { Image } from "expo-image";
 import { SymbolView } from "expo-symbols";
+import { useVideoPlayer, VideoView } from "expo-video";
 import { useEffect, useState } from "react";
 import { type LayoutChangeEvent, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useDevice } from "@/lib/device";
 import { type Glyph, glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { showPanel } from "@/lib/panel";
 import { space, useAppColorScheme } from "@/lib/theme";
 
-// Photos open the real picture. Music, video and documents still show a sample: playing them needs more libraries.
+// Photos, music and video open the real file; without one (no `uri`) each reader shows a sample. Documents open in another app.
 // The reader is chosen by the file's type: /ver/foto, /ver/musica, /ver/video, /ver/documento.
 
 const icons = {
@@ -177,14 +181,58 @@ function PhotoReader({ uri, name, date }: { uri?: string; name?: string; date?: 
 
 // ───────────────────────── Music ─────────────────────────
 
-function MusicReader() {
+const stripExtension = (name?: string) => (name ? name.replace(/\.[^.]+$/, "") : undefined);
+
+function MusicReader({ uri, name }: { uri?: string; name?: string }) {
   const { c, blue, onBlue } = useLook();
   const insets = useSafeAreaInsets();
-  const total = 227;
-  const { at, playing, toggle, seek } = usePlayhead(total, 84);
+  const { music } = useDevice();
+  const player = useAudioPlayer(uri ? { uri } : null, { updateInterval: 500 });
+  const status = useAudioPlayerStatus(player);
+  const demo = usePlayhead(227, 84);
   const [liked, setLiked] = useState(false);
   const [shuffle, setShuffle] = useState(false);
   const [again, setAgain] = useState(false);
+
+  // Plays as soon as it opens, also when the sound continues on silent.
+  useEffect(() => {
+    setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
+  }, []);
+  useEffect(() => {
+    if (uri) player.play();
+  }, [uri, player]);
+  useEffect(() => {
+    player.loop = again;
+  }, [again, player]);
+
+  const real = Boolean(uri);
+  const total = real ? status.duration : 227;
+  const at = real ? status.currentTime : demo.at;
+  const playing = real ? status.playing : demo.playing;
+  const toggle = () => (real ? (status.playing ? player.pause() : player.play()) : demo.toggle());
+  const seek = (to: number) => (real ? void player.seekTo(Math.max(0, Math.min(total, to))) : demo.seek(to));
+
+  const index = music.findIndex((m) => m.uri === uri);
+  const pick = (step: 1 | -1) => {
+    if (!music.length) return undefined;
+    if (shuffle && music.length > 1) {
+      let at2 = index;
+      while (at2 === index) at2 = Math.floor(Math.random() * music.length);
+      return music[at2];
+    }
+    return music[(Math.max(index, 0) + step + music.length) % music.length];
+  };
+  const go = (step: 1 | -1) => {
+    const track = pick(step);
+    if (track) router.setParams({ uri: track.uri, name: track.name });
+  };
+  // A finished song moves on to the next one, unless it repeats.
+  useEffect(() => {
+    if (real && status.didJustFinish && !again) go(1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status.didJustFinish]);
+  const upNext = pick(1);
+
   return (
     <View style={{ flex: 1, backgroundColor: c.page }}>
       <ScrollView contentContainerStyle={{ ...readable, paddingTop: insets.top + space.stack, paddingBottom: insets.bottom + space.group, paddingHorizontal: space.margin }}>
@@ -192,7 +240,7 @@ function MusicReader() {
           <Round icon={icons.back} label="Voltar" onPress={goBack} color={c.text} fill={c.card} />
           <View style={{ alignItems: "center" }}>
             <Text style={{ fontSize: 11, letterSpacing: 1, color: c.muted }}>A TOCAR DA MINHA MÚSICA</Text>
-            <Text style={{ fontSize: 14, fontWeight: "600", color: c.text }}>Favoritas</Text>
+            <Text style={{ fontSize: 14, fontWeight: "600", color: c.text }}>{music.length ? `${music.length} músicas` : "Favoritas"}</Text>
           </View>
           <Round icon={icons.more} label="Mais opções" onPress={() => soon("Mais opções", "Adicionar a uma lista, ver o álbum e o artista ficam aqui.", icons.more)} color={c.text} fill={c.card} />
         </View>
@@ -203,7 +251,7 @@ function MusicReader() {
 
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: space.group }}>
           <View style={{ flex: 1 }}>
-            <Text numberOfLines={1} style={{ fontSize: 22, fontWeight: "700", color: c.text }}>Noites de Luanda</Text>
+            <Text numberOfLines={1} style={{ fontSize: 22, fontWeight: "700", color: c.text }}>{stripExtension(name) ?? "Noites de Luanda"}</Text>
             <Text numberOfLines={1} style={{ fontSize: 15, color: c.muted, marginTop: 2 }}>Artista desconhecido</Text>
           </View>
           <Round icon={icons.heart} label={liked ? "Tirar dos favoritos" : "Guardar nos favoritos"} onPress={() => setLiked(!liked)} color={liked ? blue : c.text} />
@@ -219,21 +267,19 @@ function MusicReader() {
 
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: space.stack }}>
           <Round icon={icons.shuffle} label="Aleatório" onPress={() => setShuffle(!shuffle)} color={shuffle ? blue : c.muted} />
-          <Round icon={icons.prev} label="Anterior" onPress={() => seek(0)} color={c.text} size={56} />
+          <Round icon={icons.prev} label="Anterior" onPress={() => (at > 3 || !music.length ? seek(0) : go(-1))} color={c.text} size={56} />
           <Round icon={playing ? icons.pause : icons.play} label={playing ? "Pausar" : "Reproduzir"} onPress={toggle} color={onBlue} fill={blue} size={72} />
-          <Round icon={icons.next} label="Seguinte" onPress={() => soon("Seguinte", "Passa à música seguinte da lista.", icons.next)} color={c.text} size={56} />
+          <Round icon={icons.next} label="Seguinte" onPress={() => go(1)} color={c.text} size={56} />
           <Round icon={icons.repeat} label="Repetir" onPress={() => setAgain(!again)} color={again ? blue : c.muted} />
         </View>
 
         <Pressable
           accessibilityRole="button"
-          onPress={() => {
-            tick();
-            soon("A seguir", "A lista das próximas músicas aparece aqui quando houver música guardada.", icons.queue);
-          }}
+          onPress={() => go(1)}
           style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 56, backgroundColor: c.card, borderRadius: 16, paddingHorizontal: space.inset, marginTop: space.group }}
         >
           <Text style={{ fontSize: 15, fontWeight: "600", color: c.text }}>A seguir</Text>
+          <Text numberOfLines={1} style={{ flex: 1, textAlign: "right", fontSize: 14, color: c.muted, marginHorizontal: space.item }}>{stripExtension(upNext?.name) ?? "—"}</Text>
           <SymbolView name={icons.queue} size={22} tintColor={c.muted} />
         </Pressable>
       </ScrollView>
@@ -245,50 +291,80 @@ function MusicReader() {
 
 const speeds = [0.5, 1, 1.25, 1.5, 2];
 
-function VideoReader() {
+function VideoReader({ uri, name }: { uri?: string; name?: string }) {
   const { blue, onBlue } = useLook();
   const insets = useSafeAreaInsets();
-  const total = 1975;
-  const { at, playing, toggle, seek } = usePlayhead(total, 760);
+  const player = useVideoPlayer(uri ? { uri } : null, (p) => {
+    p.timeUpdateEventInterval = 0.5;
+  });
+  const demo = usePlayhead(1975, 760);
+  const [real, setReal] = useState({ at: 0, total: 0, playing: false });
   const [locked, setLocked] = useState(false);
   const [speed, setSpeed] = useState(1);
+  const [fit, setFit] = useState<"contain" | "cover">("contain");
+
+  useEventListener(player, "timeUpdate", (e) => setReal((r) => ({ ...r, at: e.currentTime, total: player.duration || r.total })));
+  useEventListener(player, "playingChange", (e) => setReal((r) => ({ ...r, playing: e.isPlaying, total: player.duration || r.total })));
+  useEffect(() => {
+    if (uri) player.play();
+  }, [uri, player]);
+
+  const isReal = Boolean(uri);
+  const total = isReal ? real.total : 1975;
+  const at = isReal ? real.at : demo.at;
+  const playing = isReal ? real.playing : demo.playing;
+  const toggle = () => (isReal ? (real.playing ? player.pause() : player.play()) : demo.toggle());
+  const seek = (to: number) => {
+    const next = Math.max(0, Math.min(total || to, to));
+    if (isReal) player.currentTime = next;
+    else demo.seek(next);
+  };
+  const changeSpeed = () => {
+    const next = speeds[(speeds.indexOf(speed) + 1) % speeds.length];
+    setSpeed(next);
+    player.playbackRate = next;
+  };
   const white = "#ffffff";
   const dim = "#cfd3da";
   return (
     <View style={{ flex: 1, backgroundColor: "#000000" }}>
       <View style={{ flexDirection: "row", alignItems: "center", paddingTop: insets.top + space.stack, paddingHorizontal: space.stack, minHeight: 64 }}>
         <Round icon={icons.back} label="Voltar" onPress={goBack} color={white} />
-        <Text numberOfLines={1} style={{ flex: 1, fontSize: 16, fontWeight: "600", color: white, marginLeft: space.stack }}>Vídeo de exemplo</Text>
+        <Text numberOfLines={1} style={{ flex: 1, fontSize: 16, fontWeight: "600", color: white, marginLeft: space.stack }}>{name ?? "Vídeo de exemplo"}</Text>
         <Round icon={icons.more} label="Mais opções" onPress={() => soon("Mais opções", "Detalhes do vídeo, partilhar e eliminar ficam aqui.", icons.more)} color={white} />
       </View>
 
-      <View style={{ flex: 1, backgroundColor: "#16261f", alignItems: "center", justifyContent: "center" }}>
-        <Round icon={playing ? icons.pause : icons.play} label={playing ? "Pausar" : "Reproduzir"} onPress={toggle} color={onBlue} fill={blue} size={76} />
-        <Text style={{ position: "absolute", bottom: space.margin, color: white, fontSize: 14, backgroundColor: "#000000a0", paddingHorizontal: 10, paddingVertical: 3, borderRadius: 6 }}>As legendas aparecem aqui</Text>
-      </View>
+      <Pressable accessibilityLabel={playing ? "Pausar" : "Reproduzir"} onPress={() => !locked && toggle()} style={{ flex: 1, backgroundColor: "#16261f", alignItems: "center", justifyContent: "center" }}>
+        {uri ? <VideoView player={player} nativeControls={false} contentFit={fit} style={{ width: "100%", height: "100%" }} /> : null}
+        {!playing ? (
+          <View style={{ position: "absolute" }}>
+            <Round icon={icons.play} label="Reproduzir" onPress={() => !locked && toggle()} color={onBlue} fill={blue} size={76} />
+          </View>
+        ) : null}
+      </Pressable>
 
       <View style={{ paddingHorizontal: space.margin, paddingTop: space.stack }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.item }}>
           <Text style={{ fontSize: 12, color: white, width: 44 }}>{clock(at)}</Text>
           <View style={{ flex: 1 }}>
-            <Bar value={at} total={total} onSeek={seek} color={blue} track="#ffffff40" />
+            <Bar value={at} total={total} onSeek={(to) => !locked && seek(to)} color={blue} track="#ffffff40" />
           </View>
           <Text style={{ fontSize: 12, color: white, width: 44, textAlign: "right" }}>{clock(total)}</Text>
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
           <Round icon={icons.lock} label={locked ? "Desbloquear" : "Bloquear controlos"} onPress={() => setLocked(!locked)} color={locked ? blue : white} />
-          <Round icon={icons.back10} label="Recuar 10 segundos" onPress={() => seek(at - 10)} color={white} size={52} />
-          <Round icon={playing ? icons.pause : icons.play} label={playing ? "Pausar" : "Reproduzir"} onPress={toggle} color={onBlue} fill={blue} size={64} />
-          <Round icon={icons.fwd10} label="Avançar 10 segundos" onPress={() => seek(at + 10)} color={white} size={52} />
-          <Round icon={icons.full} label="Ecrã inteiro" onPress={() => soon("Ecrã inteiro", "Roda o telefone e enche o ecrã com o vídeo.", icons.full)} color={white} />
+          <Round icon={icons.back10} label="Recuar 10 segundos" onPress={() => !locked && seek(at - 10)} color={white} size={52} />
+          <Round icon={playing ? icons.pause : icons.play} label={playing ? "Pausar" : "Reproduzir"} onPress={() => !locked && toggle()} color={onBlue} fill={blue} size={64} />
+          <Round icon={icons.fwd10} label="Avançar 10 segundos" onPress={() => !locked && seek(at + 10)} color={white} size={52} />
+          <Round icon={icons.full} label="Ajustar ao ecrã" onPress={() => setFit(fit === "contain" ? "cover" : "contain")} color={fit === "cover" ? blue : white} />
         </View>
       </View>
       <View style={{ flexDirection: "row", justifyContent: "space-around", paddingTop: space.stack, paddingBottom: insets.bottom + space.stack }}>
-        <Action icon={icons.captions} label="Legendas" color={dim} onPress={() => soon("Legendas", "Liga, desliga e escolhe o ficheiro de legendas.", icons.captions)} />
-        <Action icon={icons.audio} label="Áudio" color={dim} onPress={() => soon("Áudio", "Escolhe a faixa de áudio do vídeo.", icons.audio)} />
-        <Action icon={icons.speed} label={`${speed}x`} color={dim} onPress={() => setSpeed(speeds[(speeds.indexOf(speed) + 1) % speeds.length])} />
-        <Action icon={icons.rotate} label="Rodar" color={dim} onPress={() => soon("Rodar", "Roda o vídeo na vertical ou na horizontal.", icons.rotate)} />
-        <Action icon={icons.sleep} label="Dormir" color={dim} onPress={() => soon("Temporizador", "Pára o vídeo depois do tempo que escolheres.", icons.sleep)} />
+        <Action icon={icons.captions} label="Legendas" color={dim} onPress={() => soon("Legendas", "Ainda não há legendas neste vídeo. Em breve poderás juntar um ficheiro de legendas.", icons.captions)} />
+        <Action icon={icons.audio} label="Áudio" color={dim} onPress={() => soon("Áudio", "Este vídeo tem uma só faixa de áudio.", icons.audio)} />
+        <Action icon={icons.speed} label={`${speed}x`} color={dim} onPress={changeSpeed} />
+        <Action icon={icons.rotate} label="Rodar" color={dim} onPress={() => soon("Rodar", "Para ver na horizontal, roda o telefone com a rotação automática ligada.", icons.rotate)} />
+        <Action icon={icons.sleep} label="Dormir" color={dim} onPress={() => soon("Temporizador", "Pára o vídeo depois do tempo que escolheres. Ainda não está ligado.", icons.sleep)} />
       </View>
     </View>
   );
@@ -357,13 +433,14 @@ function DocumentReader() {
   );
 }
 
-const readers = { foto: null, musica: MusicReader, video: VideoReader, documento: DocumentReader } as const;
+const readers = { foto: true, musica: true, video: true, documento: true } as const;
 
 export default function ReaderScreen() {
   const { tipo, uri, name, date } = useLocalSearchParams<{ tipo: string; uri?: string; name?: string; date?: string }>();
   // An unknown type goes back to the app's opening.
   if (!(tipo in readers)) return <Redirect href="/" />;
   if (tipo === "foto") return <PhotoReader uri={uri} name={name} date={date} />;
-  const Reader = readers[tipo as "musica" | "video" | "documento"];
-  return <Reader />;
+  if (tipo === "musica") return <MusicReader uri={uri} name={name} />;
+  if (tipo === "video") return <VideoReader uri={uri} name={name} />;
+  return <DocumentReader />;
 }

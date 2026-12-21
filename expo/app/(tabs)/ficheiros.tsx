@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Modal, Platform, Pressable, ScrollView, Text, useWindowDimensions, View, type GestureResponderEvent } from "react-native";
 
 import { FolderArt } from "@/components/FileArt";
+import { RecentFiles } from "@/components/RecentFiles";
 import { type FolderId, type Glyph, glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
 import { allFolders, createFolder, type MyFolder, removeFolder, renameFolder, setFolderDeleted, useMyFolders } from "@/lib/myFolders";
@@ -224,7 +225,7 @@ export default function FicheirosScreen({ external = false }: { external?: boole
         ) : (
           <>
           <Text style={heading}>Recentes</Text>
-          <Text style={{ fontSize: 15, color: c.muted, paddingVertical: space.inset }}>Ainda sem ficheiros</Text>
+          <RecentFiles />
           <View style={line} />
 
           <Text style={heading}>Pastas</Text>

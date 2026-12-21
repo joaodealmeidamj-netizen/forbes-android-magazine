@@ -4,6 +4,7 @@ import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 
+import { RecentFiles } from "@/components/RecentFiles";
 import { type Folder, folders, type Glyph, glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
 import { showInfo } from "@/lib/panel";
@@ -152,8 +153,8 @@ export default function HomeScreen() {
       </View>
 
       <SectionTitle title="Recentes" link="Ver tudo" onPress={openFiles} />
-      <View style={{ ...card, padding: space.group, alignItems: "center" }}>
-        <Text style={{ fontSize: 15, color: c.muted }}>Ainda sem ficheiros</Text>
+      <View style={{ ...card, paddingHorizontal: space.inset, paddingVertical: space.stack }}>
+        <RecentFiles />
       </View>
       <FilesMenu
         visible={menuOpen}

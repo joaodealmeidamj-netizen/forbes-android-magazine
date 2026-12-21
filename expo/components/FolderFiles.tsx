@@ -1,15 +1,14 @@
 import { Image } from "expo-image";
-import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { FlatList, Linking, Pressable, Text, useWindowDimensions, View } from "react-native";
 
-import { clock, importDocuments, type MediaFile, removeDocument, requestAccess, shortDate, sizeText, useDevice } from "@/lib/device";
+import { clock, importDocuments, matchesFilter, type MediaFile, requestAccess, shortDate, sizeText, useDevice } from "@/lib/device";
 import { type FolderId, glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
-import { showPanel } from "@/lib/panel";
+import { openFile } from "./openFile";
 import { space } from "@/lib/theme";
 
-type Row = { id: string; name: string; uri: string; subtitle: string; media?: MediaFile };
+type Row = { id: string; name: string; uri: string; subtitle: string; media?: MediaFile; mime?: string };
 
 const symbols = {
   documentos: glyph("doc.text.fill", "description"),
@@ -18,14 +17,12 @@ const symbols = {
   musica: glyph("music.note", "music_note"),
 } as const;
 
-const readerOf = { documentos: "documento", fotografias: "foto", videos: "video", musica: "musica" } as const;
-
 /** What a folder page lists: the phone's own files, once Android has allowed it. */
 export function FolderFiles({
   folderId,
   color,
   emptyTitle,
-  first,
+  filterId,
   grid,
   bottom,
 }: {
@@ -33,8 +30,8 @@ export function FolderFiles({
   color: string;
   /** What to say when nothing is listed. */
   emptyTitle: string;
-  /** Only the first filter ("Todos") lists the files; the others still need the file kinds, which are not read yet. */
-  first: boolean;
+  /** The id of the chosen filter: it narrows what is listed. */
+  filterId: string;
   grid: boolean;
   bottom: number;
 }) {
@@ -44,7 +41,7 @@ export function FolderFiles({
 
   const rows: Row[] = (() => {
     if (folderId === "documentos") {
-      return device.documents.map((d) => ({ id: d.id, name: d.name, uri: d.uri, subtitle: `${sizeText(d.size)} · ${shortDate(d.addedAt)}` }));
+      return device.documents.map((d) => ({ id: d.id, name: d.name, uri: d.uri, subtitle: `${sizeText(d.size)} · ${shortDate(d.addedAt)}`, mime: d.mime }));
     }
     const list = folderId === "fotografias" ? device.photos : folderId === "videos" ? device.videos : device.music;
     return list.map((m) => ({
@@ -54,24 +51,13 @@ export function FolderFiles({
       media: m,
       subtitle: folderId === "fotografias" ? shortDate(m.createdAt) : `${clock(m.duration)} · ${shortDate(m.createdAt)}`,
     }));
-  })();
+  })().filter((row) => matchesFilter(folderId, filterId, row.name));
 
   const isMedia = folderId !== "documentos";
   const columns = grid && (folderId === "fotografias" || folderId === "videos") ? 3 : 1;
   const cell = (width - space.margin * 2 - 4 * 2) / 3;
 
-  const open = (row: Row) => {
-    tick();
-    if (folderId === "documentos") {
-      return showPanel({
-        icon: symbols.documentos,
-        title: row.name,
-        text: `${row.subtitle}. O leitor de documentos ainda não abre este tipo de ficheiro.`,
-        choices: [{ label: "Eliminar da Omnia", danger: true, onPress: () => removeDocument(row.id) }],
-      });
-    }
-    router.push({ pathname: "/ver/[tipo]", params: { tipo: readerOf[folderId], uri: row.uri, name: row.name, date: row.media ? shortDate(row.media.createdAt) : "" } });
-  };
+  const open = (row: Row) => openFile({ kind: folderId, id: row.id, name: row.name, uri: row.uri, subtitle: row.subtitle, mime: row.mime });
 
   const message = (text: string, action?: { label: string; onPress: () => void }) => (
     <View style={{ alignItems: "center", paddingTop: space.pause, paddingHorizontal: space.margin }}>
@@ -92,8 +78,7 @@ export function FolderFiles({
   );
 
   let empty: React.ReactElement;
-  if (!first) empty = message(emptyTitle);
-  else if (isMedia && device.access === "unknown") empty = message("Para ver os teus ficheiros, a Omnia precisa de acesso ao telefone.", { label: "Permitir acesso", onPress: requestAccess });
+  if (isMedia && device.access === "unknown") empty = message("Para ver os teus ficheiros, a Omnia precisa de acesso ao telefone.", { label: "Permitir acesso", onPress: requestAccess });
   else if (isMedia && device.access === "denied") {
     empty = message("O acesso aos ficheiros está desligado. Liga-o nas definições da Omnia.", { label: "Abrir definições", onPress: () => Linking.openSettings() });
   } else if (isMedia && device.access === "unavailable") empty = message("Os ficheiros do telefone só se veem na aplicação instalada.");
@@ -120,7 +105,7 @@ export function FolderFiles({
   return (
     <FlatList
       key={columns}
-      data={first ? rows : []}
+      data={rows}
       numColumns={columns}
       keyExtractor={(row) => row.id}
       ListHeaderComponent={header ?? undefined}

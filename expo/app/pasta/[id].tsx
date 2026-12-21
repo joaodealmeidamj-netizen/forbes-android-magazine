@@ -139,7 +139,7 @@ export default function FolderScreen() {
           folderId={folder.id}
           color={folder.color}
           emptyTitle={filter.emptyTitle}
-          first={filter.id === folder.filters[0].id}
+          filterId={filter.id}
           grid={grid}
           bottom={insets.bottom}
         />

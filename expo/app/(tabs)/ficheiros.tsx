@@ -3,6 +3,7 @@ import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { Modal, Platform, Pressable, ScrollView, Text, useWindowDimensions, View, type GestureResponderEvent } from "react-native";
 
+import { FileArt, FolderArt } from "@/components/FileArt";
 import { useToast } from "@/components/ui/Toast";
 import { type FolderId, type Glyph, glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
@@ -32,12 +33,12 @@ const mainActions: Item[] = [
   { label: "Eliminados", icon: glyph("trash", "delete") },
 ];
 
-const folderRows: { name: string; color: string; id?: FolderId }[] = [
-  { name: "Documentos", color: "#2f86de", id: "documentos" },
-  { name: "Imagens", color: "#f0a020", id: "fotografias" },
-  { name: "Vídeos", color: "#e5484d", id: "videos" },
-  { name: "Música", color: "#8275e0", id: "musica" },
-  { name: "Transferências", color: "#1a9e6e" },
+const folderRows: { name: string; color: string; symbol: Glyph; id?: FolderId }[] = [
+  { name: "Documentos", color: "#2f86de", symbol: glyph("doc.text.fill", "description"), id: "documentos" },
+  { name: "Imagens", color: "#f0a020", symbol: glyph("photo.fill", "image"), id: "fotografias" },
+  { name: "Vídeos", color: "#e5484d", symbol: glyph("video.fill", "videocam"), id: "videos" },
+  { name: "Música", color: "#8275e0", symbol: glyph("music.note", "music_note"), id: "musica" },
+  { name: "Transferências", color: "#1a9e6e", symbol: glyph("arrow.down", "download") },
 ];
 
 const icons = {
@@ -45,13 +46,11 @@ const icons = {
   grid: glyph("square.grid.2x2", "grid_view"),
   list: glyph("list.bullet", "view_list"),
   plus: glyph("plus", "add"),
-  newFolder: glyph("plus.circle", "add_circle"),
+  newFolder: glyph("plus", "add"),
   search: glyph("magnifyingglass", "search"),
   more: glyph("ellipsis", "more_horiz"),
-  folder: glyph("folder", "folder"),
   back: glyph("chevron.left", "arrow_back"),
   card: glyph("sdcard", "sd_card"),
-  file: glyph("doc.text", "description"),
 };
 
 /** Also the "Unidades externas" page, which passes `external`. */
@@ -139,7 +138,7 @@ export default function FicheirosScreen({ external = false }: { external?: boole
           <>
           <Text style={heading}>Recentes</Text>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.inset, paddingVertical: space.item }}>
-            <SymbolView name={icons.file} size={36} tintColor="#2f86de" />
+            <FileArt type="PDF" color="#d93a35" size={46} />
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 17, fontWeight: "600", color: c.text }}>Relatório.pdf</Text>
               <Text style={{ fontSize: 14, color: c.muted }}>PDF · 2,4 MB</Text>
@@ -166,7 +165,7 @@ export default function FicheirosScreen({ external = false }: { external?: boole
                     : { flexDirection: "row", alignItems: "center", gap: space.inset, minHeight: 60 }
                 }
               >
-                <SymbolView name={icons.folder} size={grid ? 56 : 38} tintColor={f.color} />
+                <FolderArt color={f.color} symbol={f.symbol} size={grid ? 88 : 52} />
                 <Text style={{ flex: grid ? undefined : 1, fontSize: 17, fontWeight: "500", color: c.text }}>{f.name}</Text>
                 {more(f.name)}
               </Pressable>
@@ -181,7 +180,7 @@ export default function FicheirosScreen({ external = false }: { external?: boole
             }}
             style={{ flexDirection: "row", alignItems: "center", gap: space.inset, minHeight: 60 }}
           >
-            <SymbolView name={icons.newFolder} size={36} tintColor={c.muted} />
+            <FolderArt color="#8b93a1" symbol={icons.newFolder} size={52} />
             <Text style={{ fontSize: 17, fontWeight: "500", color: c.text }}>Nova pasta</Text>
           </Pressable>
           </>

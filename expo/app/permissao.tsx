@@ -2,9 +2,10 @@ import { router } from "expo-router";
 import { Pressable, Text } from "react-native";
 
 import { SetupPage } from "@/components/SetupPage";
+import { requestAccess } from "@/lib/device";
 import { tick } from "@/lib/haptics";
 
-// Screen only for now: the button moves on without asking Android for any permission.
+// Asks Android for access to photos, videos and music, then moves on whatever the answer: it can be given later from a folder.
 export default function PermissionScreen() {
   return (
     <SetupPage
@@ -15,8 +16,9 @@ export default function PermissionScreen() {
     >
       <Pressable
         accessibilityRole="button"
-        onPress={() => {
+        onPress={async () => {
           tick();
+          await requestAccess();
           router.push("/utilizar");
         }}
         style={{ backgroundColor: "#000000", borderRadius: 999, minHeight: 56, alignItems: "center", justifyContent: "center" }}

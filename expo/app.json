@@ -30,6 +30,20 @@
       "expo-image",
       "expo-font",
       [
+        "expo-media-library",
+        {
+          "photosPermission": "A Omnia precisa de aceder às tuas fotografias, vídeos e músicas para os mostrar nas pastas.",
+          "savePhotosPermission": false,
+          "isAccessMediaLocationEnabled": false,
+          "granularPermissions": [
+            "photo",
+            "video",
+            "audio"
+          ]
+        }
+      ],
+      "expo-document-picker",
+      [
         "expo-splash-screen",
         {
           "image": "./assets/splash-light.png",

@@ -11,6 +11,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 
+import { FolderFiles } from "@/components/FolderFiles";
 import { findFolder, type Glyph, glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
@@ -21,9 +22,6 @@ import { space } from "@/lib/theme";
 // The phones slide the page in themselves; Quick view has no page transition, so the page draws the same slide.
 const SLIDES_ITSELF = Platform.OS === "web";
 const SLIDE = 64;
-
-// Which reader opens the files of each folder.
-const readerOf = { documentos: "documento", fotografias: "foto", videos: "video", musica: "musica" } as const;
 
 function goBack() {
   if (router.canGoBack()) router.back();
@@ -137,21 +135,14 @@ export default function FolderScreen() {
           </ScrollView>
         </View>
 
-        {/* No files are read yet, so there is nothing to list: one quiet line, no card. */}
-        <ScrollView contentContainerStyle={{ flexGrow: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: space.margin, paddingBottom: insets.bottom + space.group }}>
-          <Text style={{ fontSize: 16, color: c.muted, textAlign: "center" }}>{filter.emptyTitle}</Text>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => {
-              tick();
-              router.push({ pathname: "/ver/[tipo]", params: { tipo: readerOf[folder.id] } });
-            }}
-            hitSlop={8}
-            style={{ marginTop: space.item, minHeight: 44, justifyContent: "center" }}
-          >
-            <Text style={{ fontSize: 15, fontWeight: "600", color: folder.color }}>Ver o leitor de exemplo</Text>
-          </Pressable>
-        </ScrollView>
+        <FolderFiles
+          folderId={folder.id}
+          color={folder.color}
+          emptyTitle={filter.emptyTitle}
+          first={filter.id === folder.filters[0].id}
+          grid={grid}
+          bottom={insets.bottom}
+        />
       </Animated.View>
 
       <Modal visible={menu} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setMenu(false)}>

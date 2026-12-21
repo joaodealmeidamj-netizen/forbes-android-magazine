@@ -1,4 +1,5 @@
 import { Redirect, router, useLocalSearchParams } from "expo-router";
+import { Image } from "expo-image";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useState } from "react";
 import { type LayoutChangeEvent, Pressable, ScrollView, Text, View } from "react-native";
@@ -10,7 +11,7 @@ import { readable } from "@/lib/layout";
 import { showPanel } from "@/lib/panel";
 import { space, useAppColorScheme } from "@/lib/theme";
 
-// Interface only: no file is opened or played yet. Each reader shows a sample so the layout can be judged.
+// Photos open the real picture. Music, video and documents still show a sample: playing them needs more libraries.
 // The reader is chosen by the file's type: /ver/foto, /ver/musica, /ver/video, /ver/documento.
 
 const icons = {
@@ -134,7 +135,7 @@ const soon = (title: string, text: string, icon: Glyph) => showPanel({ icon, tit
 
 // ───────────────────────── Photo ─────────────────────────
 
-function PhotoReader() {
+function PhotoReader({ uri, name, date }: { uri?: string; name?: string; date?: string }) {
   const { c, blue } = useLook();
   const insets = useSafeAreaInsets();
   const [starred, setStarred] = useState(false);
@@ -149,16 +150,20 @@ function PhotoReader() {
       </View>
 
       <View style={{ flex: 1, backgroundColor: c.search, alignItems: "center", justifyContent: "center" }}>
-        <View style={{ width: "86%", aspectRatio: 4 / 3, borderRadius: 8, backgroundColor: "#3d6f9e", overflow: "hidden" }}>
-          <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "32%", backgroundColor: "#d9a35b" }} />
-          <View style={{ position: "absolute", left: 0, right: 0, bottom: "28%", height: "10%", backgroundColor: "#2f5a85" }} />
-          <View style={{ position: "absolute", right: "14%", top: "12%", width: "16%", aspectRatio: 1, borderRadius: 999, backgroundColor: "#f6d77a" }} />
-        </View>
+        {uri ? (
+          <Image source={{ uri }} contentFit="contain" accessibilityLabel={name} style={{ width: "100%", height: "100%" }} />
+        ) : (
+          <View style={{ width: "86%", aspectRatio: 4 / 3, borderRadius: 8, backgroundColor: "#3d6f9e", overflow: "hidden" }}>
+            <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "32%", backgroundColor: "#d9a35b" }} />
+            <View style={{ position: "absolute", left: 0, right: 0, bottom: "28%", height: "10%", backgroundColor: "#2f5a85" }} />
+            <View style={{ position: "absolute", right: "14%", top: "12%", width: "16%", aspectRatio: 1, borderRadius: 999, backgroundColor: "#f6d77a" }} />
+          </View>
+        )}
       </View>
 
       <View style={{ paddingHorizontal: space.margin, paddingTop: space.inset }}>
-        <Text style={{ fontSize: 16, fontWeight: "600", color: c.text }}>Foto de exemplo</Text>
-        <Text style={{ fontSize: 13, color: c.muted, marginTop: 2 }}>Aqui aparecem o nome, a data e o tamanho da foto.</Text>
+        <Text numberOfLines={1} style={{ fontSize: 16, fontWeight: "600", color: c.text }}>{name ?? "Foto de exemplo"}</Text>
+        <Text style={{ fontSize: 13, color: c.muted, marginTop: 2 }}>{date || "Aqui aparecem o nome e a data da foto."}</Text>
       </View>
       <View style={{ flexDirection: "row", justifyContent: "space-around", paddingTop: space.stack, paddingBottom: insets.bottom + space.stack }}>
         <Action icon={icons.share} label="Partilhar" color={c.text} onPress={() => soon("Partilhar", "Envia a foto a outra pessoa ou aplicação.", icons.share)} />
@@ -352,12 +357,13 @@ function DocumentReader() {
   );
 }
 
-const readers = { foto: PhotoReader, musica: MusicReader, video: VideoReader, documento: DocumentReader } as const;
+const readers = { foto: null, musica: MusicReader, video: VideoReader, documento: DocumentReader } as const;
 
 export default function ReaderScreen() {
-  const { tipo } = useLocalSearchParams<{ tipo: string }>();
-  const Reader = readers[tipo as keyof typeof readers];
+  const { tipo, uri, name, date } = useLocalSearchParams<{ tipo: string; uri?: string; name?: string; date?: string }>();
   // An unknown type goes back to the app's opening.
-  if (!Reader) return <Redirect href="/" />;
+  if (!(tipo in readers)) return <Redirect href="/" />;
+  if (tipo === "foto") return <PhotoReader uri={uri} name={name} date={date} />;
+  const Reader = readers[tipo as "musica" | "video" | "documento"];
   return <Reader />;
 }

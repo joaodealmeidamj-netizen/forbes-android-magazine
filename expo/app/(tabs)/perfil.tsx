@@ -91,6 +91,18 @@ export default function PerfilScreen() {
         </Pressable>
       </View>
 
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => {
+          tick();
+          router.push("/criar-conta");
+        }}
+        style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.stack, minHeight: 56, borderRadius: 28, backgroundColor: c.text }}
+      >
+        <SymbolView name={glyph("person.badge.plus", "person_add")} size={22} tintColor={c.page} />
+        <Text style={{ fontSize: 16, fontWeight: "700", color: c.page }}>Criar conta Omnia</Text>
+      </Pressable>
+
       {/* Example figures from the design: no storage is measured yet. */}
       <View style={{ ...card, padding: space.inset }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>

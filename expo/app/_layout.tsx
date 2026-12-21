@@ -121,6 +121,7 @@ function App({ scheme, onboarded }: { scheme: "light" | "dark"; onboarded: boole
                       <Stack.Screen name="(tabs)" />
                       <Stack.Screen name="materia/[id]" />
                       <Stack.Screen name="pesquisa" />
+                      <Stack.Screen name="criar-conta" />
                       {/* A folder slides in over the home page like the next page of the same app (Android's default looks like another app opening). */}
                       <Stack.Screen
                         name="pasta/[id]"

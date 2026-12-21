@@ -164,6 +164,7 @@ export default function HomeScreen() {
         onSelect={(id) => {
           setMenuOpen(false);
           if (id === "dispositivo") openFiles();
+          else if (id === "externas") router.push("/unidades");
           else soon();
         }}
       />

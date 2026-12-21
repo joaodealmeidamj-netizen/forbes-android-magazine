@@ -49,10 +49,13 @@ const icons = {
   search: glyph("magnifyingglass", "search"),
   more: glyph("ellipsis", "more_horiz"),
   folder: glyph("folder", "folder"),
+  back: glyph("chevron.left", "arrow_back"),
+  card: glyph("sdcard", "sd_card"),
   file: glyph("doc.text", "description"),
 };
 
-export default function FicheirosScreen() {
+/** Also the "Unidades externas" page, which passes `external`. */
+export default function FicheirosScreen({ external = false }: { external?: boolean }) {
   const insets = useTabInsets();
   const c = useSurface();
   const toast = useToast();
@@ -86,9 +89,15 @@ export default function FicheirosScreen() {
         contentContainerStyle={{ paddingTop: insets.top + space.stack, paddingBottom: insets.bottom + space.group, paddingHorizontal: space.margin }}
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.item }}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Menu" onPress={open(mainActions, true)} style={round}>
-            <SymbolView name={icons.menu} size={24} tintColor={c.text} />
-          </Pressable>
+          {external ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} style={round}>
+              <SymbolView name={icons.back} size={24} tintColor={c.text} />
+            </Pressable>
+          ) : (
+            <Pressable accessibilityRole="button" accessibilityLabel="Menu" onPress={open(mainActions, true)} style={round}>
+              <SymbolView name={icons.menu} size={24} tintColor={c.text} />
+            </Pressable>
+          )}
           <View style={{ flex: 1 }} />
           <Pressable
             accessibilityRole="button"
@@ -107,7 +116,7 @@ export default function FicheirosScreen() {
         </View>
 
         <Text accessibilityRole="header" style={{ fontFamily: SERIF, fontSize: 36, color: c.text, marginTop: space.stack }}>
-          Ficheiros
+          {external ? "Unidades externas" : "Ficheiros"}
         </Text>
         <Pressable
           accessibilityRole="search"
@@ -119,53 +128,64 @@ export default function FicheirosScreen() {
           <Text style={{ fontSize: 16, color: c.muted }}>Pesquisar</Text>
         </Pressable>
 
-        <Text style={heading}>Recentes</Text>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: space.inset, paddingVertical: space.item }}>
-          <SymbolView name={icons.file} size={36} tintColor="#2f86de" />
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: 17, fontWeight: "600", color: c.text }}>Relatório.pdf</Text>
-            <Text style={{ fontSize: 14, color: c.muted }}>PDF · 2,4 MB</Text>
+        {external ? (
+          // No drive is detected yet: a memory card will be listed here once it is.
+          <View style={{ alignItems: "center", paddingVertical: space.pause }}>
+            <SymbolView name={icons.card} size={64} tintColor={c.muted} />
+            <Text style={{ fontSize: 19, fontWeight: "700", color: c.text, marginTop: space.inset }}>Nenhuma unidade ligada</Text>
+            <Text style={{ fontSize: 15, color: c.muted, textAlign: "center", marginTop: space.stack }}>Os cartões de memória e outras unidades vão aparecer aqui.</Text>
           </View>
-          {more("Relatório.pdf")}
-        </View>
-        <View style={line} />
+        ) : (
+          <>
+          <Text style={heading}>Recentes</Text>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space.inset, paddingVertical: space.item }}>
+            <SymbolView name={icons.file} size={36} tintColor="#2f86de" />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 17, fontWeight: "600", color: c.text }}>Relatório.pdf</Text>
+              <Text style={{ fontSize: 14, color: c.muted }}>PDF · 2,4 MB</Text>
+            </View>
+            {more("Relatório.pdf")}
+          </View>
+          <View style={line} />
 
-        <Text style={heading}>Pastas</Text>
-        <View style={grid ? { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" } : undefined}>
-          {folderRows.map((f) => (
-            <Pressable
-              key={f.name}
-              accessibilityRole="button"
-              accessibilityLabel={f.name}
-              onPress={() => {
-                tick();
-                if (f.id) router.push({ pathname: "/pasta/[id]", params: { id: f.id } });
-                else soon();
-              }}
-              style={
-                grid
-                  ? { width: "48%", alignItems: "center", gap: space.stack, paddingVertical: space.inset }
-                  : { flexDirection: "row", alignItems: "center", gap: space.inset, minHeight: 60 }
-              }
-            >
-              <SymbolView name={icons.folder} size={grid ? 56 : 38} tintColor={f.color} />
-              <Text style={{ flex: grid ? undefined : 1, fontSize: 17, fontWeight: "500", color: c.text }}>{f.name}</Text>
-              {more(f.name)}
-            </Pressable>
-          ))}
-        </View>
-        <View style={line} />
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => {
-            tick();
-            soon();
-          }}
-          style={{ flexDirection: "row", alignItems: "center", gap: space.inset, minHeight: 60 }}
-        >
-          <SymbolView name={icons.newFolder} size={36} tintColor={c.muted} />
-          <Text style={{ fontSize: 17, fontWeight: "500", color: c.text }}>Nova pasta</Text>
-        </Pressable>
+          <Text style={heading}>Pastas</Text>
+          <View style={grid ? { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" } : undefined}>
+            {folderRows.map((f) => (
+              <Pressable
+                key={f.name}
+                accessibilityRole="button"
+                accessibilityLabel={f.name}
+                onPress={() => {
+                  tick();
+                  if (f.id) router.push({ pathname: "/pasta/[id]", params: { id: f.id } });
+                  else soon();
+                }}
+                style={
+                  grid
+                    ? { width: "48%", alignItems: "center", gap: space.stack, paddingVertical: space.inset }
+                    : { flexDirection: "row", alignItems: "center", gap: space.inset, minHeight: 60 }
+                }
+              >
+                <SymbolView name={icons.folder} size={grid ? 56 : 38} tintColor={f.color} />
+                <Text style={{ flex: grid ? undefined : 1, fontSize: 17, fontWeight: "500", color: c.text }}>{f.name}</Text>
+                {more(f.name)}
+              </Pressable>
+            ))}
+          </View>
+          <View style={line} />
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              tick();
+              soon();
+            }}
+            style={{ flexDirection: "row", alignItems: "center", gap: space.inset, minHeight: 60 }}
+          >
+            <SymbolView name={icons.newFolder} size={36} tintColor={c.muted} />
+            <Text style={{ fontSize: 17, fontWeight: "500", color: c.text }}>Nova pasta</Text>
+          </Pressable>
+          </>
+        )}
       </ScrollView>
 
       <Modal visible={menu !== null} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setMenu(null)}>

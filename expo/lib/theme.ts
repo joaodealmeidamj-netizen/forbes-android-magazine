@@ -10,7 +10,7 @@ export const space = { inline: 4, stack: 8, item: 12, inset: 16, margin: 20, gro
 // One device pixel: the width of every separator line (`border-hairline`, `h-hairline` in classes).
 export const hairline = StyleSheet.hairlineWidth;
 
-// Danvic's idea: a business magazine off the newsstand. Full-bleed photographs, headlines in a high-contrast
+// Omnia's idea: a business magazine off the newsstand. Full-bleed photographs, headlines in a high-contrast
 // serif (Gloock), black ink on white paper, the masthead red for section names and selection; pages turn.
 // Hex mirror of the RGB channels in global.css — change a token in both places.
 export const palette = {

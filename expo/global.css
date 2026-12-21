@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* RGB channels so tailwind.config.ts can add alpha; lib/theme.ts mirrors them as hex. Danvic: black ink on white coated paper,
+/* RGB channels so tailwind.config.ts can add alpha; lib/theme.ts mirrors them as hex. Omnia: black ink on white coated paper,
    the newsstand masthead red as the one accent. */
 @layer base {
   :root {

@@ -12,7 +12,7 @@ import { serif } from "@/lib/fonts";
 import { tick } from "@/lib/haptics";
 import { useEntrance } from "@/lib/motion";
 import { useTabInsets } from "@/lib/tabInsets";
-import { space } from "@/lib/theme";
+import { space, useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 const today = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
@@ -20,6 +20,7 @@ const today = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric"
 export default function TodayScreen() {
   const insets = useTabInsets();
   const enter = useEntrance("hoje");
+  const colors = useThemeColors();
   const [section, setSection] = useState<Section | "Tudo">("Tudo");
   const [cover, ...rest] = stories;
   const list = useMemo(() => (section === "Tudo" ? rest : rest.filter((s) => s.section === section)), [section, rest]);
@@ -28,13 +29,19 @@ export default function TodayScreen() {
     <View>
       <Animated.View entering={enter(0)}>
         <View className="flex-row items-baseline justify-between px-margin pb-item pt-stack">
-        <Text accessibilityRole="header" className="text-foreground" style={{ fontFamily: serif, fontSize: 28, lineHeight: 34 }}>
-          Danvic
-        </Text>
+        <Image
+          source={require("../../assets/omnia-logo.png")}
+          accessibilityRole="header"
+          accessibilityLabel="Omnia"
+          contentFit="contain"
+          tintColor={colors.foreground}
+          style={{ width: 56, height: 57 }}
+        />
         <Text className="text-[13px] text-muted-foreground">{today}</Text>
         </View>
       </Animated.View>
 
+      {cover ? (
       <Animated.View entering={enter(1)}>
         <ZoomLink
           href={{ pathname: "/materia/[id]", params: { id: cover.id } }}
@@ -58,6 +65,7 @@ export default function TodayScreen() {
           </View>
         </ZoomLink>
       </Animated.View>
+      ) : null}
 
       <Animated.View entering={enter(2)} style={{ paddingTop: space.group, paddingBottom: space.stack }}>
         <ScrollView
@@ -90,7 +98,7 @@ export default function TodayScreen() {
     </View>
   );
 
-  const footer = (
+  const footer = rankings.length === 0 ? null : (
     <View className="pt-pause">
       <Text accessibilityRole="header" className="px-margin pb-item text-foreground" style={{ fontFamily: serif, fontSize: 22, lineHeight: 28 }}>
         Listas
@@ -117,7 +125,6 @@ export default function TodayScreen() {
           </Pressable>
         )}
       />
-      <Text className="px-margin pt-group text-[13px] text-muted-foreground">Matérias e listas de exemplo.</Text>
     </View>
   );
 
@@ -132,6 +139,9 @@ export default function TodayScreen() {
       ItemSeparatorComponent={RowSeparator}
       ListHeaderComponent={header}
       ListFooterComponent={footer}
+      ListEmptyComponent={
+        <Text className="px-margin pt-group text-[15px] text-muted-foreground">Nenhum conteúdo disponível.</Text>
+      }
     />
   );
 }

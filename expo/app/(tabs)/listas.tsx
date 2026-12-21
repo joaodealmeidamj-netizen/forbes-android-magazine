@@ -16,11 +16,19 @@ function initials(name: string) {
 export default function RankingsScreen() {
   const insets = useTabInsets();
   const { lista } = useLocalSearchParams<{ lista?: string }>();
-  const [id, setId] = useState(rankings[0].id);
+  const [id, setId] = useState(rankings[0]?.id ?? "");
   useEffect(() => {
     if (lista && rankings.some((r) => r.id === lista)) setId(lista);
   }, [lista]);
   const ranking = rankings.find((r) => r.id === id) ?? rankings[0];
+
+  if (!ranking) {
+    return (
+      <View className="flex-1 bg-background px-margin" style={{ paddingTop: insets.top + space.group }}>
+        <Text className="text-[15px] text-muted-foreground">Nenhum conteúdo disponível.</Text>
+      </View>
+    );
+  }
 
   return (
     <FlatList

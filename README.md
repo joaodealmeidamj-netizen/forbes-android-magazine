@@ -1,6 +1,6 @@
-# Forbes Android Magazine
+# Omnia
 
-Crie para mim um app Android tipo Forbes
+App Android de revista digital.
 
 This project was built with [Lovable](https://lovable.dev).
 

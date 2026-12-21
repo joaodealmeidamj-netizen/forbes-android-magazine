@@ -37,7 +37,7 @@ export default function SearchScreen() {
         ListHeaderComponent={
           <View className="gap-inset px-margin pb-stack pt-stack">
             <Text accessibilityRole="header" className="text-foreground" style={{ fontFamily: serif, fontSize: 34, lineHeight: 40 }}>
-              Buscar
+              Descobrir
             </Text>
             <Input
               value={query}

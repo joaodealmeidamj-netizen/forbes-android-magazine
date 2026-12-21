@@ -8,7 +8,7 @@ export default function TabsLayout() {
   const platform = usePlatformTabsOptions();
   const c = useThemeColors();
   return (
-    <NativeTabs {...platform} tintColor={c.primary} indicatorColor={c.muted} labelVisibilityMode="labeled">
+    <NativeTabs {...platform} tintColor="#1d6fe0" indicatorColor={c.muted} labelVisibilityMode="labeled">
       {tabs.map((tab) => (
         <NativeTabs.Trigger key={tab.name} name={tab.name}>
           <NativeTabs.Trigger.Icon sf={tab.sf} md={tab.md} />

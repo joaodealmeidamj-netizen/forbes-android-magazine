@@ -3,13 +3,11 @@ import { SymbolView } from "expo-symbols";
 
 import { FloatingTabBar } from "@/components/floating-tab-bar";
 import { tabs } from "@/lib/tabs";
-import { useThemeColors } from "@/lib/theme";
 
 export default function TabsLayout() {
-  const c = useThemeColors();
   return (
     <Tabs
-      screenOptions={{ headerShown: false, tabBarActiveTintColor: c.primary }}
+      screenOptions={{ headerShown: false, tabBarActiveTintColor: "#1d6fe0" }}
       tabBar={(props) => <FloatingTabBar {...props} />}
     >
       {tabs.map((tab) => (
@@ -22,6 +20,9 @@ export default function TabsLayout() {
           }}
         />
       ))}
+      {/* Kept in the project, but no longer in the tab bar. */}
+      <Tabs.Screen name="listas" options={{ href: null }} />
+      <Tabs.Screen name="salvos" options={{ href: null }} />
     </Tabs>
   );
 }

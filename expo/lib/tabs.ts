@@ -11,8 +11,9 @@ export type AppTab = {
 
 /** The tabs, defined once for the phone and Quick view layouts. */
 export const tabs: AppTab[] = [
-  { name: "index", title: "Hoje", sf: { default: "newspaper", selected: "newspaper.fill" }, md: "newspaper", web: "newspaper" },
-  { name: "listas", title: "Listas", sf: { default: "list.number", selected: "list.number" }, md: "format_list_numbered", web: "format_list_numbered" },
-  { name: "buscar", title: "Buscar", sf: { default: "magnifyingglass", selected: "magnifyingglass" }, md: "search", web: "search" },
-  { name: "salvos", title: "Salvos", sf: { default: "bookmark", selected: "bookmark.fill" }, md: "bookmark", web: "bookmark" },
+  { name: "index", title: "Início", sf: { default: "house", selected: "house.fill" }, md: "home", web: "home" },
+  { name: "ficheiros", title: "Ficheiros", sf: { default: "folder", selected: "folder.fill" }, md: "folder", web: "folder" },
+  { name: "nuvem", title: "Nuvem", sf: { default: "cloud", selected: "cloud.fill" }, md: "cloud", web: "cloud" },
+  { name: "buscar", title: "Descobrir", sf: { default: "safari", selected: "safari.fill" }, md: "explore", web: "explore" },
+  { name: "perfil", title: "Perfil", sf: { default: "person", selected: "person.fill" }, md: "person", web: "person" },
 ];

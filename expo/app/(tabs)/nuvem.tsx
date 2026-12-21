@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
@@ -49,7 +50,10 @@ export default function NuvemScreen() {
             key={folder.id}
             accessibilityRole="button"
             accessibilityLabel={folder.name}
-            onPress={soon}
+            onPress={() => {
+              tick();
+              router.push({ pathname: "/pasta/[id]", params: { id: folder.id } });
+            }}
             style={{ ...card, width: "48%", flexDirection: "row", alignItems: "center", gap: space.item, padding: space.item }}
           >
             <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: folder.tint, alignItems: "center", justifyContent: "center" }}>

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
+import { finishOnboarding, useOnboarding } from "@/lib/onboarding";
 import { space, useAppColorScheme } from "@/lib/theme";
 
 function Field({ label, ...props }: TextInputProps & { label: string }) {
@@ -32,11 +33,19 @@ export default function CriarContaScreen() {
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [created, setCreated] = useState(false);
+  const onboarding = useOnboarding();
 
   const valid = name.trim().length > 1 && phone.replace(/\D/g, "").length >= 9 && password.length >= 6;
   const blue = dark ? "#74b0ff" : "#1d6fe0";
   const onBlue = dark ? "#0d0d0d" : "#ffffff";
   const back = () => (router.canGoBack() ? router.back() : router.replace("/perfil"));
+
+  // Coming from the welcome steps, finishing the account also finishes them.
+  const done = () => {
+    if (onboarding.done) return back();
+    finishOnboarding();
+    router.replace("/");
+  };
 
   const button = (label: string, onPress: () => void, disabled = false) => (
     <Pressable
@@ -70,7 +79,7 @@ export default function CriarContaScreen() {
               <Text accessibilityRole="header" style={{ fontSize: 28, fontWeight: "700", color: c.text, marginTop: space.margin }}>Conta criada</Text>
               <Text style={{ fontSize: 15, color: c.muted, textAlign: "center", marginTop: space.stack }}>Bem-vindo à Omnia, {name.trim()}.</Text>
             </View>
-            {button("Concluir", back)}
+            {button("Concluir", done)}
           </View>
         ) : (
           <View>

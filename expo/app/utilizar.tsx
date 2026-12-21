@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { router } from "expo-router";
 import { Pressable, Text } from "react-native";
 
 import { SetupPage } from "@/components/SetupPage";
@@ -22,8 +22,6 @@ function Option({ title, text, onPress }: { title: string; text: string; onPress
 }
 
 export default function UsageScreen() {
-  const [soon, setSoon] = useState(false);
-
   return (
     <SetupPage
       step={2}
@@ -34,8 +32,8 @@ export default function UsageScreen() {
       <Option title="Continuar sem conta" text="Utiliza a Omnia no teu dispositivo." onPress={finishOnboarding} />
       <Option
         title="Criar Omnia ID"
-        text={soon ? "Em breve. Para já, continua sem conta." : "Ativa a tua identidade Omnia e prepara a sincronização na nuvem."}
-        onPress={() => setSoon(true)}
+        text="Ativa a tua identidade Omnia e prepara a sincronização na nuvem."
+        onPress={() => router.push("/criar-conta")}
       />
     </SetupPage>
   );

@@ -165,6 +165,7 @@ export default function HomeScreen() {
           setMenuOpen(false);
           if (id === "dispositivo") openFiles();
           else if (id === "externas") router.push("/unidades");
+          else if (id === "cloud") router.navigate("/nuvem");
           else soon();
         }}
       />

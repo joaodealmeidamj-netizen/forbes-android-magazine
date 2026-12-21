@@ -11,22 +11,19 @@ import { space } from "@/lib/theme";
 const PURPLE = "#7a78dc";
 const RED = "#d64545";
 
-type Row = { title: string; subtitle?: string; icon: Glyph; href?: "/privacidade" };
+type Row = { title: string; subtitle?: string; icon: Glyph; href?: "/privacidade" | "/politica" | "/nuvem" | "/ficheiros" };
 
 const services: Row[] = [
-  { title: "Omnia Cloud", subtitle: "Sincronização e cópias de segurança", icon: glyph("cloud", "cloud") },
-  { title: "Omnia Premium", subtitle: "Planos e funcionalidades", icon: glyph("crown", "crown") },
-  { title: "Armazenamento", subtitle: "Gerir espaço e ficheiros", icon: glyph("externaldrive", "hard_drive") },
-  { title: "Sincronização", subtitle: "Dispositivos e cópias de segurança", icon: glyph("arrow.triangle.2.circlepath", "sync") },
+  { title: "Omnia Cloud", subtitle: "Sincronização e cópias de segurança", icon: glyph("cloud", "cloud"), href: "/nuvem" },
+  { title: "Armazenamento", subtitle: "Gerir espaço e ficheiros", icon: glyph("externaldrive", "hard_drive"), href: "/ficheiros" },
 ];
 
 const settings: Row[] = [
-  { title: "Dispositivos ligados", icon: glyph("iphone", "smartphone") },
   { title: "Notificações", icon: glyph("bell", "notifications") },
   { title: "Privacidade e segurança", icon: glyph("checkmark.shield", "verified_user"), href: "/privacidade" },
   { title: "Idioma e região", icon: glyph("globe", "language") },
   { title: "Ajuda e suporte", icon: glyph("questionmark.circle", "help") },
-  { title: "Sobre a Omnia", icon: glyph("info.circle", "info") },
+  { title: "Sobre a Omnia", icon: glyph("info.circle", "info"), href: "/politica" },
 ];
 
 export default function PerfilScreen() {
@@ -107,7 +104,7 @@ export default function PerfilScreen() {
       <View style={{ ...card, padding: space.inset }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
           <Text style={{ fontSize: 17, fontWeight: "700", color: c.text }}>O meu armazenamento</Text>
-          <Pressable accessibilityRole="button" onPress={soon} hitSlop={12}>
+          <Pressable accessibilityRole="button" onPress={() => router.navigate("/ficheiros")} hitSlop={12}>
             <Text style={{ fontSize: 14, color: c.muted }}>Ver detalhes</Text>
           </Pressable>
         </View>

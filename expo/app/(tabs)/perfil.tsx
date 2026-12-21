@@ -80,9 +80,6 @@ export default function PerfilScreen() {
         </View>
         <Text style={{ fontSize: 24, fontWeight: "700", color: c.text, marginTop: space.inset }}>Utilizador Omnia</Text>
         <Text style={{ fontSize: 14, color: c.muted, marginTop: space.stack }}>Omnia ID · Não associado</Text>
-        <View style={{ backgroundColor: c.search, borderRadius: 18, paddingHorizontal: space.inset, paddingVertical: space.stack, marginTop: space.inset }}>
-          <Text style={{ fontSize: 14, fontWeight: "600", color: c.text }}>Conta gratuita</Text>
-        </View>
         <Pressable accessibilityRole="button" onPress={soon} hitSlop={8} style={{ paddingVertical: space.inset }}>
           <Text style={{ fontSize: 14, color: c.muted }}>Editar perfil</Text>
         </Pressable>
@@ -100,7 +97,6 @@ export default function PerfilScreen() {
         <Text style={{ fontSize: 16, fontWeight: "700", color: c.page }}>Criar conta Omnia</Text>
       </Pressable>
 
-      {/* Example figures from the design: no storage is measured yet. */}
       <View style={{ ...card, padding: space.inset }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
           <Text style={{ fontSize: 17, fontWeight: "700", color: c.text }}>O meu armazenamento</Text>
@@ -108,13 +104,8 @@ export default function PerfilScreen() {
             <Text style={{ fontSize: 14, color: c.muted }}>Ver detalhes</Text>
           </Pressable>
         </View>
-        <Text style={{ fontSize: 14, color: c.muted, marginTop: space.inset }}>
-          <Text style={{ fontSize: 30, fontWeight: "700", color: c.text }}>2,4 GB</Text> de 5 GB utilizados
-        </Text>
-        <View style={{ height: 8, borderRadius: 4, backgroundColor: c.search, marginTop: space.inset, overflow: "hidden" }}>
-          <View style={{ width: "48%", height: 8, backgroundColor: PURPLE }} />
-        </View>
-        <Text style={{ fontSize: 13, color: c.muted, marginTop: space.inset }}>48% do espaço utilizado</Text>
+        <Text style={{ fontSize: 14, color: c.muted, marginTop: space.inset }}>0 B utilizados</Text>
+        <View style={{ height: 8, borderRadius: 4, backgroundColor: c.search, marginTop: space.inset }} />
       </View>
 
       {group(services, PURPLE)}

@@ -3,7 +3,7 @@ import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { Modal, Platform, Pressable, ScrollView, Text, useWindowDimensions, View, type GestureResponderEvent } from "react-native";
 
-import { FileArt, FolderArt } from "@/components/FileArt";
+import { FolderArt } from "@/components/FileArt";
 import { useToast } from "@/components/ui/Toast";
 import { type FolderId, type Glyph, glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
@@ -137,14 +137,7 @@ export default function FicheirosScreen({ external = false }: { external?: boole
         ) : (
           <>
           <Text style={heading}>Recentes</Text>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: space.inset, paddingVertical: space.item }}>
-            <FileArt type="PDF" color="#d93a35" size={46} />
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 17, fontWeight: "600", color: c.text }}>Relatório.pdf</Text>
-              <Text style={{ fontSize: 14, color: c.muted }}>PDF · 2,4 MB</Text>
-            </View>
-            {more("Relatório.pdf")}
-          </View>
+          <Text style={{ fontSize: 15, color: c.muted, paddingVertical: space.inset }}>Ainda sem ficheiros</Text>
           <View style={line} />
 
           <Text style={heading}>Pastas</Text>

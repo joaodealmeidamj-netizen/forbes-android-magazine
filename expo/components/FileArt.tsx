@@ -1,5 +1,5 @@
 import { SymbolView } from "expo-symbols";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import Svg, { Defs, Ellipse, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 
 import type { Glyph } from "@/lib/folders";
@@ -40,24 +40,6 @@ export function FolderArt({ color, size, symbol }: { color: string; size: number
       </Svg>
       <View style={{ position: "absolute", left: 0, right: 0, top: height * 0.36, height: height * 0.56, alignItems: "center", justifyContent: "center" }}>
         <SymbolView name={symbol} size={size * 0.34} tintColor="#ffffff" />
-      </View>
-    </View>
-  );
-}
-
-/** A sheet with a folded corner and a colored band naming the file type. */
-export function FileArt({ type, color, size }: { type: string; color: string; size: number }) {
-  return (
-    <View style={{ width: size * 0.82, height: size }}>
-      <Svg width={size * 0.82} height={size} viewBox="0 0 82 100">
-        <Path d="M6 10Q6 3 13 3H54L76 25V90Q76 97 69 97H13Q6 97 6 90Z" fill="#ffffff" stroke="#c9ced6" strokeWidth={2} />
-        <Path d="M54 3V19Q54 25 60 25H76Z" fill="#dfe3e9" stroke="#c9ced6" strokeWidth={2} />
-        <Rect x="18" y="34" width="44" height="4" rx="2" fill="#d5d9e0" />
-        <Rect x="18" y="44" width="34" height="4" rx="2" fill="#d5d9e0" />
-        <Rect x="0" y="58" width="66" height="28" rx="6" fill={color} />
-      </Svg>
-      <View style={{ position: "absolute", left: 0, top: size * 0.58, width: size * 0.66, height: size * 0.28, alignItems: "center", justifyContent: "center" }}>
-        <Text allowFontScaling={false} style={{ fontSize: size * 0.2, fontWeight: "800", color: "#ffffff" }}>{type}</Text>
       </View>
     </View>
   );

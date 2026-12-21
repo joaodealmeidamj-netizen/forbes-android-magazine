@@ -68,7 +68,7 @@ function SectionTitle({ title, link, onPress }: { title: string; link: string; o
   );
 }
 
-function FilesMenu({ visible, top, onClose, onSelect }: { visible: boolean; top: number; onClose: () => void; onSelect: () => void }) {
+function FilesMenu({ visible, top, onClose, onSelect }: { visible: boolean; top: number; onClose: () => void; onSelect: (id: string) => void }) {
   const c = useSurface();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
@@ -81,7 +81,7 @@ function FilesMenu({ visible, top, onClose, onSelect }: { visible: boolean; top:
               accessibilityLabel={item.title}
               onPress={() => {
                 tick();
-                onSelect();
+                onSelect(item.id);
               }}
               style={{ flexDirection: "row", alignItems: "center", gap: space.inset, paddingVertical: space.inset, paddingHorizontal: space.margin }}
             >
@@ -162,9 +162,10 @@ export default function HomeScreen() {
         visible={menuOpen}
         top={insets.top + space.stack + 46 + space.stack}
         onClose={() => setMenuOpen(false)}
-        onSelect={() => {
+        onSelect={(id) => {
           setMenuOpen(false);
-          soon();
+          if (id === "dispositivo") openFiles();
+          else soon();
         }}
       />
     </ScrollView>

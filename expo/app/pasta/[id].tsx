@@ -70,7 +70,8 @@ export default function FolderScreen() {
   const insets = useSafeAreaInsets();
   const c = useSurface();
   const [filterId, setFilterId] = useState<string | undefined>(undefined);
-  const slides = SLIDES_ITSELF && !useReduceMotion();
+  const reduceMotion = useReduceMotion();
+  const slides = SLIDES_ITSELF && !reduceMotion;
   const shown = useSharedValue(slides ? 0 : 1);
   useEffect(() => {
     shown.value = withSpring(1, { dampingRatio: 1, duration: tempo.card });

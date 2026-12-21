@@ -8,9 +8,10 @@ import { Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { colorScheme } from "nativewind";
 import { useLayoutEffect } from "react";
-import { Platform } from "react-native";
+import { Platform, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { LaunchScreen } from "../components/LaunchScreen";
 import { LovablePreviewErrorReporter } from "../components/lovable-preview-error-reporter";
 import { isEmbeddedWeb, LovablePreviewSafeArea } from "../components/lovable-preview-safe-area";
 import { LovablePreviewTextSelection } from "../components/lovable-preview-text-selection";
@@ -48,7 +49,9 @@ function findHomeRoute(routeFiles: string[]): string | undefined {
   const group = groups[0];
   // Expo Router splits an array group such as "(home,search)" into routes named per member.
   if (group?.includes(",")) return undefined;
-  return routeFiles.some((file) => file.startsWith(`./${group}/_layout.`)) ? group : `${group}/index`;
+  return routeFiles.some((file) => file.startsWith(`./${group}/_layout.`))
+    ? group
+    : `${group}/index`;
 }
 
 export const unstable_settings = {
@@ -61,7 +64,8 @@ export default function RootLayout() {
   const scheme = useAppColorScheme();
   const entranceReady = useEntranceReady();
   const onboarding = useOnboarding();
-  const [fontsReady, fontsFailed] = useFonts({ Gloock_400Regular });
+  // The headline face arrives on its own time: the app does not wait for it to open.
+  useFonts({ Gloock_400Regular });
 
   useLayoutEffect(() => {
     // Native applies app.json's userInterfaceStyle itself; on web nothing reads it, so seed NativeWind's store.
@@ -76,8 +80,18 @@ export default function RootLayout() {
   }, [scheme]);
 
   // A few milliseconds on Android and web, while storage answers which screens have had their entrance.
-  if (!entranceReady || !onboarding.loaded || !(fontsReady || fontsFailed)) return null;
+  const ready = entranceReady && onboarding.loaded;
 
+  return (
+    <View style={{ flex: 1 }}>
+      {ready ? <App scheme={scheme} onboarded={onboarding.done} /> : null}
+      {/* Never a blank screen: Omnia's symbol holds the opening, then clears to the first page. */}
+      <LaunchScreen ready={ready} />
+    </View>
+  );
+}
+
+function App({ scheme, onboarded }: { scheme: "light" | "dark"; onboarded: boolean }) {
   return (
     // Native gesture components need this root, and Expo Router does not provide it.
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -98,16 +112,21 @@ export default function RootLayout() {
                     }}
                   >
                     {/* First opening: the welcome steps. Without redirectTo a blocked route lands on the first open screen (the policy page). */}
-                    <Stack.Protected guard={!onboarding.done} redirectTo={{ name: "(tabs)" }}>
+                    <Stack.Protected guard={!onboarded} redirectTo={{ name: "(tabs)" }}>
                       <Stack.Screen name="boas-vindas" />
                       <Stack.Screen name="permissao" />
                       <Stack.Screen name="utilizar" />
                     </Stack.Protected>
-                    <Stack.Protected guard={onboarding.done} redirectTo={{ name: "boas-vindas" }}>
+                    <Stack.Protected guard={onboarded} redirectTo={{ name: "boas-vindas" }}>
                       <Stack.Screen name="(tabs)" />
                       <Stack.Screen name="materia/[id]" />
                       {/* A folder slides in over the home page like the next page of the same app (Android's default looks like another app opening). */}
-                      <Stack.Screen name="pasta/[id]" options={{ animation: Platform.OS === "android" ? "slide_from_right" : "default" }} />
+                      <Stack.Screen
+                        name="pasta/[id]"
+                        options={{
+                          animation: Platform.OS === "android" ? "slide_from_right" : "default",
+                        }}
+                      />
                     </Stack.Protected>
                   </Stack>
                 </ExpandHost>

@@ -28,7 +28,20 @@
       "expo-status-bar",
       "expo-web-browser",
       "expo-image",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-light.png",
+          "imageWidth": 96,
+          "resizeMode": "contain",
+          "backgroundColor": "#f5f6f8",
+          "dark": {
+            "image": "./assets/splash-dark.png",
+            "backgroundColor": "#0d0d0d"
+          }
+        }
+      ]
     ],
     "android": {
       "package": "app.p3a7269d790b1499981c4e2dafa9583a9"

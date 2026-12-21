@@ -2,11 +2,20 @@ import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
+import { FolderArt } from "@/components/FileArt";
 import { useToast } from "@/components/ui/Toast";
 import { folders, glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
 import { useTabInsets } from "@/lib/tabInsets";
 import { space, useAppColorScheme } from "@/lib/theme";
+
+// The same folders as the Ficheiros page: same colors and symbols.
+const art = {
+  documentos: { color: "#2f86de", symbol: glyph("doc.text.fill", "description") },
+  fotografias: { color: "#f0a020", symbol: glyph("photo.fill", "image") },
+  videos: { color: "#e5484d", symbol: glyph("video.fill", "videocam") },
+  musica: { color: "#8275e0", symbol: glyph("music.note", "music_note") },
+} as const;
 
 export default function NuvemScreen() {
   const insets = useTabInsets();
@@ -54,12 +63,10 @@ export default function NuvemScreen() {
               tick();
               router.push({ pathname: "/pasta/[id]", params: { id: folder.id } });
             }}
-            style={{ ...card, width: "48%", flexDirection: "row", alignItems: "center", gap: space.item, padding: space.item }}
+            style={{ ...card, width: "48%", alignItems: "center", gap: space.stack, paddingVertical: space.inset }}
           >
-            <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: folder.tint, alignItems: "center", justifyContent: "center" }}>
-              <SymbolView name={folder.icon} size={23} tintColor={folder.color} />
-            </View>
-            <Text numberOfLines={1} style={{ flex: 1, fontSize: 14, fontWeight: "600", color: c.text }}>{folder.name}</Text>
+            <FolderArt color={art[folder.id].color} symbol={art[folder.id].symbol} size={88} />
+            <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: "600", color: c.text }}>{folder.name}</Text>
           </Pressable>
         ))}
       </View>

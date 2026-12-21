@@ -5,7 +5,6 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { tick } from "@/lib/haptics";
-import { finishOnboarding } from "@/lib/onboarding";
 import { palette } from "@/lib/theme";
 
 // The welcome page is always white, whatever the phone's appearance.
@@ -60,7 +59,7 @@ export default function WelcomeScreen() {
             accessibilityLabel="Começar"
             onPress={() => {
               tick();
-              finishOnboarding();
+              router.push("/permissao");
             }}
             style={({ pressed }) => ({
               backgroundColor: "#000000",

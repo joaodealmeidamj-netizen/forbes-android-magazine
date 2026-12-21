@@ -100,6 +100,8 @@ export default function RootLayout() {
                     {/* First opening: only the welcome page. After "Começar" it never shows again. */}
                     <Stack.Protected guard={!onboarding.done}>
                       <Stack.Screen name="boas-vindas" />
+                      <Stack.Screen name="permissao" />
+                      <Stack.Screen name="utilizar" />
                     </Stack.Protected>
                     <Stack.Protected guard={onboarding.done}>
                       <Stack.Screen name="(tabs)" />

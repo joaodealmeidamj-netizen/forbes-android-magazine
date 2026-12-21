@@ -107,7 +107,6 @@ export default function HomeScreen() {
   const [menuOpen, setMenuOpen] = useState(false);
   const soon = () => toast.show({ message: "Em breve" });
   const openFiles = () => router.navigate("/ficheiros");
-  const openDiscover = () => router.navigate("/buscar");
   const card = { backgroundColor: c.card, borderRadius: 22 };
 
   return (
@@ -131,7 +130,7 @@ export default function HomeScreen() {
 
       <Pressable
         accessibilityRole="search"
-        onPress={openDiscover}
+        onPress={() => router.push("/pesquisa")}
         style={{ flexDirection: "row", alignItems: "center", gap: space.item, backgroundColor: c.search, borderRadius: 18, padding: space.inset, marginTop: space.inset }}
       >
         <SymbolView name={icons.search} size={20} tintColor={c.muted} />

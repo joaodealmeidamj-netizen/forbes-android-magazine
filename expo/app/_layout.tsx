@@ -120,6 +120,7 @@ function App({ scheme, onboarded }: { scheme: "light" | "dark"; onboarded: boole
                     <Stack.Protected guard={onboarded} redirectTo={{ name: "boas-vindas" }}>
                       <Stack.Screen name="(tabs)" />
                       <Stack.Screen name="materia/[id]" />
+                      <Stack.Screen name="pesquisa" />
                       {/* A folder slides in over the home page like the next page of the same app (Android's default looks like another app opening). */}
                       <Stack.Screen
                         name="pasta/[id]"

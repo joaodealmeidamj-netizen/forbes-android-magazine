@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
-import { Modal, Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View, type GestureResponderEvent } from "react-native";
+import { Modal, Platform, Pressable, ScrollView, Text, useWindowDimensions, View, type GestureResponderEvent } from "react-native";
 
 import { useToast } from "@/components/ui/Toast";
 import { type FolderId, type Glyph, glyph, useSurface } from "@/lib/folders";
@@ -109,10 +109,15 @@ export default function FicheirosScreen() {
         <Text accessibilityRole="header" style={{ fontFamily: SERIF, fontSize: 36, color: c.text, marginTop: space.stack }}>
           Ficheiros
         </Text>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: space.item, backgroundColor: c.search, borderRadius: 18, paddingHorizontal: space.inset, marginTop: space.stack }}>
+        <Pressable
+          accessibilityRole="search"
+          accessibilityLabel="Pesquisar"
+          onPress={() => router.push("/pesquisa")}
+          style={{ flexDirection: "row", alignItems: "center", gap: space.item, backgroundColor: c.search, borderRadius: 18, paddingHorizontal: space.inset, minHeight: 52, marginTop: space.stack }}
+        >
           <SymbolView name={icons.search} size={22} tintColor={c.muted} />
-          <TextInput placeholder="Pesquisar" placeholderTextColor={c.muted} accessibilityLabel="Pesquisar" style={{ flex: 1, minHeight: 52, fontSize: 16, color: c.text }} />
-        </View>
+          <Text style={{ fontSize: 16, color: c.muted }}>Pesquisar</Text>
+        </Pressable>
 
         <Text style={heading}>Recentes</Text>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.inset, paddingVertical: space.item }}>

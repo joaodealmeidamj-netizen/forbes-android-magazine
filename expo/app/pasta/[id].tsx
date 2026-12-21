@@ -115,7 +115,7 @@ export default function FolderScreen() {
             <RoundButton
               icon={icons.search}
               label="Pesquisar"
-              onPress={() => router.navigate("/buscar")}
+              onPress={() => router.push("/pesquisa")}
             />
           </View>
 

@@ -42,8 +42,8 @@ export default function SearchScreen() {
             <Input
               value={query}
               onChangeText={setQuery}
-              placeholder="Empresa, pessoa ou assunto"
-              accessibilityLabel="Buscar matérias"
+              placeholder="Pesquisar ficheiros e conteúdos"
+              accessibilityLabel="Pesquisar"
               returnKeyType="search"
               autoCorrect={false}
               clearButtonMode="while-editing"
@@ -51,7 +51,7 @@ export default function SearchScreen() {
           </View>
         }
         ListEmptyComponent={
-          <Text className="px-margin pt-group text-[17px] text-muted-foreground">{`Nenhuma matéria sobre “${query.trim()}”.`}</Text>
+          <Text className="px-margin pt-group text-[17px] text-muted-foreground">{query.trim() ? `Nada encontrado para “${query.trim()}”.` : "Ainda não há conteúdos para descobrir."}</Text>
         }
       />
     </KeyboardAvoidingView>

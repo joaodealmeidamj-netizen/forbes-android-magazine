@@ -97,13 +97,13 @@ export default function RootLayout() {
                       ...platformStackOptions,
                     }}
                   >
-                    {/* First opening: only the welcome page. After "Começar" it never shows again. */}
-                    <Stack.Protected guard={!onboarding.done}>
+                    {/* First opening: the welcome steps. Without redirectTo a blocked route lands on the first open screen (the policy page). */}
+                    <Stack.Protected guard={!onboarding.done} redirectTo={{ name: "(tabs)" }}>
                       <Stack.Screen name="boas-vindas" />
                       <Stack.Screen name="permissao" />
                       <Stack.Screen name="utilizar" />
                     </Stack.Protected>
-                    <Stack.Protected guard={onboarding.done}>
+                    <Stack.Protected guard={onboarding.done} redirectTo={{ name: "boas-vindas" }}>
                       <Stack.Screen name="(tabs)" />
                       <Stack.Screen name="materia/[id]" />
                     </Stack.Protected>

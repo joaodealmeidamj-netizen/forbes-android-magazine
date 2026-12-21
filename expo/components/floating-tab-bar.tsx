@@ -1,9 +1,13 @@
 import { router } from "expo-router";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { SymbolView } from "expo-symbols";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Platform, Pressable, Text, View } from "react-native";
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { tick } from "@/lib/haptics";
+import { tempo } from "@/lib/motion";
 import { useAppColorScheme, useThemeColors } from "@/lib/theme";
 import { useToastClearance } from "@/lib/toast-clearance";
 
@@ -12,6 +16,56 @@ import type { TabAction } from "./tab-action-shared";
 const BAR_HEIGHT = 72;
 const BAR_GAP = 14;
 const SIDE_GAP = 14;
+
+const PILL_RADIUS = (BAR_HEIGHT - 12) / 2;
+
+/** One tab: its icon and label come forward when selected and dip under the finger. */
+function TabItem({
+  focused,
+  label,
+  accessibilityLabel,
+  onPress,
+  children,
+}: {
+  focused: boolean;
+  label: string;
+  accessibilityLabel: string;
+  onPress: () => void;
+  children: ReactNode;
+}) {
+  const colors = useThemeColors();
+  const selected = useSharedValue(focused ? 1 : 0);
+  const pressed = useSharedValue(0);
+  useEffect(() => {
+    selected.value = withSpring(focused ? 1 : 0, { dampingRatio: 1, duration: tempo.card });
+  }, [focused, selected]);
+  const content = useAnimatedStyle(() => ({
+    opacity: 0.55 + 0.45 * selected.value,
+    transform: [{ scale: (1 + 0.08 * selected.value) * (1 - 0.06 * pressed.value) }],
+  }));
+  return (
+    <Pressable
+      accessibilityRole="tab"
+      accessibilityState={{ selected: focused }}
+      accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
+      onPressIn={() => {
+        pressed.value = withSpring(1, { dampingRatio: 1, duration: tempo.press });
+      }}
+      onPressOut={() => {
+        pressed.value = withSpring(0, { dampingRatio: 1, duration: tempo.press });
+      }}
+      style={{ flex: 1, paddingHorizontal: 2, borderRadius: PILL_RADIUS, alignItems: "center", justifyContent: "center" }}
+    >
+      <Animated.View style={[{ alignItems: "center", justifyContent: "center", gap: 4 }, content]}>
+        {children}
+        <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: "700", color: colors.foreground }}>
+          {label}
+        </Text>
+      </Animated.View>
+    </Pressable>
+  );
+}
 
 /** Bottom space a tab screen's scroll content needs to clear the floating tab bar. */
 export function useTabBarClearance(): number {
@@ -56,6 +110,23 @@ export function FloatingTabBar({
     return o.href !== null && o.tabBarItemStyle?.display !== "none";
   });
 
+  const focusedIndex = routes.findIndex((r) => r.key === state.routes[state.index]?.key);
+  const [itemWidth, setItemWidth] = useState(0);
+  const pillX = useSharedValue(0);
+  const placedAt = useRef(0);
+  useEffect(() => {
+    if (itemWidth <= 0 || focusedIndex < 0) return;
+    const target = focusedIndex * itemWidth;
+    // The first placement and a change of width (rotation) land at once; a tap slides.
+    if (placedAt.current !== itemWidth) {
+      placedAt.current = itemWidth;
+      pillX.value = target;
+      return;
+    }
+    pillX.value = withSpring(target, { dampingRatio: 1, duration: tempo.card });
+  }, [focusedIndex, itemWidth, pillX]);
+  const pill = useAnimatedStyle(() => ({ transform: [{ translateX: pillX.value }] }));
+
   return (
     <>
       {Platform.OS === "web" ? (
@@ -98,60 +169,74 @@ export function FloatingTabBar({
               },
             ]}
           >
-            {routes.map((route) => {
-              const { options } = descriptors[route.key];
-              const focused = state.routes[state.index]?.key === route.key;
-              const label =
-                typeof options.tabBarLabel === "string" ? options.tabBarLabel : (options.title ?? route.name);
-              const badge = options.tabBarBadge;
-              const onPress = () => {
-                const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
-                if (!focused && !event.defaultPrevented) navigateToTab(route.key);
-              };
-              return (
-                <Pressable
-                  key={route.key}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: focused }}
-                  accessibilityLabel={options.tabBarAccessibilityLabel ?? label}
-                  onPress={onPress}
-                  style={{
-                    flex: 1,
-                    paddingHorizontal: 2,
-                    borderRadius: (BAR_HEIGHT - 12) / 2,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: 4,
-                    backgroundColor: focused ? (dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.09)") : "transparent",
-                  }}
-                >
-                  <View>
-                    {options.tabBarIcon?.({ focused, color: colors.foreground, size: 26 })}
-                    {badge != null ? (
-                      <View
-                        style={{
-                          position: "absolute",
-                          top: -4,
-                          right: -10,
-                          minWidth: 18,
-                          height: 18,
-                          borderRadius: 9,
-                          paddingHorizontal: 5,
-                          backgroundColor: colors.destructive,
-                          alignItems: "center",
-                          justifyContent: "center",
-                        }}
-                      >
-                        <Text style={{ color: "#fff", fontSize: 11, fontWeight: "600" }}>{String(badge)}</Text>
-                      </View>
-                    ) : null}
-                  </View>
-                  <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: "700", color: colors.foreground }}>
-                    {label}
-                  </Text>
-                </Pressable>
-              );
-            })}
+            <View
+              style={{ flex: 1, flexDirection: "row" }}
+              onLayout={(e) => setItemWidth(routes.length ? e.nativeEvent.layout.width / routes.length : 0)}
+            >
+              {/* One selection pill for the whole bar: it slides to the tab that was tapped. */}
+              {itemWidth > 0 && focusedIndex >= 0 ? (
+                <Animated.View
+                  pointerEvents="none"
+                  style={[
+                    {
+                      position: "absolute",
+                      top: 0,
+                      bottom: 0,
+                      left: 0,
+                      width: itemWidth,
+                      borderRadius: PILL_RADIUS,
+                      backgroundColor: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.09)",
+                    },
+                    pill,
+                  ]}
+                />
+              ) : null}
+              {routes.map((route) => {
+                const { options } = descriptors[route.key];
+                const focused = state.routes[state.index]?.key === route.key;
+                const label =
+                  typeof options.tabBarLabel === "string" ? options.tabBarLabel : (options.title ?? route.name);
+                const badge = options.tabBarBadge;
+                const onPress = () => {
+                  const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
+                  if (!focused && !event.defaultPrevented) {
+                    tick();
+                    navigateToTab(route.key);
+                  }
+                };
+                return (
+                  <TabItem
+                    key={route.key}
+                    focused={focused}
+                    label={label}
+                    accessibilityLabel={options.tabBarAccessibilityLabel ?? label}
+                    onPress={onPress}
+                  >
+                    <View>
+                      {options.tabBarIcon?.({ focused, color: colors.foreground, size: 26 })}
+                      {badge != null ? (
+                        <View
+                          style={{
+                            position: "absolute",
+                            top: -4,
+                            right: -10,
+                            minWidth: 18,
+                            height: 18,
+                            borderRadius: 9,
+                            paddingHorizontal: 5,
+                            backgroundColor: colors.destructive,
+                            alignItems: "center",
+                            justifyContent: "center",
+                          }}
+                        >
+                          <Text style={{ color: "#fff", fontSize: 11, fontWeight: "600" }}>{String(badge)}</Text>
+                        </View>
+                      ) : null}
+                    </View>
+                  </TabItem>
+                );
+              })}
+            </View>
           </View>
           {action ? (
             <Pressable

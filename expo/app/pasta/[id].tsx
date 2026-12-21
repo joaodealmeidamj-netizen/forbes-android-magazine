@@ -1,7 +1,7 @@
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useState } from "react";
-import { Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { Modal, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -11,7 +11,8 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 
-import { findFolder, type Glyph, glyph, ON_FOLDER_COLOR, useSurface } from "@/lib/folders";
+import { useToast } from "@/components/ui/Toast";
+import { findFolder, type Glyph, glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { tempo, useReduceMotion } from "@/lib/motion";
@@ -29,6 +30,9 @@ function goBack() {
 const icons = {
   back: glyph("chevron.left", "arrow_back"),
   search: glyph("magnifyingglass", "search"),
+  grid: glyph("square.grid.2x2", "grid_view"),
+  list: glyph("list.bullet", "view_list"),
+  more: glyph("ellipsis", "more_vert"),
 };
 
 function RoundButton({
@@ -54,7 +58,6 @@ function RoundButton({
         width: 46,
         height: 46,
         borderRadius: 23,
-        backgroundColor: c.card,
         alignItems: "center",
         justifyContent: "center",
       }}
@@ -70,6 +73,9 @@ export default function FolderScreen() {
   const insets = useSafeAreaInsets();
   const c = useSurface();
   const [filterId, setFilterId] = useState<string | undefined>(undefined);
+  const toast = useToast();
+  const [grid, setGrid] = useState(false);
+  const [menu, setMenu] = useState(false);
   const reduceMotion = useReduceMotion();
   const slides = SLIDES_ITSELF && !reduceMotion;
   const shown = useSharedValue(slides ? 0 : 1);
@@ -93,73 +99,20 @@ export default function FolderScreen() {
   const filter = folder.filters.find((f) => f.id === filterId) ?? folder.filters[0];
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.page }}>
-      <Animated.View style={[{ flex: 1 }, page]}>
-        <ScrollView
-          style={{ flex: 1 }}
-          contentContainerStyle={{
-            ...readable,
-            paddingTop: insets.top + space.stack,
-            paddingBottom: insets.bottom + space.group,
-          }}
-        >
-          <View
-            style={{
-              flexDirection: "row",
-              justifyContent: "space-between",
-              alignItems: "center",
-              paddingHorizontal: space.margin,
-            }}
-          >
-            <RoundButton icon={icons.back} label="Voltar" onPress={leave} />
-            <RoundButton
-              icon={icons.search}
-              label="Pesquisar"
-              onPress={() => router.push("/pesquisa")}
-            />
-          </View>
+    <View style={{ flex: 1, backgroundColor: c.card }}>
+      <Animated.View style={[{ flex: 1, ...readable, paddingTop: insets.top }, page]}>
+        <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: space.stack, minHeight: 64 }}>
+          <RoundButton icon={icons.back} label="Voltar" onPress={leave} />
+          <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, marginLeft: space.stack, fontSize: 22, fontWeight: "600", color: c.text }}>
+            {folder.name}
+          </Text>
+          <RoundButton icon={icons.search} label="Pesquisar" onPress={() => router.push("/pesquisa")} />
+          <RoundButton icon={grid ? icons.list : icons.grid} label={grid ? "Ver em lista" : "Ver em grelha"} onPress={() => setGrid(!grid)} />
+          <RoundButton icon={icons.more} label="Mais opções" onPress={() => setMenu(true)} />
+        </View>
 
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: space.inset,
-              paddingHorizontal: space.margin,
-              marginTop: space.group,
-            }}
-          >
-            <View
-              style={{
-                width: 64,
-                height: 64,
-                borderRadius: 20,
-                backgroundColor: folder.tint,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <SymbolView name={folder.icon} size={34} tintColor={folder.color} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text
-                accessibilityRole="header"
-                style={{ fontSize: 28, lineHeight: 34, fontWeight: "700", color: c.text }}
-              >
-                {folder.name}
-              </Text>
-              <Text style={{ fontSize: 15, color: c.muted, marginTop: space.inline }}>
-                0 ficheiros
-              </Text>
-            </View>
-          </View>
-
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            accessibilityRole="tablist"
-            style={{ marginTop: space.group }}
-            contentContainerStyle={{ paddingHorizontal: space.margin, gap: space.stack }}
-          >
+        <View style={{ borderBottomWidth: 1, borderBottomColor: c.search }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={{ paddingHorizontal: space.stack }}>
             {folder.filters.map((f) => {
               const selected = f.id === filter.id;
               return (
@@ -168,82 +121,46 @@ export default function FolderScreen() {
                   accessibilityRole="tab"
                   accessibilityLabel={f.label}
                   accessibilityState={{ selected }}
-                  className="active:opacity-70"
                   onPress={() => {
                     tick();
                     setFilterId(f.id);
                   }}
-                  style={{
-                    minHeight: 44,
-                    paddingHorizontal: space.inset,
-                    borderRadius: 22,
-                    backgroundColor: selected ? folder.color : c.card,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
+                  style={{ minHeight: 52, paddingHorizontal: space.inset, justifyContent: "center" }}
                 >
-                  <Text
-                    style={{
-                      fontSize: 15,
-                      fontWeight: "600",
-                      color: selected ? ON_FOLDER_COLOR : c.text,
-                    }}
-                  >
-                    {f.label}
-                  </Text>
+                  <Text style={{ fontSize: 15, fontWeight: "600", color: selected ? folder.color : c.muted }}>{f.label}</Text>
+                  {selected ? <View style={{ position: "absolute", bottom: 0, left: space.inset, right: space.inset, height: 3, borderTopLeftRadius: 3, borderTopRightRadius: 3, backgroundColor: folder.color }} /> : null}
                 </Pressable>
               );
             })}
           </ScrollView>
+        </View>
 
-          <View
-            style={{
-              marginTop: space.inset,
-              marginHorizontal: space.margin,
-              backgroundColor: c.card,
-              borderRadius: 22,
-              paddingVertical: space.pause,
-              paddingHorizontal: space.margin,
-              alignItems: "center",
-            }}
-          >
-            <View
-              style={{
-                width: 88,
-                height: 88,
-                borderRadius: 44,
-                backgroundColor: folder.tint,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <SymbolView name={folder.icon} size={42} tintColor={folder.color} />
-            </View>
-            <Text
-              style={{
-                fontSize: 19,
-                fontWeight: "700",
-                color: c.text,
-                textAlign: "center",
-                marginTop: space.inset,
-              }}
-            >
-              {filter.emptyTitle}
-            </Text>
-            <Text
-              style={{
-                fontSize: 15,
-                lineHeight: 21,
-                color: c.muted,
-                textAlign: "center",
-                marginTop: space.stack,
-              }}
-            >
-              {folder.hint}
-            </Text>
-          </View>
+        {/* No files are read yet, so there is nothing to list: one quiet line, no card. */}
+        <ScrollView contentContainerStyle={{ flexGrow: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: space.margin, paddingBottom: insets.bottom + space.group }}>
+          <Text style={{ fontSize: 16, color: c.muted, textAlign: "center" }}>{filter.emptyTitle}</Text>
         </ScrollView>
       </Animated.View>
+
+      <Modal visible={menu} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setMenu(false)}>
+        <Pressable accessibilityLabel="Fechar menu" onPress={() => setMenu(false)} style={{ flex: 1 }}>
+          <View style={{ position: "absolute", top: insets.top + 56, right: space.inset, width: 220, backgroundColor: c.card, borderRadius: 16, borderWidth: 1, borderColor: c.search, paddingVertical: 8, elevation: 8 }}>
+            {["Selecionar", "Ordenar"].map((label) => (
+              <Pressable
+                key={label}
+                accessibilityRole="button"
+                onPress={() => {
+                  tick();
+                  setMenu(false);
+                  toast.show({ message: "Em breve" });
+                }}
+                style={{ minHeight: 48, justifyContent: "center", paddingHorizontal: space.inset }}
+              >
+                <Text style={{ fontSize: 16, color: c.text }}>{label}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </Pressable>
+      </Modal>
     </View>
   );
 }

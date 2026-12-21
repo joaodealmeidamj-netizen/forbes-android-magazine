@@ -19,6 +19,7 @@ import { platformStackOptions } from "../components/native/stackOptions";
 import { OSBridge } from "../components/os/OSBridge";
 import { ExpandHost } from "../components/ui/ExpandCard";
 import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
+import { useOnboarding } from "../lib/onboarding";
 import { navigationThemes, useAppColorScheme } from "../lib/theme";
 import { ToastHost } from "../components/ui/Toast";
 
@@ -59,6 +60,7 @@ export const unstable_settings = {
 export default function RootLayout() {
   const scheme = useAppColorScheme();
   const entranceReady = useEntranceReady();
+  const onboarding = useOnboarding();
   const [fontsReady, fontsFailed] = useFonts({ Gloock_400Regular });
 
   useLayoutEffect(() => {
@@ -74,7 +76,7 @@ export default function RootLayout() {
   }, [scheme]);
 
   // A few milliseconds on Android and web, while storage answers which screens have had their entrance.
-  if (!entranceReady || !(fontsReady || fontsFailed)) return null;
+  if (!entranceReady || !onboarding.loaded || !(fontsReady || fontsFailed)) return null;
 
   return (
     // Native gesture components need this root, and Expo Router does not provide it.
@@ -94,7 +96,16 @@ export default function RootLayout() {
                       headerShown: false,
                       ...platformStackOptions,
                     }}
-                  />
+                  >
+                    {/* First opening: only the welcome page. After "Começar" it never shows again. */}
+                    <Stack.Protected guard={!onboarding.done}>
+                      <Stack.Screen name="boas-vindas" />
+                    </Stack.Protected>
+                    <Stack.Protected guard={onboarding.done}>
+                      <Stack.Screen name="(tabs)" />
+                      <Stack.Screen name="materia/[id]" />
+                    </Stack.Protected>
+                  </Stack>
                 </ExpandHost>
                 <ToastHost />
               </ThemeProvider>

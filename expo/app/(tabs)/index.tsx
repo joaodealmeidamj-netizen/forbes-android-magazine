@@ -98,7 +98,7 @@ export default function TodayScreen() {
     </View>
   );
 
-  const footer = rankings.length === 0 ? null : (
+  const footer = rankings.length === 0 ? undefined : (
     <View className="pt-pause">
       <Text accessibilityRole="header" className="px-margin pb-item text-foreground" style={{ fontFamily: serif, fontSize: 22, lineHeight: 28 }}>
         Listas

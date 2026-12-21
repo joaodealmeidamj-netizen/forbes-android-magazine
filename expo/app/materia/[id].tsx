@@ -1,5 +1,5 @@
 import { Image } from "expo-image";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { Redirect, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect } from "react";
 import { Platform, ScrollView, Share, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -13,6 +13,7 @@ import { serif } from "@/lib/fonts";
 import { tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { markRead, toggleSaved, useLibrary } from "@/lib/library";
+import { useOpenedDirectly } from "@/lib/openedDirectly";
 import { space, useThemeColors } from "@/lib/theme";
 
 export default function StoryScreen() {
@@ -22,6 +23,7 @@ export default function StoryScreen() {
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const { saved, read } = useLibrary();
+  const openedDirectly = useOpenedDirectly();
 
   useEffect(() => {
     if (story) markRead(story.id);
@@ -40,6 +42,9 @@ export default function StoryScreen() {
       }}
     />
   );
+
+  // A missing story opened with nothing behind it has no way back: open the app normally instead.
+  if (!story && openedDirectly) return <Redirect href="/" />;
 
   if (!story) {
     return (

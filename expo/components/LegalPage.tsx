@@ -1,8 +1,8 @@
 import { Redirect, router } from "expo-router";
-import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useOpenedDirectly } from "@/lib/openedDirectly";
 import { useThemeColors } from "@/lib/theme";
 
 type Props = { title: string; sections: { heading: string; text: string }[] };
@@ -11,9 +11,8 @@ type Props = { title: string; sections: { heading: string; text: string }[] };
 export function LegalPage({ title, sections }: Props) {
   const insets = useSafeAreaInsets();
   const c = useThemeColors();
-  // These pages are only ever reached from a link. Opened with nothing behind them
-  // (a reload or a restored address), they would trap the reader, so the app opens normally instead.
-  const [openedDirectly] = useState(() => !router.canGoBack());
+  // Only ever reached from a link: opened with nothing behind it, the app opens normally instead.
+  const openedDirectly = useOpenedDirectly();
 
   if (openedDirectly) return <Redirect href="/" />;
 

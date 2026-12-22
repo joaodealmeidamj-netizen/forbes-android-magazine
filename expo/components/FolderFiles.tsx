@@ -1,7 +1,9 @@
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
+import Animated from "react-native-reanimated";
 import { FlatList, Linking, Pressable, Text, useWindowDimensions, View } from "react-native";
 
+import { rowFx } from "@/lib/rowFx";
 import { useCloud } from "@/lib/cloud";
 import { clock, documentSubtitle, importDocuments, matchesFilter, type MediaFile, requestAccess, subtitleOf, useDevice } from "@/lib/device";
 import { type FolderId, glyph, useSurface } from "@/lib/folders";
@@ -198,14 +200,17 @@ export function FolderFiles({
       columnWrapperStyle={columns > 1 ? { gap: 4 } : undefined}
       renderItem={({ item }) =>
         columns > 1 ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={item.name} accessibilityHint="Toca sem soltar para ver as opções" onPress={() => open(item)} onLongPress={() => menu(item)} style={{ width: cell, height: cell, marginBottom: 4 }}>
+          <Animated.View {...rowFx} style={{ width: cell, height: cell, marginBottom: 4 }}>
+<Pressable accessibilityRole="button" accessibilityLabel={item.name} accessibilityHint="Toca sem soltar para ver as opções" onPress={() => open(item)} onLongPress={() => menu(item)} style={{ width: "100%", height: "100%" }}>
             <Thumb file={item.media!} kind={folderId === "videos" ? "videos" : "photos"} size={256} style={{ width: "100%", height: "100%", backgroundColor: c.search }} fallback={<View style={{ width: "100%", height: "100%", backgroundColor: c.search }} />} />
             {folderId === "videos" && item.media ? (
               <Text style={{ position: "absolute", right: 6, bottom: 6, fontSize: 11, color: "#ffffff", backgroundColor: "#000000a0", paddingHorizontal: 6, borderRadius: 6 }}>{clock(item.media.duration)}</Text>
             ) : null}
           </Pressable>
+</Animated.View>
         ) : (
-          <Pressable accessibilityRole="button" accessibilityLabel={item.name} onPress={() => open(item)} onLongPress={() => menu(item)} style={{ flexDirection: "row", alignItems: "center", gap: space.item, minHeight: 68 }}>
+          <Animated.View {...rowFx}>
+<Pressable accessibilityRole="button" accessibilityLabel={item.name} onPress={() => open(item)} onLongPress={() => menu(item)} style={{ flexDirection: "row", alignItems: "center", gap: space.item, minHeight: 68 }}>
             {item.media ? (
               <Thumb
                 file={item.media}
@@ -231,6 +236,7 @@ export function FolderFiles({
               <SymbolView name={glyph("ellipsis", "more_vert")} size={22} tintColor={c.text} />
             </Pressable>
           </Pressable>
+</Animated.View>
         )
       }
     />

@@ -2,6 +2,7 @@ import { notify, plural } from "@/lib/alerts";
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
+import Animated from "react-native-reanimated";
 import { FlatList, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -13,6 +14,7 @@ import { Loading } from "@/components/Loading";
 import { useCloud } from "@/lib/cloud";
 import { tick } from "@/lib/haptics";
 import { type FxKind, withFx } from "@/lib/actionFx";
+import { rowFx } from "@/lib/rowFx";
 import { showPanel } from "@/lib/panel";
 import {
   bytesText,
@@ -344,7 +346,8 @@ export default function ExplorarScreen() {
           const look = lookOf(item);
           const chosen = selected.includes(item.path);
           return (
-            <Pressable
+            <Animated.View {...rowFx}>
+<Pressable
               accessibilityRole="button"
               accessibilityLabel={item.name}
               accessibilityState={{ selected: chosen }}
@@ -381,6 +384,7 @@ export default function ExplorarScreen() {
                 </Pressable>
               )}
             </Pressable>
+</Animated.View>
           );
         }}
       />

@@ -12,6 +12,9 @@ import { tick } from "@/lib/haptics";
 import { showPanel } from "@/lib/panel";
 import { analyzeStorage, bytesText, friendly, type StorageEntry, type StorageReport } from "@/lib/storage";
 import { space } from "@/lib/theme";
+import Animated from "react-native-reanimated";
+
+import { rowFx } from "@/lib/rowFx";
 import { withFx } from "@/lib/actionFx";
 import { moveToTrash, TRASH_DAYS } from "@/lib/trash";
 
@@ -173,7 +176,8 @@ export default function LimpezaScreen() {
           const look = lookOf(entry);
           const on = selected.includes(entry.path);
           return (
-            <Pressable
+            <Animated.View {...rowFx}>
+<Pressable
               accessibilityRole="button"
               accessibilityLabel={entry.name}
               accessibilityState={{ selected: on }}
@@ -195,6 +199,7 @@ export default function LimpezaScreen() {
               </View>
               <SymbolView name={on ? icons.checked : icons.unchecked} size={26} tintColor={on ? BLUE : c.muted} />
             </Pressable>
+</Animated.View>
           );
         }}
       />

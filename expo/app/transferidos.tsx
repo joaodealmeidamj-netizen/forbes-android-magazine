@@ -5,6 +5,10 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { useAccount } from "@/lib/account";
 
+import Animated from "react-native-reanimated";
+
+import { withFx } from "@/lib/actionFx";
+import { rowFx } from "@/lib/rowFx";
 import { type CloudFile, cloudErrorText, cloudFileUrl, refreshCloud, removeCloudFile, shortDate, useCloud } from "@/lib/cloud";
 import { cloudFolderOptions, newCloudFolder } from "@/lib/cloudUi";
 import { glyph, useSurface } from "@/lib/folders";
@@ -81,7 +85,7 @@ export default function TransferredScreen() {
               icon: icons.trash,
               title: "Eliminar da nuvem?",
               text: `"${file.name}" é apagado da nuvem. A cópia que tiveres no telefone não é afetada.`,
-              choices: [{ label: "Eliminar", danger: true, onPress: () => removeCloudFile(file.id) }],
+              choices: [{ label: "Eliminar", danger: true, onPress: () => void withFx("delete", file.name, 1, async () => {}).then(() => removeCloudFile(file.id)) }],
             }),
         },
       ],
@@ -170,9 +174,9 @@ export default function TransferredScreen() {
             inside.map((file, i) => {
               const look = kindOf(file);
               return (
-                <Pressable
-                  key={file.id}
-                  accessibilityRole="button"
+                <Animated.View key={file.id} {...rowFx}>
+<Pressable
+                                    accessibilityRole="button"
                   accessibilityLabel={file.name}
                   onPress={() => void open(file)}
                   style={{ flexDirection: "row", alignItems: "center", gap: space.inset, minHeight: 68, paddingLeft: space.inset, borderTopWidth: i ? 1 : 0, borderTopColor: c.search }}
@@ -186,6 +190,7 @@ export default function TransferredScreen() {
                     <SymbolView name={icons.more} size={22} tintColor={c.text} />
                   </Pressable>
                 </Pressable>
+</Animated.View>
               );
             })
           )}

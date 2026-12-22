@@ -10,6 +10,9 @@ import { tick } from "@/lib/haptics";
 import { showPanel } from "@/lib/panel";
 import { bytesText, friendly } from "@/lib/storage";
 import { space } from "@/lib/theme";
+import Animated from "react-native-reanimated";
+
+import { rowFx } from "@/lib/rowFx";
 import { withFx } from "@/lib/actionFx";
 import { daysLeft, deleteForever, restoreFromTrash, TRASH_DAYS, type TrashItem, useTrash } from "@/lib/trash";
 
@@ -108,7 +111,8 @@ export default function LixoScreen() {
         renderItem={({ item }) => {
           const look = lookOf({ mime: null, isDirectory: item.isDirectory });
           return (
-            <Pressable accessibilityRole="button" accessibilityLabel={item.name} onPress={() => menu(item)} style={{ flexDirection: "row", alignItems: "center", gap: space.inset, minHeight: 64 }}>
+            <Animated.View {...rowFx}>
+<Pressable accessibilityRole="button" accessibilityLabel={item.name} onPress={() => menu(item)} style={{ flexDirection: "row", alignItems: "center", gap: space.inset, minHeight: 64 }}>
               <View style={{ width: 46, height: 46, borderRadius: 12, backgroundColor: `${look.color}26`, alignItems: "center", justifyContent: "center" }}>
                 <SymbolView name={look.symbol} size={22} tintColor={look.color} />
               </View>
@@ -121,6 +125,7 @@ export default function LixoScreen() {
                 </Text>
               </View>
             </Pressable>
+</Animated.View>
           );
         }}
       />

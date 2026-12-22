@@ -4,6 +4,7 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, Text, TextInput, View
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { accountExists, checkCloudCode, checkPassword, CODE_LENGTH, lockedFor, setCloudCode, triesLeft } from "@/lib/account";
+import { biometricAvailable, confirmWithBiometric } from "@/lib/biometric";
 import { glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
 import { usePasscodeRequest } from "@/lib/passcode";
@@ -28,6 +29,7 @@ export function PasscodeHost() {
   const [message, setMessage] = useState("");
   const [password, setPassword] = useState("");
   const [wait, setWait] = useState(0);
+  const [finger, setFinger] = useState(false);
   const busy = useRef(false);
 
   // A new request starts clean.
@@ -40,6 +42,18 @@ export function PasscodeHost() {
     setPassword("");
     busy.current = false;
     setWait(lockedFor("code"));
+    setFinger(false);
+    // With a code already made, the fingerprint is offered at once; the keypad stays there if it is refused.
+    if (request.startCreating) return;
+    let open = true;
+    void biometricAvailable().then(async (ok) => {
+      if (!open || !ok) return;
+      setFinger(true);
+      if (await confirmWithBiometric(request.reason)) if (open) request.resolve(true);
+    });
+    return () => {
+      open = false;
+    };
   }, [request]);
 
   // The wait after too many wrong tries counts down on screen.
@@ -197,6 +211,22 @@ export function PasscodeHost() {
               </View>
             </View>
 
+            {step === "ask" && finger ? (
+              <View style={{ alignItems: "center", marginBottom: space.stack }}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Usar impressão digital"
+                  onPress={() => {
+                    tick();
+                    void confirmWithBiometric(request.reason).then((ok) => ok && request.resolve(true));
+                  }}
+                  style={{ flexDirection: "row", alignItems: "center", gap: space.item, minHeight: 48, paddingHorizontal: space.margin, borderRadius: 24, backgroundColor: c.card }}
+                >
+                  <SymbolView name={glyph("touchid", "fingerprint")} size={26} tintColor={blue} />
+                  <Text style={{ fontSize: 16, fontWeight: "600", color: blue }}>Usar impressão digital</Text>
+                </Pressable>
+              </View>
+            ) : null}
             <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
               {textButton("Cancelar", () => request.resolve(false))}
               {step === "ask" ? textButton("Esqueci o código", () => { setStep("forgot"); setMessage(""); }, blue) : null}

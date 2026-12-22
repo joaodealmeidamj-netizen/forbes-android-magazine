@@ -23,6 +23,12 @@
     },
     "plugins": [
       "./plugins/lovable-android-min-sdk",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "A Omnia usa o Face ID para confirmar que és tu antes de guardar na nuvem."
+        }
+      ],
       "expo-router",
       "expo-asset",
       "expo-status-bar",

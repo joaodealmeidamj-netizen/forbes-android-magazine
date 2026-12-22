@@ -3,13 +3,13 @@ import { StatusBar } from "expo-status-bar";
 import { SymbolView } from "expo-symbols";
 import { type VideoContentFit, useVideoPlayer, VideoView } from "expo-video";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Modal, PanResponder, PixelRatio, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, AppState, BackHandler, PanResponder, PixelRatio, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Slider } from "@/components/Slider";
 import { type Glyph, glyph } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
-import { brightnessAvailable, keepAwake, type Layout, lockLayout, readBrightness, resetBrightness, restorePortrait, writeBrightness } from "@/lib/videoDevice";
+import { brightnessAvailable, immersive, keepAwake, type Layout, lockLayout, readBrightness, resetBrightness, restorePortrait, writeBrightness } from "@/lib/videoDevice";
 
 const BLUE = "#3b3fe0";
 const WHITE = "#ffffff";
@@ -171,6 +171,28 @@ export function VideoPlayer({ uri, title, duration, size, onBack, onDetails, onS
   useEffect(() => {
     void lockLayout(layout);
   }, [layout]);
+
+  // Full screen: the phone's own buttons stay hidden, also after turning the phone or coming back to the app.
+  useEffect(() => {
+    immersive(true);
+    const again = setTimeout(() => immersive(true), 400);
+    const watch = AppState.addEventListener("change", (state) => state === "active" && immersive(true));
+    return () => {
+      clearTimeout(again);
+      watch.remove();
+      immersive(false);
+    };
+  }, [layout]);
+
+  // The phone's back button closes the settings first.
+  useEffect(() => {
+    if (!panel) return;
+    const back = BackHandler.addEventListener("hardwareBackPress", () => {
+      setPanel(false);
+      return true;
+    });
+    return () => back.remove();
+  }, [panel]);
   useEffect(() => {
     if (turnedByHand.current || !track) return;
     setLayout(track.height > track.width ? "portrait" : "landscape");
@@ -449,8 +471,8 @@ export function VideoPlayer({ uri, title, duration, size, onBack, onDetails, onS
         </View>
       ) : null}
 
-      <Modal visible={panel} transparent animationType="fade" statusBarTranslucent supportedOrientations={["portrait", "landscape"]} onRequestClose={() => setPanel(false)}>
-        <Pressable accessibilityLabel="Fechar" onPress={() => setPanel(false)} style={{ flex: 1, backgroundColor: "#00000055", alignItems: "flex-end" }}>
+      {panel ? (
+        <Pressable accessibilityLabel="Fechar" onPress={() => setPanel(false)} style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 10, backgroundColor: "#00000055", alignItems: "flex-end" }}>
           {/* The panel's own touches must not close it. */}
           <Pressable onPress={() => {}} style={{ width: panelWidth, height: "100%", backgroundColor: "#1b1b1fee", borderTopLeftRadius: 28, borderBottomLeftRadius: 28 }}>
             <ScrollView contentContainerStyle={{ padding: 20, paddingTop: Math.max(insets.top, 12) + 8, paddingBottom: Math.max(insets.bottom, 12) + 16, paddingRight: Math.max(insets.right, 0) + 20, gap: 14 }}>
@@ -524,7 +546,7 @@ export function VideoPlayer({ uri, title, duration, size, onBack, onDetails, onS
             </ScrollView>
           </Pressable>
         </Pressable>
-      </Modal>
+      ) : null}
     </View>
   );
 }

@@ -13,6 +13,7 @@ function optional<T>(load: () => T): T | null {
 
 const orientation = optional(() => require("expo-screen-orientation") as typeof import("expo-screen-orientation"));
 const brightness = optional(() => require("expo-brightness") as typeof import("expo-brightness"));
+const navigationBar = optional(() => require("expo-navigation-bar") as typeof import("expo-navigation-bar"));
 const awake = optional(() => require("expo-keep-awake") as typeof import("expo-keep-awake"));
 
 export type Layout = "landscape" | "portrait";
@@ -68,5 +69,17 @@ export function keepAwake(on: boolean) {
     else void awake?.deactivateKeepAwake(TAG)?.catch(() => {});
   } catch {
     // Not available in this build.
+  }
+}
+
+/**
+ * Full screen: hides the phone's back, home and menu buttons. A swipe from the edge brings them back for a moment and
+ * they leave again by themselves. `false` gives them back.
+ */
+export function immersive(on: boolean) {
+  try {
+    navigationBar?.NavigationBar.setHidden(on);
+  } catch {
+    // Not available in this build: the buttons stay.
   }
 }

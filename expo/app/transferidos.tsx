@@ -1,8 +1,11 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
+import { useCallback } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
-import { type CloudFile, removeCloudFile, shortDate, useCloud } from "@/lib/cloud";
+import { useAccount } from "@/lib/account";
+
+import { type CloudFile, cloudErrorText, cloudFileUrl, refreshCloud, removeCloudFile, shortDate, useCloud } from "@/lib/cloud";
 import { cloudFolderOptions, newCloudFolder } from "@/lib/cloudUi";
 import { glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
@@ -10,7 +13,7 @@ import { showPanel } from "@/lib/panel";
 import { bytesText, friendly, openWithApp, storageAvailable } from "@/lib/storage";
 import { useTabInsets } from "@/lib/tabInsets";
 import { space, useAppColorScheme } from "@/lib/theme";
-import { transferToPhone } from "@/lib/transfer";
+import { localCopy, transferToPhone } from "@/lib/transfer";
 
 const icons = {
   back: glyph("chevron.left", "arrow_back"),
@@ -37,21 +40,27 @@ export default function TransferredScreen() {
   const dark = useAppColorScheme() === "dark";
   const blue = dark ? "#74b0ff" : "#1d6fe0";
   const { folders, files } = useCloud();
+  const { signedIn } = useAccount();
+  // What another phone of the same account saved shows up when this page opens.
+  useFocusEffect(useCallback(() => void refreshCloud(), []));
   const folder = pasta ? folders.find((f) => f.id === pasta) : undefined;
   const card = { backgroundColor: c.card, borderRadius: 22 } as const;
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
 
-  const open = (file: CloudFile) => {
+  const open = async (file: CloudFile) => {
     const mime = file.mime ?? "";
     const tipo = mime.startsWith("image/") ? "foto" : mime.startsWith("video/") ? "video" : mime.startsWith("audio/") ? "musica" : null;
-    // Photos, videos and songs of the cloud open in the Omnia's own readers, like the ones of the phone.
-    if (tipo) {
-      router.push({ pathname: "/ver/[tipo]", params: { tipo, uri: file.uri, name: file.name, date: shortDate(file.at) } });
-      return;
-    }
-    if (!storageAvailable) return;
     try {
-      openWithApp(decodeURI(file.uri.replace(/^file:\/\//, "")), file.mime);
+      // Photos, videos and songs of the cloud open in the Omnia's own readers, like the ones of the phone.
+      if (tipo) {
+        const uri = await cloudFileUrl(file).catch((e) => {
+          throw new Error(cloudErrorText(e));
+        });
+        router.push({ pathname: "/ver/[tipo]", params: { tipo, uri, name: file.name, date: shortDate(file.at) } });
+        return;
+      }
+      if (!storageAvailable) return;
+      openWithApp(await localCopy(file), file.mime);
     } catch (e) {
       showPanel({ icon: icons.trash, title: "Não foi possível abrir", text: friendly(e) });
     }
@@ -165,7 +174,7 @@ export default function TransferredScreen() {
                   key={file.id}
                   accessibilityRole="button"
                   accessibilityLabel={file.name}
-                  onPress={() => open(file)}
+                  onPress={() => void open(file)}
                   style={{ flexDirection: "row", alignItems: "center", gap: space.inset, minHeight: 68, paddingLeft: space.inset, borderTopWidth: i ? 1 : 0, borderTopColor: c.search }}
                 >
                   <SymbolView name={look.symbol} size={30} tintColor={look.color} />
@@ -183,9 +192,11 @@ export default function TransferredScreen() {
         </View>
       )}
 
-      {/* Honest about where the files are until the server exists. */}
+      {/* Where the files are. */}
       <Text style={{ fontSize: 13, color: c.muted, marginTop: space.margin }}>
-        A Omnia Cloud ainda não está ligada à internet: por agora estes ficheiros ficam guardados na Omnia, neste telefone, e transferir cria uma cópia.
+        {signedIn
+          ? "Estes ficheiros ficam guardados na tua conta Omnia, com 500 MB grátis, e aparecem em qualquer telefone onde entrares."
+          : "Entra na tua conta Omnia, no Perfil, para guardares ficheiros na nuvem. Cada conta tem 500 MB grátis."}
       </Text>
     </ScrollView>
   );

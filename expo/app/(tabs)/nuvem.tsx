@@ -1,9 +1,10 @@
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { SymbolView } from "expo-symbols";
+import { useCallback } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { FolderArt } from "@/components/FileArt";
-import { useCloud } from "@/lib/cloud";
+import { refreshCloud, useCloud } from "@/lib/cloud";
 import { cloudFolderOptions, newCloudFolder } from "@/lib/cloudUi";
 import { folders, glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
@@ -24,6 +25,8 @@ export default function NuvemScreen() {
   const insets = useTabInsets();
   const c = useSurface();
   const { folders: mine, files, sent } = useCloud();
+  // What another phone of the same account saved shows up when this page opens.
+  useFocusEffect(useCallback(() => void refreshCloud(), []));
   const dark = useAppColorScheme() === "dark";
   const blue = dark ? "#74b0ff" : "#1d6fe0";
   const card = { backgroundColor: c.card, borderRadius: 22 } as const;

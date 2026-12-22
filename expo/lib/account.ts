@@ -4,19 +4,22 @@ import * as SecureStore from "expo-secure-store";
 import { useSyncExternalStore } from "react";
 import { Platform } from "react-native";
 
-// Until the Omnia Cloud server exists, the account lives on this phone only: the name and phone number are kept
-// in the phone's secure storage, and the password and the cloud code only as a salted hash, never as typed.
-// The Omnia ID is the one the Cloud already shows (see lib/cloud.ts).
+import { getMyProfile } from "./api.gen";
+import { clearCloudAccount, refreshCloud, setMyId } from "./cloud";
+import { createCloudAccount, signInToCloud, signOutOfCloud } from "./contaNuvem";
+import { supabase } from "./supabase";
 
-export type Account = { name: string; phone: string; createdAt: number };
+// The account lives on the Omnia Cloud server (Lovable Cloud): phone number + password, see lib/contaNuvem.ts.
+// This phone keeps the session, a copy of the profile (name, number, Omnia ID) to show without waiting for the
+// network, and the cloud code, only as a salted hash, never as typed.
+
+export type Account = { name: string; phone: string; createdAt: number; omniaId?: string };
 type Secret = { salt: string; hash: string };
 
 type State = { loaded: boolean; account: Account | null; signedIn: boolean; hasCloudCode: boolean };
 
 const ACCOUNT_KEY = "omnia.account";
-const PASSWORD_KEY = "omnia.account.password";
 const CODE_KEY = "omnia.cloud.code";
-const SESSION_KEY = "omnia.session";
 
 const MAX_TRIES = 5;
 const LOCK_SECONDS = 60;
@@ -46,9 +49,45 @@ export function useAccount(): State {
   );
 }
 
-Promise.all([read(ACCOUNT_KEY), read(CODE_KEY), AsyncStorage.getItem(SESSION_KEY)])
-  .then(([account, code, session]) => set({ loaded: true, account: account ? (JSON.parse(account) as Account) : null, hasCloudCode: Boolean(code), signedIn: Boolean(account) && session === "1" }))
+/** Reads the profile from the server, keeps a copy on the phone and loads the account's cloud files. */
+let loading: Promise<void> | null = null;
+function loadProfile(): Promise<void> {
+  loading ??= (async () => {
+    try {
+      const profile = await getMyProfile();
+      const account: Account = { name: profile.name, phone: phoneDigits(profile.phone), createdAt: Date.parse(profile.createdAt), omniaId: profile.omniaId };
+      await write(ACCOUNT_KEY, JSON.stringify(account));
+      set({ account });
+      setMyId(profile.omniaId);
+      await refreshCloud();
+    } catch {
+      // No network: the copy kept on the phone goes on showing, and the next opening tries again.
+    } finally {
+      loading = null;
+    }
+  })();
+  return loading;
+}
+
+Promise.all([read(ACCOUNT_KEY), read(CODE_KEY), supabase.auth.getSession()])
+  .then(([account, code, { data }]) => {
+    set({ loaded: true, account: account ? (JSON.parse(account) as Account) : null, hasCloudCode: Boolean(code), signedIn: Boolean(data.session) });
+    if (data.session) void loadProfile();
+  })
   .catch(() => set({ loaded: true }));
+
+supabase.auth.onAuthStateChange((event, session) => {
+  if (!state.loaded) return;
+  const signedIn = Boolean(session);
+  if (signedIn === state.signedIn) return;
+  set({ signedIn });
+  // Deferred: asking the server from inside this callback would wait on the session it is still writing.
+  if (signedIn) setTimeout(() => void loadProfile(), 0);
+  else clearCloudAccount();
+});
+
+/** Whether someone is signed in to the Omnia Cloud on this phone. */
+export const isSignedIn = () => state.signedIn;
 
 // ── Secrets ─────────────────────────────────────────────────
 
@@ -113,37 +152,60 @@ export function passwordStrength(password: string): number {
   return password.length < 6 ? Math.min(score, 1) : Math.max(score, 1);
 }
 
+/** Creates the account on the server and signs in. Throws with the reason, in plain words, when it cannot. */
 export async function createAccount(name: string, phone: string, password: string): Promise<void> {
-  const account: Account = { name: name.trim(), phone: phoneDigits(phone), createdAt: Date.now() };
-  await write(ACCOUNT_KEY, JSON.stringify(account));
-  await write(PASSWORD_KEY, JSON.stringify(await seal(password)));
-  await AsyncStorage.setItem(SESSION_KEY, "1");
-  set({ account, signedIn: true });
+  const made = await createCloudAccount({ name, phone: phoneDigits(phone), password });
+  if (!made.ok) throw new Error(made.error);
+  set({ signedIn: true, account: { name: name.trim(), phone: phoneDigits(phone), createdAt: Date.now() } });
+  await loadProfile();
 }
 
-/** `who` is the phone number or the Omnia ID; `omniaId` is this phone's own ID. */
-export async function signIn(who: string, password: string, omniaId: string): Promise<Check | "none" | "unknown"> {
-  if (!state.account) return "none";
-  const text = who.trim().toUpperCase();
-  const isId = /^OMN/.test(text.replace(/[^A-Z0-9]/g, ""));
-  const code = text.replace(/[^A-Z0-9]/g, "").replace(/^OMN/, "");
-  const known = isId ? `OMN-${code}` === omniaId : phoneDigits(who) === state.account.phone;
-  if (!known) return "unknown";
-  const answer = await guarded("password", () => matches(PASSWORD_KEY, password));
+/** One try against the server, counted like every other wrong password. */
+async function tryPassword(phone: string, password: string): Promise<Check | "offline"> {
+  if (lockedFor("password")) return "locked";
+  const answer = await signInToCloud({ phone, password });
+  if (answer.ok) {
+    tries.delete("password");
+    return "ok";
+  }
+  if (answer.reason !== "invalid") return "offline";
+  return guarded("password", async () => false);
+}
+
+/**
+ * `who` is the phone number or the Omnia ID. The ID only works on a phone that already knows whose it is
+ * (the last account used here): the server never tells a stranger which number an ID belongs to.
+ */
+export async function signIn(who: string, password: string, _omniaId?: string): Promise<Check | "unknown" | "unknown-id" | "offline"> {
+  const text = who.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  let phone: string;
+  if (/^OMN/.test(text)) {
+    if (!state.account?.omniaId || `OMN-${text.replace(/^OMN/, "")}` !== state.account.omniaId) return "unknown-id";
+    phone = state.account.phone;
+  } else {
+    if (!validPhone(who)) return "unknown";
+    phone = phoneDigits(who);
+  }
+  const answer = await tryPassword(phone, password);
   if (answer === "ok") {
-    await AsyncStorage.setItem(SESSION_KEY, "1");
     set({ signedIn: true });
+    await loadProfile();
   }
   return answer;
 }
 
 export async function signOut(): Promise<void> {
-  await AsyncStorage.removeItem(SESSION_KEY);
+  await signOutOfCloud();
   set({ signedIn: false });
+  clearCloudAccount();
 }
 
 /** Whether `password` is the account's, for sensitive steps such as forgetting the cloud code. */
-export const checkPassword = (password: string) => guarded("password", () => matches(PASSWORD_KEY, password));
+export async function checkPassword(password: string): Promise<Check> {
+  if (!state.account) return "wrong";
+  const answer = await tryPassword(state.account.phone, password);
+  return answer === "offline" ? "wrong" : answer;
+}
 
 // ── Cloud code ──────────────────────────────────────────────
 
@@ -160,5 +222,5 @@ export const checkCloudCode = (code: string) => guarded("code", () => matches(CO
 /** Whether a cloud code was made already. */
 export const cloudCodeSet = () => state.hasCloudCode;
 
-/** Whether an account exists on this phone. */
+/** Whether this phone knows an Omnia account (someone signed in here before). */
 export const accountExists = () => state.account !== null;

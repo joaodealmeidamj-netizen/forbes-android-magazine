@@ -5,7 +5,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } fro
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Field } from "@/components/AccountFields";
-import { lockedFor, signIn, useAccount } from "@/lib/account";
+import { lockedFor, signIn } from "@/lib/account";
 import { useCloud } from "@/lib/cloud";
 import { glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
@@ -18,7 +18,6 @@ export default function EntrarScreen() {
   const c = useSurface();
   const dark = useAppColorScheme() === "dark";
   const { myId } = useCloud();
-  const { account, loaded } = useAccount();
   const onboarding = useOnboarding();
   const [who, setWho] = useState("");
   const [password, setPassword] = useState("");
@@ -41,13 +40,15 @@ export default function EntrarScreen() {
         return router.canGoBack() ? router.back() : router.replace("/");
       }
       setError(
-        answer === "none"
-          ? "Ainda não há nenhuma conta neste telefone. Cria uma conta primeiro."
-          : answer === "unknown"
-            ? "Não encontrámos uma conta com esse número ou ID."
+        answer === "unknown"
+          ? "Escreve o número de telefone com 9 algarismos, a começar por 9, ou a tua Omnia ID."
+          : answer === "unknown-id"
+            ? "Neste telefone ainda não entraste com essa Omnia ID. Entra com o número de telefone."
             : answer === "locked"
               ? `Demasiadas tentativas. Tenta de novo daqui a ${lockedFor("password")} segundos.`
-              : "A senha está errada.",
+              : answer === "offline"
+                ? "Não foi possível ligar à Omnia. Verifica a internet e tenta de novo."
+                : "O número ou a senha não estão certos.",
       );
     } finally {
       setBusy(false);
@@ -63,12 +64,6 @@ export default function EntrarScreen() {
 
         <Text accessibilityRole="header" style={{ fontSize: 30, fontWeight: "700", color: c.text, marginTop: space.inset }}>Entrar na Omnia</Text>
         <Text style={{ fontSize: 15, color: c.muted, marginTop: space.stack }}>Usa o teu número de telefone ou a tua Omnia ID, com a senha.</Text>
-
-        {loaded && !account ? (
-          <View style={{ backgroundColor: c.card, borderRadius: 18, padding: space.inset, marginTop: space.margin }}>
-            <Text style={{ fontSize: 14, color: c.muted }}>Ainda não há nenhuma conta neste telefone.</Text>
-          </View>
-        ) : null}
 
         <Field label="Número de telefone ou Omnia ID" value={who} onChangeText={setWho} placeholder="9XX XXX XXX ou OMN-XXXXXX" autoComplete="username" />
         <Field label="Senha" secret value={password} onChangeText={setPassword} placeholder="A tua senha" autoComplete="current-password" onSubmitEditing={submit} />

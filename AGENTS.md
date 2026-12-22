@@ -31,7 +31,10 @@ use the editor.
 
 ## Backend (Lovable Cloud)
 - The web app at the root (`src/`) is only the phone app's backend; it has no pages of its own. Why: Lovable Cloud needs a web app, and the product is the Expo app.
-- Phone code imports the server client from `expo/lib/supabase.ts`, which re-exports the generated `expo/integrations/supabase/client.ts`. Why: the generated file is rewritten by Lovable.
+- Phone code imports the Supabase client (sign-in only) from `expo/lib/supabase.ts`, which re-exports the generated `expo/integrations/supabase/client.ts`. Why: the generated file is rewritten by Lovable.
 - Cloud accounts are phone + password through an internal email (see `expo/lib/contaNuvem.ts`), with email auto-confirm on. Why: no SMS; the internal address cannot receive mail.
 - New public tables must `REVOKE ALL ... FROM anon, authenticated` before their tuned `GRANT`s. Why: this database grants ALL by default, which defeats column-level grants.
-- `expo/lib/account.ts` and `expo/lib/cloud.ts` still keep accounts and cloud files on the phone until the user asks to wire them to the server.
+- The phone reads and writes server data only through operations declared under `src/routes/api/public/` (zod schemas in `src/lib/api-schemas/`) and called from the generated `expo/lib/api.gen.ts`; its Supabase client is for sign-in only. Why: installed builds depend on that contract, and the compatibility check cannot see direct table calls.
+- File bytes never pass through an operation: `createCloudUpload` answers a signed address the phone sends the file to, and `finishCloudUpload` records it with the size storage really holds. Why: operations cap request bodies, and the size must not come from the phone.
+- The per-account space limit lives in the database (`public.limite_nuvem()`), enforced by a trigger on `ficheiros_nuvem` and the storage upload policy; `expo/lib/quota.ts` mirrors it for display. Why: the phone's check alone can be bypassed.
+- `expo/lib/account.ts` and `expo/lib/cloud.ts` keep only a cached copy of the server's profile and file list; cloud folders are the `pasta` name on each file, so an empty folder exists only on the phone.

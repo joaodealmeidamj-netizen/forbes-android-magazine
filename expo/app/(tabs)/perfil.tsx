@@ -121,7 +121,7 @@ export default function PerfilScreen() {
     showPanel({
       icon: glyph("rectangle.portrait.and.arrow.right", "logout"),
       title: "Terminar sessão?",
-      text: "A tua conta continua neste telefone. Para voltares a entrar precisas do número ou da Omnia ID e da senha.",
+      text: "Os teus ficheiros continuam guardados na tua conta. Para voltares a entrar precisas do número de telefone e da senha.",
       choices: [
         { label: "Terminar sessão", danger: true, onPress: () => void signOut() },
         { label: "Cancelar", onPress: () => {} },

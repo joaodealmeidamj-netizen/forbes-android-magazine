@@ -12,6 +12,7 @@ import { Platform, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { LaunchScreen } from "../components/LaunchScreen";
+import { LovableApiGate } from "../components/lovable-api-gate";
 import { storageAvailable } from "../lib/storage";
 import { purgeExpired } from "../lib/trash";
 import { LovablePreviewErrorReporter } from "../components/lovable-preview-error-reporter";
@@ -115,6 +116,7 @@ function App({ scheme, onboarded }: { scheme: "light" | "dark"; onboarded: boole
                 <OSBridge />
                 <StatusBar style="auto" />
                 <ExpandHost>
+                  <LovableApiGate>
                   <Stack
                     screenOptions={{
                       headerShown: false,
@@ -165,6 +167,7 @@ function App({ scheme, onboarded }: { scheme: "light" | "dark"; onboarded: boole
                     <Stack.Screen name="criar-conta" />
                     <Stack.Screen name="entrar" />
                   </Stack>
+                  </LovableApiGate>
                 </ExpandHost>
                 <PanelHost />
                 <PasscodeHost />

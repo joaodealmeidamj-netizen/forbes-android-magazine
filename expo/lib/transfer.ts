@@ -1,16 +1,19 @@
 import * as FileSystem from "expo-file-system/legacy";
+import { router } from "expo-router";
 import { useSyncExternalStore } from "react";
 
+import { isSignedIn } from "./account";
+import { createCloudUpload, finishCloudUpload } from "./api.gen";
 import { notify } from "./alerts";
 import { recentlyUnlocked, unlockCloud } from "./passcode";
-import { addCloudFile, type CloudFile, type CloudFolder, cloudDir, cloudUsedBytes, createCloudFolder } from "./cloud";
+import { addCloudFile, type CloudFile, type CloudFolder, cloudErrorText, cloudFileUrl, cloudUsedBytes, createCloudFolder } from "./cloud";
 import { glyph } from "./folders";
 import { showPanel } from "./panel";
 import { fits, freeBytes, spaceText } from "./quota";
 import { copyEntries, friendly, standardLocations, storageAvailable } from "./storage";
 
-// Until the Omnia Cloud server exists, "the cloud" is the app's own storage: a transfer is a real copy of the file,
-// the original stays where it was, and bringing it back is a real copy into the phone's Downloads/Omnia.
+// A transfer sends a real copy of the file to the signed-in account on the Omnia Cloud server; the original stays
+// where it was. Bringing it back downloads it into the phone's Downloads/Omnia.
 
 export type Transfer = { title: string; to: string; direction: "up" | "down"; progress: number; done: boolean };
 
@@ -78,11 +81,44 @@ function mimeOf(name: string, mime?: string | null): string | null {
 
 const safeName = (name: string) => name.replace(/[\\/:*?"<>|]/g, "_");
 
-/** Copies a file of the phone into a cloud folder. */
+/** The cloud belongs to an account: without one signed in, this says so and offers the way in. True when signed in. */
+function needsAccount(): boolean {
+  if (isSignedIn()) return true;
+  showPanel({
+    icon: icons.cloud,
+    title: "Entra na tua conta",
+    text: "A nuvem guarda os ficheiros na tua conta Omnia, com 500 MB grátis. Entra ou cria uma conta para continuares.",
+    choices: [
+      { label: "Entrar", onPress: () => router.push("/entrar") },
+      { label: "Criar conta", onPress: () => router.push("/criar-conta") },
+    ],
+  });
+  return false;
+}
+
+/** A cloud file as a real file on this phone: its own place, or a fresh download into the app's temporary folder. */
+export async function localCopy(file: CloudFile): Promise<string> {
+  if (file.uri) return decodeURI(file.uri.replace(/^file:\/\//, ""));
+  const dir = `${FileSystem.cacheDirectory ?? ""}nuvem/${file.id}/`;
+  await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
+  const target = `${dir}${safeName(file.name)}`;
+  let url: string;
+  try {
+    url = await cloudFileUrl(file);
+  } catch (e) {
+    throw new Error(cloudErrorText(e));
+  }
+  const done = await FileSystem.downloadAsync(url, target);
+  if (done.status >= 300) throw new Error("Não foi possível descarregar o ficheiro da nuvem.");
+  return decodeURI(target.replace(/^file:\/\//, ""));
+}
+
+/** Sends a file of the phone to a folder of the account's cloud. */
 export async function transferToCloud(file: { path: string; name: string; mime?: string | null }, folder: CloudFolder) {
+  if (!needsAccount()) return;
   // The code was just typed when the folder was chosen; any other way in asks for it here.
   if (!recentlyUnlocked() && !(await unlockCloud(`Para guardar "${file.name}" na nuvem`))) return;
-  // Each account has 500 MB free: a file that no longer fits is refused before anything is copied.
+  // Each account has 500 MB free: a file that no longer fits is refused before anything is sent.
   const source = await FileSystem.getInfoAsync(`file://${file.path}`).catch(() => null);
   const size = source?.exists ? source.size : 0;
   const used = cloudUsedBytes();
@@ -95,17 +131,26 @@ export async function transferToCloud(file: { path: string; name: string; mime?:
     return;
   }
   return run(file.name, folder.name, "up", async () => {
-    const id = `${Date.now()}`;
-    const dir = `${cloudDir}${id}/`;
     const name = safeName(file.name);
-    await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
-    await FileSystem.copyAsync({ from: `file://${file.path}`, to: `${dir}${name}` });
-    const info = await FileSystem.getInfoAsync(`${dir}${name}`);
-    addCloudFile({ id, folderId: folder.id, name, size: info.exists ? info.size : 0, mime: mimeOf(name, file.mime), at: Date.now(), uri: `${dir}${name}` });
+    const mime = mimeOf(name, file.mime);
+    try {
+      // The server checks the space again, says where the bytes go, and records the file once they arrived.
+      const ticket = await createCloudUpload({ name, size });
+      const sent = await FileSystem.uploadAsync(ticket.url, `file://${file.path}`, {
+        httpMethod: "PUT",
+        uploadType: FileSystem.FileSystemUploadType.BINARY_CONTENT,
+        headers: { "content-type": mime ?? "application/octet-stream", "x-upsert": "false" },
+      });
+      if (sent.status >= 300) throw new Error("upload");
+      const saved = await finishCloudUpload({ path: ticket.path, name, folder: folder.name, mime });
+      addCloudFile({ id: saved.id, folderId: folder.id, name: saved.name, size: saved.size, mime: saved.mime, at: Date.parse(saved.createdAt), path: saved.path });
+    } catch (e) {
+      throw new Error(cloudErrorText(e));
+    }
   });
 }
 
-/** Copies a cloud file back into the phone's Downloads/Omnia, where the phone's own file manager shows it. */
+/** Brings a cloud file into the phone's Downloads/Omnia, where the phone's own file manager shows it. */
 export function transferToPhone(file: CloudFile) {
   if (!storageAvailable) {
     showPanel({ icon: icons.cloud, title: "Só na aplicação Android", text: "Trazer ficheiros para o telefone funciona na aplicação Android instalada." });
@@ -116,7 +161,7 @@ export function transferToPhone(file: CloudFile) {
     if (!downloads) throw new Error("O telefone não tem uma pasta Downloads.");
     const destination = `${downloads}/Omnia`;
     await FileSystem.makeDirectoryAsync(`file://${destination}`, { intermediates: true });
-    await copyEntries([decodeURI(file.uri.replace(/^file:\/\//, ""))], destination);
+    await copyEntries([await localCopy(file)], destination);
   });
 }
 
@@ -127,6 +172,7 @@ export async function sendToCloud(file: { path?: string | null; name: string; mi
     showPanel({ icon: icons.warning, title: "Não foi possível transferir", text: "O telefone não indica onde está este ficheiro." });
     return;
   }
+  if (!needsAccount()) return;
   // Every save to the cloud starts with the cloud code.
   if (!(await unlockCloud(`Para guardar "${file.name}" na nuvem`))) return;
   const go = (folder: CloudFolder) => void transferToCloud({ path, name: file.name, mime: file.mime }, folder);

@@ -19,7 +19,7 @@ const strengthColor = ["#d4d4d8", "#d64545", "#f0a020", "#3aa76d", "#17915a"];
 /** 923456789 shown as 923 456 789. */
 const grouped = (digits: string) => digits.replace(/(\d{3})(?=\d)/g, "$1 ").trim();
 
-/** Creates the account on this phone. The server comes later: nothing leaves the phone. */
+/** Creates the Omnia account on the server (phone number + password) and signs in. */
 export default function CriarContaScreen() {
   const insets = useSafeAreaInsets();
   const c = useSurface();
@@ -34,6 +34,7 @@ export default function CriarContaScreen() {
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState(false);
+  const [failure, setFailure] = useState("");
 
   const blue = dark ? "#74b0ff" : "#1d6fe0";
   const onBlue = dark ? "#0d0d0d" : "#ffffff";
@@ -60,9 +61,12 @@ export default function CriarContaScreen() {
     setTouched(true);
     if (!valid || busy) return;
     setBusy(true);
+    setFailure("");
     try {
       await createAccount(name, phone, password);
       setCreated(true);
+    } catch (e) {
+      setFailure(e instanceof Error ? e.message : "Não foi possível criar a conta. Tenta de novo.");
     } finally {
       setBusy(false);
     }
@@ -104,7 +108,7 @@ export default function CriarContaScreen() {
             <View style={{ backgroundColor: c.card, borderRadius: 22, padding: space.inset, marginTop: space.group, alignItems: "center" }}>
               <Text style={{ fontSize: 13, color: c.muted }}>A tua Omnia ID</Text>
               <Text selectable style={{ fontSize: 26, fontWeight: "700", letterSpacing: 1, color: c.text, marginTop: 4 }}>{myId}</Text>
-              <Text style={{ fontSize: 13, color: c.muted, textAlign: "center", marginTop: space.stack }}>Podes entrar com ela ou com o teu número, e dá-la a quem te quiser enviar ficheiros.</Text>
+              <Text style={{ fontSize: 13, color: c.muted, textAlign: "center", marginTop: space.stack }}>Entras com o teu número de telefone e a senha. Dá esta ID a quem te quiser enviar ficheiros.</Text>
             </View>
             {button("Criar o código da nuvem", async () => void (await unlockCloud("Cria o código que protege a tua nuvem.")))}
             {button("Concluir", done, { quiet: true })}
@@ -112,7 +116,7 @@ export default function CriarContaScreen() {
         ) : (
           <View>
             <Text accessibilityRole="header" style={{ fontSize: 30, fontWeight: "700", color: c.text, marginTop: space.inset }}>Criar conta Omnia</Text>
-            <Text style={{ fontSize: 15, color: c.muted, marginTop: space.stack }}>Com a conta tens a tua Omnia ID para partilhar ficheiros e entras com o número de telefone.</Text>
+            <Text style={{ fontSize: 15, color: c.muted, marginTop: space.stack }}>Com a conta tens 500 MB grátis na nuvem e a tua Omnia ID para partilhar ficheiros. Entras com o número de telefone.</Text>
 
             <Field label="Nome" value={name} onChangeText={setName} placeholder="O teu nome" autoComplete="name" autoCapitalize="words" error={show(errors.name)} />
             <Field
@@ -158,6 +162,9 @@ export default function CriarContaScreen() {
             </Pressable>
             {touched && !agreed ? <Text style={{ fontSize: 13, color: "#d64545", marginTop: 2 }}>Aceita a política para criares a conta.</Text> : null}
 
+            {failure ? (
+              <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, color: "#d64545", marginTop: space.inset }}>{failure}</Text>
+            ) : null}
             {button(busy ? "A criar…" : "Criar conta", submit, { disabled: busy })}
             <Pressable accessibilityRole="button" onPress={() => router.replace("/entrar")} style={{ alignItems: "center", minHeight: 48, justifyContent: "center", marginTop: space.stack }}>
               <Text style={{ fontSize: 15, color: c.muted }}>

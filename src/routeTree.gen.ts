@@ -10,33 +10,115 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiPublicPerfilRouteImport } from './routes/api/public/perfil'
+import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
+import { Route as ApiPublicNuvemFicheirosRouteImport } from './routes/api/public/nuvem.ficheiros'
+import { Route as ApiPublicNuvemPastasRouteImport } from './routes/api/public/nuvem.pastas'
+import { Route as ApiPublicNuvemFicheirosIdRouteImport } from './routes/api/public/nuvem.ficheiros.$id'
+import { Route as ApiPublicNuvemFicheirosConcluirRouteImport } from './routes/api/public/nuvem.ficheiros.concluir'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicPerfilRoute = ApiPublicPerfilRouteImport.update({
+  id: '/api/public/perfil',
+  path: '/api/public/perfil',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicVersionRoute = ApiPublicVersionRouteImport.update({
+  id: '/api/public/version',
+  path: '/api/public/version',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicNuvemFicheirosRoute = ApiPublicNuvemFicheirosRouteImport.update({
+  id: '/api/public/nuvem/ficheiros',
+  path: '/api/public/nuvem/ficheiros',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicNuvemPastasRoute = ApiPublicNuvemPastasRouteImport.update({
+  id: '/api/public/nuvem/pastas',
+  path: '/api/public/nuvem/pastas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicNuvemFicheirosIdRoute =
+  ApiPublicNuvemFicheirosIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => ApiPublicNuvemFicheirosRoute,
+  } as any)
+const ApiPublicNuvemFicheirosConcluirRoute =
+  ApiPublicNuvemFicheirosConcluirRouteImport.update({
+    id: '/concluir',
+    path: '/concluir',
+    getParentRoute: () => ApiPublicNuvemFicheirosRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/api/public/perfil': typeof ApiPublicPerfilRoute
+  '/api/public/version': typeof ApiPublicVersionRoute
+  '/api/public/nuvem/ficheiros': typeof ApiPublicNuvemFicheirosRouteWithChildren
+  '/api/public/nuvem/pastas': typeof ApiPublicNuvemPastasRoute
+  '/api/public/nuvem/ficheiros/$id': typeof ApiPublicNuvemFicheirosIdRoute
+  '/api/public/nuvem/ficheiros/concluir': typeof ApiPublicNuvemFicheirosConcluirRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api/public/perfil': typeof ApiPublicPerfilRoute
+  '/api/public/version': typeof ApiPublicVersionRoute
+  '/api/public/nuvem/ficheiros': typeof ApiPublicNuvemFicheirosRouteWithChildren
+  '/api/public/nuvem/pastas': typeof ApiPublicNuvemPastasRoute
+  '/api/public/nuvem/ficheiros/$id': typeof ApiPublicNuvemFicheirosIdRoute
+  '/api/public/nuvem/ficheiros/concluir': typeof ApiPublicNuvemFicheirosConcluirRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/api/public/perfil': typeof ApiPublicPerfilRoute
+  '/api/public/version': typeof ApiPublicVersionRoute
+  '/api/public/nuvem/ficheiros': typeof ApiPublicNuvemFicheirosRouteWithChildren
+  '/api/public/nuvem/pastas': typeof ApiPublicNuvemPastasRoute
+  '/api/public/nuvem/ficheiros/$id': typeof ApiPublicNuvemFicheirosIdRoute
+  '/api/public/nuvem/ficheiros/concluir': typeof ApiPublicNuvemFicheirosConcluirRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/api/public/perfil'
+    | '/api/public/version'
+    | '/api/public/nuvem/ficheiros'
+    | '/api/public/nuvem/pastas'
+    | '/api/public/nuvem/ficheiros/$id'
+    | '/api/public/nuvem/ficheiros/concluir'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/api/public/perfil'
+    | '/api/public/version'
+    | '/api/public/nuvem/ficheiros'
+    | '/api/public/nuvem/pastas'
+    | '/api/public/nuvem/ficheiros/$id'
+    | '/api/public/nuvem/ficheiros/concluir'
+  id:
+    | '__root__'
+    | '/'
+    | '/api/public/perfil'
+    | '/api/public/version'
+    | '/api/public/nuvem/ficheiros'
+    | '/api/public/nuvem/pastas'
+    | '/api/public/nuvem/ficheiros/$id'
+    | '/api/public/nuvem/ficheiros/concluir'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApiPublicPerfilRoute: typeof ApiPublicPerfilRoute
+  ApiPublicVersionRoute: typeof ApiPublicVersionRoute
+  ApiPublicNuvemFicheirosRoute: typeof ApiPublicNuvemFicheirosRouteWithChildren
+  ApiPublicNuvemPastasRoute: typeof ApiPublicNuvemPastasRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +130,73 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/perfil': {
+      id: '/api/public/perfil'
+      path: '/api/public/perfil'
+      fullPath: '/api/public/perfil'
+      preLoaderRoute: typeof ApiPublicPerfilRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/version': {
+      id: '/api/public/version'
+      path: '/api/public/version'
+      fullPath: '/api/public/version'
+      preLoaderRoute: typeof ApiPublicVersionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/nuvem/ficheiros': {
+      id: '/api/public/nuvem/ficheiros'
+      path: '/api/public/nuvem/ficheiros'
+      fullPath: '/api/public/nuvem/ficheiros'
+      preLoaderRoute: typeof ApiPublicNuvemFicheirosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/nuvem/pastas': {
+      id: '/api/public/nuvem/pastas'
+      path: '/api/public/nuvem/pastas'
+      fullPath: '/api/public/nuvem/pastas'
+      preLoaderRoute: typeof ApiPublicNuvemPastasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/nuvem/ficheiros/$id': {
+      id: '/api/public/nuvem/ficheiros/$id'
+      path: '/$id'
+      fullPath: '/api/public/nuvem/ficheiros/$id'
+      preLoaderRoute: typeof ApiPublicNuvemFicheirosIdRouteImport
+      parentRoute: typeof ApiPublicNuvemFicheirosRoute
+    }
+    '/api/public/nuvem/ficheiros/concluir': {
+      id: '/api/public/nuvem/ficheiros/concluir'
+      path: '/concluir'
+      fullPath: '/api/public/nuvem/ficheiros/concluir'
+      preLoaderRoute: typeof ApiPublicNuvemFicheirosConcluirRouteImport
+      parentRoute: typeof ApiPublicNuvemFicheirosRoute
+    }
   }
 }
 
+interface ApiPublicNuvemFicheirosRouteChildren {
+  ApiPublicNuvemFicheirosIdRoute: typeof ApiPublicNuvemFicheirosIdRoute
+  ApiPublicNuvemFicheirosConcluirRoute: typeof ApiPublicNuvemFicheirosConcluirRoute
+}
+
+const ApiPublicNuvemFicheirosRouteChildren: ApiPublicNuvemFicheirosRouteChildren =
+  {
+    ApiPublicNuvemFicheirosIdRoute: ApiPublicNuvemFicheirosIdRoute,
+    ApiPublicNuvemFicheirosConcluirRoute: ApiPublicNuvemFicheirosConcluirRoute,
+  }
+
+const ApiPublicNuvemFicheirosRouteWithChildren =
+  ApiPublicNuvemFicheirosRoute._addFileChildren(
+    ApiPublicNuvemFicheirosRouteChildren,
+  )
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiPublicPerfilRoute: ApiPublicPerfilRoute,
+  ApiPublicVersionRoute: ApiPublicVersionRoute,
+  ApiPublicNuvemFicheirosRoute: ApiPublicNuvemFicheirosRouteWithChildren,
+  ApiPublicNuvemPastasRoute: ApiPublicNuvemPastasRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

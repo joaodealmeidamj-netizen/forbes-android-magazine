@@ -3,13 +3,13 @@ import { supabase } from "./supabase";
 // Omnia Cloud accounts: phone number + password. The server signs people in by email, so the
 // number becomes an internal address (244900000000@omnia.app) that never receives mail; the
 // name is saved in `perfis` by the server when the account is created.
-// Nothing in the app calls this yet: lib/account.ts still keeps the account on the phone.
+// lib/account.ts calls these; the profile itself is read through the getMyProfile operation.
 
 const EMAIL_DOMAIN = "omnia.app";
 const DEFAULT_COUNTRY_CODE = "244";
 
-export type CloudProfile = { id: string; nome: string; telefone: string; omnia_id: string; criado_em: string };
-export type CloudResult<T> = { ok: true; value: T } | { ok: false; error: string };
+/** `invalid`: what was typed is wrong. `network`: the server did not answer, so trying again may work. */
+export type CloudResult<T> = { ok: true; value: T } | { ok: false; error: string; reason: "invalid" | "network" };
 
 /** "+244 900 000 000", "00244900000000" and "900000000" all become "244900000000". */
 export function normalizePhone(input: string): string | null {
@@ -20,7 +20,7 @@ export function normalizePhone(input: string): string | null {
 
 export const phoneToEmail = (phone: string) => `${phone}@${EMAIL_DOMAIN}`;
 
-const fail = (error: string) => ({ ok: false as const, error });
+const fail = (error: string, reason: "invalid" | "network" = "invalid") => ({ ok: false as const, error, reason });
 
 export async function createCloudAccount(input: {
   name: string;
@@ -39,9 +39,11 @@ export async function createCloudAccount(input: {
     options: { data: { nome: input.name.trim(), ...(input.omniaId ? { omnia_id: input.omniaId } : {}) } },
   });
   if (error) {
-    return fail(/already registered|already exists/i.test(error.message) ? "Já existe uma conta com este número." : "Não foi possível criar a conta. Tenta de novo.");
+    return /already registered|already exists/i.test(error.message)
+      ? fail("Já existe uma conta com este número. Entra com a tua senha.")
+      : fail("Não foi possível criar a conta. Verifica a internet e tenta de novo.", "network");
   }
-  if (!data.user || !data.session) return fail("Não foi possível criar a conta. Tenta de novo.");
+  if (!data.user || !data.session) return fail("Não foi possível criar a conta. Tenta de novo.", "network");
   return { ok: true, value: { userId: data.user.id } };
 }
 
@@ -50,19 +52,11 @@ export async function signInToCloud(input: { phone: string; password: string }):
   if (!phone) return fail("Número de telefone inválido.");
   const { data, error } = await supabase.auth.signInWithPassword({ email: phoneToEmail(phone), password: input.password });
   if (error || !data.user) {
-    return fail(error && /invalid login/i.test(error.message) ? "Número ou senha incorretos." : "Não foi possível entrar. Tenta de novo.");
+    return error && /invalid login/i.test(error.message) ? fail("Número ou senha incorretos.") : fail("Não foi possível entrar. Tenta de novo.", "network");
   }
   return { ok: true, value: { userId: data.user.id } };
 }
 
 export async function signOutOfCloud(): Promise<void> {
   await supabase.auth.signOut();
-}
-
-/** The signed-in person's profile, or null when nobody is signed in. */
-export async function getCloudProfile(): Promise<CloudProfile | null> {
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return null;
-  const { data } = await supabase.from("perfis").select("id, nome, telefone, omnia_id, criado_em").eq("id", auth.user.id).maybeSingle();
-  return (data as CloudProfile | null) ?? null;
 }

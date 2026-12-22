@@ -27,6 +27,7 @@ import { useOnboarding } from "../lib/onboarding";
 import { navigationThemes, useAppColorScheme } from "../lib/theme";
 import { PanelHost } from "../components/PanelHost";
 import { PasscodeHost } from "../components/PasscodeHost";
+import { ActionFxHost } from "../components/ActionFxHost";
 import { TransferHost } from "../components/TransferHost";
 import { ToastHost } from "../components/ui/Toast";
 
@@ -172,6 +173,7 @@ function App({ scheme, onboarded }: { scheme: "light" | "dark"; onboarded: boole
                 <PanelHost />
                 <PasscodeHost />
                 <TransferHost />
+                <ActionFxHost />
                 <ToastHost />
               </ThemeProvider>
             </LovableSimulatorGuard>

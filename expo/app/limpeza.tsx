@@ -12,6 +12,7 @@ import { tick } from "@/lib/haptics";
 import { showPanel } from "@/lib/panel";
 import { analyzeStorage, bytesText, friendly, type StorageEntry, type StorageReport } from "@/lib/storage";
 import { space } from "@/lib/theme";
+import { withFx } from "@/lib/actionFx";
 import { moveToTrash, TRASH_DAYS } from "@/lib/trash";
 
 const BLUE = "#1d6fe0";
@@ -84,7 +85,7 @@ export default function LimpezaScreen() {
   const clean = async () => {
     setBusy(true);
     try {
-      const moved = await moveToTrash(chosen.map((e) => ({ path: e.path, name: e.name, isDirectory: false, size: e.size })));
+      const moved = await withFx("delete", chosen[0]?.name ?? "", chosen.length, () => moveToTrash(chosen.map((e) => ({ path: e.path, name: e.name, isDirectory: false, size: e.size }))));
       const gone = new Set(chosen.map((e) => e.path));
       setReport((r) =>
         r && {

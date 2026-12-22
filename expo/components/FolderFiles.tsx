@@ -1,4 +1,5 @@
 import { SymbolView } from "expo-symbols";
+import { useState } from "react";
 import { FlatList, Linking, Pressable, Text, useWindowDimensions, View } from "react-native";
 
 import { useCloud } from "@/lib/cloud";
@@ -9,6 +10,7 @@ import { tick } from "@/lib/haptics";
 import { mediaLibrary, useStorageAccess } from "@/lib/storage";
 import { space } from "@/lib/theme";
 
+import { FolderArt } from "./FileArt";
 import { Loading } from "./Loading";
 import { openFile } from "./openFile";
 import { Thumb } from "./Thumb";
@@ -51,7 +53,10 @@ export function FolderFiles({
   const storage = useStorageAccess();
   const { folders: cloudFolders } = useCloud();
 
-  const rows: Row[] = (() => {
+  // The phone's real folder chosen to look inside (its path), or null for the whole list.
+  const [dir, setDir] = useState<string | null>(null);
+
+  const allRows: Row[] = (() => {
     if (folderId === "documentos") {
       return device.documents.map((d): Row => ({ id: d.id, name: d.name, uri: d.uri, path: d.path, size: d.size, at: d.addedAt, subtitle: documentSubtitle(d), mime: d.mime }));
     }
@@ -70,6 +75,23 @@ export function FolderFiles({
   })()
     .filter((row) => matchesFilter(folderId, filterId, { name: row.name, path: row.path, category: row.category }))
     .sort((a, b) => (order === "nome" ? a.name.localeCompare(b.name, "pt", { sensitivity: "base" }) : order === "tamanho" ? b.size - a.size : b.at - a.at));
+
+  const parentOf = (path: string | null) => (path && path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : null);
+  // The phone's own folders that hold this kind of file, the most recently used first ("MC Máfia", "Camera"…).
+  const groups = (() => {
+    const map = new Map<string, { path: string; name: string; count: number; at: number }>();
+    for (const row of allRows) {
+      const parent = parentOf(row.path);
+      if (!parent) continue;
+      const g = map.get(parent) ?? { path: parent, name: parent.slice(parent.lastIndexOf("/") + 1) || parent, count: 0, at: 0 };
+      g.count += 1;
+      g.at = Math.max(g.at, row.at);
+      map.set(parent, g);
+    }
+    return [...map.values()].sort((a, b) => b.at - a.at);
+  })();
+  const openGroup = groups.find((g) => g.path === dir) ?? null;
+  const rows = openGroup ? allRows.filter((r) => parentOf(r.path) === openGroup.path) : allRows;
 
   const isMedia = folderId !== "documentos";
   const columns = grid && (folderId === "fotografias" || folderId === "videos") ? 3 : 1;
@@ -129,6 +151,22 @@ export function FolderFiles({
   else if (device.loading) empty = <Loading label="A procurar ficheiros…" />;
   else empty = message(emptyTitle);
 
+  const folderRow = (name: string, sub: string, onPress: () => void, back = false) => (
+    <Pressable key={name} accessibilityRole="button" accessibilityLabel={back ? "Voltar a todas as pastas" : `Pasta ${name}`} onPress={() => { tick(); onPress(); }} style={{ flexDirection: "row", alignItems: "center", gap: space.item, minHeight: 64 }}>
+      <FolderArt color={color} size={46} symbol={symbols[folderId]} />
+      <View style={{ flex: 1 }}>
+        <Text numberOfLines={1} style={{ fontSize: 16, fontWeight: "600", color: c.text }}>{name}</Text>
+        <Text numberOfLines={1} style={{ fontSize: 13, color: c.muted, marginTop: 2 }}>{sub}</Text>
+      </View>
+      <SymbolView name={back ? glyph("chevron.left", "chevron_left") : glyph("chevron.right", "chevron_right")} size={18} tintColor={c.muted} />
+    </Pressable>
+  );
+  const folderList = openGroup
+    ? folderRow(openGroup.name, "Toca para voltar a todas as pastas", () => setDir(null), true)
+    : groups.length > 0
+      ? groups.map((g) => folderRow(g.name, `${g.count} ${g.count === 1 ? "item" : "itens"}`, () => setDir(g.path)))
+      : null;
+
   const header =
     folderId === "documentos" && !mediaLibrary ? (
       <Pressable
@@ -152,7 +190,7 @@ export function FolderFiles({
       data={rows}
       numColumns={columns}
       keyExtractor={(row) => row.id}
-      ListHeaderComponent={header ?? undefined}
+      ListHeaderComponent={header ?? (folderList ? <View style={{ marginBottom: space.stack }}>{folderList}</View> : undefined)}
       ListEmptyComponent={empty}
       initialNumToRender={24}
       windowSize={7}

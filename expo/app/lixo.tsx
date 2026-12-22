@@ -10,6 +10,7 @@ import { tick } from "@/lib/haptics";
 import { showPanel } from "@/lib/panel";
 import { bytesText, friendly } from "@/lib/storage";
 import { space } from "@/lib/theme";
+import { withFx } from "@/lib/actionFx";
 import { daysLeft, deleteForever, restoreFromTrash, TRASH_DAYS, type TrashItem, useTrash } from "@/lib/trash";
 
 const icons = {
@@ -50,11 +51,11 @@ export default function LixoScreen() {
           label: "Restaurar",
           onPress: () =>
             run(async () => {
-              const folder = await restoreFromTrash(item);
+              const folder = await withFx("restore", item.name, 1, () => restoreFromTrash(item));
               showPanel({ icon: icons.restore, title: "Restaurado", text: `"${item.name}" voltou para ${parentName(`${folder}/x`)}.` });
             }),
         },
-        { label: "Eliminar para sempre", danger: true, onPress: () => run(() => deleteForever([item])) },
+        { label: "Eliminar para sempre", danger: true, onPress: () => run(() => withFx("delete", item.name, 1, () => deleteForever([item]))) },
       ],
     });
   };
@@ -64,7 +65,7 @@ export default function LixoScreen() {
       icon: icons.trash,
       title: "Esvaziar o caixote?",
       text: "Tudo o que está aqui desaparece do telefone e não se pode recuperar.",
-      choices: [{ label: "Esvaziar", danger: true, onPress: () => run(() => deleteForever(items ?? [])) }],
+      choices: [{ label: "Esvaziar", danger: true, onPress: () => run(() => withFx("delete", "o caixote", (items ?? []).length, () => deleteForever(items ?? []))) }],
     });
 
   const round = { width: 46, height: 46, borderRadius: 23, backgroundColor: c.search, alignItems: "center", justifyContent: "center" } as const;

@@ -12,6 +12,7 @@ import { type Glyph, glyph, useSurface } from "@/lib/folders";
 import { Loading } from "@/components/Loading";
 import { useCloud } from "@/lib/cloud";
 import { tick } from "@/lib/haptics";
+import { type FxKind, withFx } from "@/lib/actionFx";
 import { showPanel } from "@/lib/panel";
 import {
   bytesText,
@@ -89,9 +90,9 @@ export default function ExplorarScreen() {
   };
 
   /** Runs one change to the storage, then shows the folder as it is now. */
-  const run = async (job: () => Promise<unknown>, after?: () => void) => {
+  const run = async (job: () => Promise<unknown>, after?: () => void, fx?: { kind: FxKind; label: string; count: number }) => {
     try {
-      await job();
+      await (fx ? withFx(fx.kind, fx.label, fx.count, job) : job());
       after?.();
     } catch (e) {
       fail(e);
@@ -104,7 +105,7 @@ export default function ExplorarScreen() {
       icon: icons.newFolder,
       title: "Nova pasta",
       text: "A pasta é criada aqui e aparece também no gestor de ficheiros do telefone.",
-      input: { placeholder: "Nome da pasta", label: "Criar pasta", onSubmit: (name) => run(() => createFolder(path, name)) },
+      input: { placeholder: "Nome da pasta", label: "Criar pasta", onSubmit: (name) => run(() => createFolder(path, name), undefined, { kind: "create", label: name, count: 1 }) },
     });
 
   const rename = (entry: StorageEntry) =>
@@ -112,7 +113,7 @@ export default function ExplorarScreen() {
       icon: icons.edit,
       title: "Mudar o nome",
       text: entry.isDirectory ? "Escreve o novo nome da pasta." : "Escreve o novo nome do ficheiro.",
-      input: { initial: entry.name, placeholder: "Nome", label: "Guardar", onSubmit: (name) => run(() => renameEntry(entry.path, name)) },
+      input: { initial: entry.name, placeholder: "Nome", label: "Guardar", onSubmit: (name) => run(() => renameEntry(entry.path, name), undefined, { kind: "rename", label: name, count: 1 }) },
     });
 
   const confirmDelete = (paths: string[], label: string, after?: () => void) =>
@@ -136,6 +137,7 @@ export default function ExplorarScreen() {
                 notify({ title: "Movido para o caixote", text: `${plural(paths.length, "item foi movido", "itens foram movidos")} para o caixote do lixo.`, category: "Ficheiros", kind: "delete" });
                 after?.();
               },
+              { kind: "delete", label: label, count: paths.length },
             ),
         },
         {
@@ -148,6 +150,7 @@ export default function ExplorarScreen() {
                 notify({ title: "Eliminação concluída", text: `${plural(paths.length, "item foi eliminado", "itens foram eliminados")} do telefone.`, category: "Ficheiros", kind: "delete" });
                 after?.();
               },
+              { kind: "delete", label: label, count: paths.length },
             ),
         },
       ],
@@ -231,21 +234,23 @@ export default function ExplorarScreen() {
 
   const paste = () => {
     if (!clip) return;
+    const into = (p: string) => p.slice(p.lastIndexOf("/") + 1);
     const job = clip.mode === "copy" ? copyEntries : moveEntries;
     run(
       () => job(clip.paths, path),
       () => {
         const copied = clip.mode === "copy";
-        const into = path.split("/").filter(Boolean).pop() ?? "o armazenamento";
+        const dest = path.split("/").filter(Boolean).pop() ?? "o armazenamento";
         notify({
           title: copied ? "Cópia concluída" : "Movimento concluído",
-          text: `${plural(clip.paths.length, "item foi", "itens foram")} ${copied ? "copiado" : "movido"}${clip.paths.length === 1 ? "" : "s"} para ${into}.`,
+          text: `${plural(clip.paths.length, "item foi", "itens foram")} ${copied ? "copiado" : "movido"}${clip.paths.length === 1 ? "" : "s"} para ${dest}.`,
           category: "Ficheiros",
           kind: copied ? "copy" : "move",
         });
         setClipboard(null);
         toast.show({ message: copied ? "Copiado para esta pasta." : "Movido para esta pasta." });
       },
+      { kind: clip.mode, label: into(clip.paths[0]), count: clip.paths.length },
     );
   };
 

@@ -11,6 +11,7 @@ import { type PhotoItem, PhotoViewer } from "@/components/PhotoViewer";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import { clock as clockText, fileExtension, type MediaFile, refreshLibrary, shortDate, sizeText, useDevice } from "@/lib/device";
 import { glyph } from "@/lib/folders";
+import { withFx } from "@/lib/actionFx";
 import { showPanel } from "@/lib/panel";
 import { isCloudPath, useCloud } from "@/lib/cloud";
 import { deleteEntries, friendly, mediaLibrary, shareWithApps } from "@/lib/storage";
@@ -83,7 +84,7 @@ function deleteFile(path: string | null, name: string) {
         label: "Eliminar",
         danger: true,
         onPress: () => {
-          deleteEntries([path])
+          withFx("delete", name, 1, () => deleteEntries([path]))
             .then(() => {
               refreshLibrary();
               goBack();

@@ -1,3 +1,4 @@
+import { withFx } from "./actionFx";
 import { type CloudFolder } from "./cloud";
 import { clock, fileExtension, refreshLibrary, shortDate, sizeText } from "./device";
 import { glyph } from "./folders";
@@ -81,7 +82,7 @@ export function showFileMenu(file: MenuFile, openLabel: string, open: () => void
                     placeholder: "Nome",
                     label: "Guardar",
                     onSubmit: (name) =>
-                      renameEntry(file.path!, name)
+                      withFx("rename", name, 1, () => renameEntry(file.path!, name))
                         .then(() => refreshLibrary())
                         .catch((e) => fail("Não foi possível mudar o nome", e)),
                   },
@@ -104,7 +105,7 @@ export function showFileMenu(file: MenuFile, openLabel: string, open: () => void
                     {
                       label: "Mover para o caixote",
                       onPress: () =>
-                        moveToTrash([{ path: file.path!, name: file.name, isDirectory: false, size: file.size }])
+                        withFx("delete", file.name, 1, () => moveToTrash([{ path: file.path!, name: file.name, isDirectory: false, size: file.size }]))
                           .then(() => refreshLibrary())
                           .catch((e) => fail("Não foi possível eliminar", e)),
                     },
@@ -112,7 +113,7 @@ export function showFileMenu(file: MenuFile, openLabel: string, open: () => void
                       label: "Eliminar para sempre",
                       danger: true,
                       onPress: () =>
-                        deleteEntries([file.path!])
+                        withFx("delete", file.name, 1, () => deleteEntries([file.path!]))
                           .then(() => refreshLibrary())
                           .catch((e) => fail("Não foi possível eliminar", e)),
                     },

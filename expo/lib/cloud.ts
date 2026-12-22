@@ -3,6 +3,7 @@ import * as FileSystem from "expo-file-system/legacy";
 import { useSyncExternalStore } from "react";
 
 import { notify } from "./alerts";
+import { usedBytes } from "./quota";
 
 // Interface only: nothing here reaches a server yet. Folders and sends are kept on this phone until the
 // Omnia Cloud server exists; then `Share.status` becomes the server's answer.
@@ -79,6 +80,9 @@ export function deleteCloudFolder(id: string) {
   wipe(state.files.filter((f) => f.folderId === id));
   set({ ...state, folders: state.folders.filter((f) => f.id !== id), files: state.files.filter((f) => f.folderId !== id) });
 }
+
+/** How many bytes of the account's free space are taken right now. */
+export const cloudUsedBytes = () => usedBytes(state.files);
 
 export const addCloudFile = (file: CloudFile) => set({ ...state, files: [file, ...state.files] });
 

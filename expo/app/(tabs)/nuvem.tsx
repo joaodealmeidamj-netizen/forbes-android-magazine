@@ -8,6 +8,7 @@ import { cloudFolderOptions, newCloudFolder } from "@/lib/cloudUi";
 import { folders, glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
 import { showInfo } from "@/lib/panel";
+import { freeBytes, fullness, spaceText, usedBytes } from "@/lib/quota";
 import { useTabInsets } from "@/lib/tabInsets";
 import { space, useAppColorScheme } from "@/lib/theme";
 
@@ -33,6 +34,9 @@ export default function NuvemScreen() {
     { title: "Gmail guardados", subtitle: "Só o que guardares do Gmail", icon: glyph("envelope.fill", "mail"), color: "#e5484d", href: "/gmail" },
     { title: "Amigos", subtitle: "Procura quem está na nuvem", icon: glyph("person.crop.circle.badge.plus", "person_search"), color: "#8275e0", href: "/amigos" },
   ] as const;
+  const used = usedBytes(files);
+  const full = fullness(used);
+  const bar = full >= 0.9 ? "#e5484d" : blue;
   const title = { fontSize: 19, fontWeight: "700", color: c.text, marginTop: space.group, marginBottom: space.item } as const;
 
   return (
@@ -49,7 +53,30 @@ export default function NuvemScreen() {
       <Text style={{ fontSize: 30, fontWeight: "700", color: c.text, marginTop: space.margin }}>Os teus ficheiros.</Text>
       <Text style={{ fontSize: 15, color: c.muted, marginTop: space.stack }}>Guardados e disponíveis em qualquer lugar.</Text>
 
-      <View style={{ ...card, marginTop: space.margin }}>
+      <View
+        accessible
+        accessibilityLabel={`Espaço da nuvem: ${spaceText(used)} de 500 MB usados, ${spaceText(freeBytes(used))} livres`}
+        style={{ ...card, marginTop: space.margin, padding: space.inset }}
+      >
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.item }}>
+          <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: blue + "22", alignItems: "center", justifyContent: "center" }}>
+            <SymbolView name={glyph("externaldrive.fill", "database")} size={24} tintColor={blue} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: 16, fontWeight: "700", color: c.text }}>500 MB grátis</Text>
+            <Text numberOfLines={1} style={{ fontSize: 13, color: c.muted, marginTop: 2 }}>O espaço da tua conta na nuvem</Text>
+          </View>
+        </View>
+        <View style={{ height: 8, borderRadius: 4, backgroundColor: c.search, marginTop: space.inset, overflow: "hidden" }}>
+          <View style={{ width: `${Math.max(used > 0 ? 2 : 0, full * 100)}%`, height: 8, borderRadius: 4, backgroundColor: bar }} />
+        </View>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: space.stack }}>
+          <Text style={{ fontSize: 13, fontWeight: "600", color: c.text }}>{spaceText(used)} de 500 MB usados</Text>
+          <Text style={{ fontSize: 13, color: c.muted }}>{spaceText(freeBytes(used))} livres</Text>
+        </View>
+      </View>
+
+      <View style={{ ...card, marginTop: space.item }}>
         {options.map((option, i) => (
           <Pressable
             key={option.title}

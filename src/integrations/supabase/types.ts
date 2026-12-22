@@ -252,11 +252,17 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string[]
       }
+      bytes_guardados_nuvem: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      espaco_usado_nuvem: { Args: Record<PropertyKey, never>; Returns: number }
       ficheiros_partilhados_comigo: {
         Args: Record<PropertyKey, never>
         Returns: string[]
       }
       gerar_omnia_id: { Args: Record<PropertyKey, never>; Returns: string }
+      limite_nuvem: { Args: Record<PropertyKey, never>; Returns: number }
       meus_albuns: { Args: Record<PropertyKey, never>; Returns: string[] }
       meus_ficheiros: { Args: Record<PropertyKey, never>; Returns: string[] }
       procurar_por_omnia_id: {

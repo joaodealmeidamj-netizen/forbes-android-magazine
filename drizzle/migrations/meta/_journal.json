@@ -15,6 +15,13 @@
       "when": 1797932518721,
       "tag": "0001_omnia_nuvem_permissoes_exatas",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797932773344,
+      "tag": "0002_omnia_nuvem_500mb",
+      "breakpoints": true
     }
   ]
 }

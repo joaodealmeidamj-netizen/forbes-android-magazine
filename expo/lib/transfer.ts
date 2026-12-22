@@ -3,9 +3,10 @@ import { useSyncExternalStore } from "react";
 
 import { notify } from "./alerts";
 import { recentlyUnlocked, unlockCloud } from "./passcode";
-import { addCloudFile, type CloudFile, type CloudFolder, cloudDir, createCloudFolder } from "./cloud";
+import { addCloudFile, type CloudFile, type CloudFolder, cloudDir, cloudUsedBytes, createCloudFolder } from "./cloud";
 import { glyph } from "./folders";
 import { showPanel } from "./panel";
+import { fits, freeBytes, spaceText } from "./quota";
 import { copyEntries, friendly, standardLocations, storageAvailable } from "./storage";
 
 // Until the Omnia Cloud server exists, "the cloud" is the app's own storage: a transfer is a real copy of the file,
@@ -81,6 +82,18 @@ const safeName = (name: string) => name.replace(/[\\/:*?"<>|]/g, "_");
 export async function transferToCloud(file: { path: string; name: string; mime?: string | null }, folder: CloudFolder) {
   // The code was just typed when the folder was chosen; any other way in asks for it here.
   if (!recentlyUnlocked() && !(await unlockCloud(`Para guardar "${file.name}" na nuvem`))) return;
+  // Each account has 500 MB free: a file that no longer fits is refused before anything is copied.
+  const source = await FileSystem.getInfoAsync(`file://${file.path}`).catch(() => null);
+  const size = source?.exists ? source.size : 0;
+  const used = cloudUsedBytes();
+  if (!fits(used, size)) {
+    showPanel({
+      icon: icons.warning,
+      title: "Sem espaço na nuvem",
+      text: `"${file.name}" ocupa ${spaceText(size)} e só tens ${spaceText(freeBytes(used))} livres dos 500 MB grátis. Apaga ficheiros da nuvem para libertar espaço.`,
+    });
+    return;
+  }
   return run(file.name, folder.name, "up", async () => {
     const id = `${Date.now()}`;
     const dir = `${cloudDir}${id}/`;

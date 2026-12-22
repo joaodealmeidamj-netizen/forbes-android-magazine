@@ -2,11 +2,12 @@ import { router } from "expo-router";
 import * as Sharing from "expo-sharing";
 
 import { removeDocument } from "@/lib/device";
+import { friendly, mediaLibrary, openWithApp } from "@/lib/storage";
 import { glyph } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
 import { showPanel } from "@/lib/panel";
 
-type Opened = { kind: "documentos" | "fotografias" | "videos" | "musica"; id: string; name: string; uri: string; subtitle: string; mime?: string };
+type Opened = { kind: "documentos" | "fotografias" | "videos" | "musica"; id: string; name: string; uri: string; path?: string | null; subtitle: string; mime?: string };
 
 const readerOf = { fotografias: "foto", videos: "video", musica: "musica" } as const;
 
@@ -15,6 +16,15 @@ export function openFile(file: Opened): void {
   tick();
   if (file.kind !== "documentos") {
     router.push({ pathname: "/ver/[tipo]", params: { tipo: readerOf[file.kind], uri: file.uri, name: file.name, date: file.subtitle } });
+    return;
+  }
+  // A real document of the phone opens straight in an app that shows it.
+  if (mediaLibrary && file.path) {
+    try {
+      openWithApp(file.path, file.mime ?? null);
+    } catch (e) {
+      showPanel({ icon: glyph("doc.text.fill", "description"), title: "Não foi possível abrir", text: friendly(e) });
+    }
     return;
   }
   showPanel({

@@ -11,12 +11,13 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 
-import { FolderFiles } from "@/components/FolderFiles";
+import { FolderFiles, type Order } from "@/components/FolderFiles";
+import { filterCount, useDevice } from "@/lib/device";
 import { findFolder, type Glyph, glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { tempo, useReduceMotion } from "@/lib/motion";
-import { showInfo } from "@/lib/panel";
+import { showInfo, showPanel } from "@/lib/panel";
 import { space } from "@/lib/theme";
 
 // The phones slide the page in themselves; Quick view has no page transition, so the page draws the same slide.
@@ -73,9 +74,11 @@ export default function FolderScreen() {
   const folder = findFolder(id);
   const insets = useSafeAreaInsets();
   const c = useSurface();
+  const device = useDevice();
   const [filterId, setFilterId] = useState<string | undefined>(undefined);
   const [grid, setGrid] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [order, setOrder] = useState<Order>("recentes");
   const reduceMotion = useReduceMotion();
   const slides = SLIDES_ITSELF && !reduceMotion;
   const shown = useSharedValue(slides ? 0 : 1);
@@ -96,7 +99,15 @@ export default function FolderScreen() {
   // An unknown folder goes back to the app's opening.
   if (!folder) return <Redirect href="/" />;
 
-  const filter = folder.filters.find((f) => f.id === filterId) ?? folder.filters[0];
+  // Only the filters that hold real files are offered: no "Álbuns" or "Capturas de ecrã" when the phone has none.
+  // A filter that would list exactly what "all" already lists is no use either (only music: "Tudo" and "Música").
+  const total = filterCount(device, folder.id, folder.filters[0].id);
+  const filters = folder.filters.filter((f, i) => {
+    if (i === 0) return true;
+    const count = filterCount(device, folder.id, f.id);
+    return count > 0 && count < total;
+  });
+  const filter = filters.find((f) => f.id === filterId) ?? filters[0];
 
   return (
     <View style={{ flex: 1, backgroundColor: c.card }}>
@@ -111,9 +122,9 @@ export default function FolderScreen() {
           <RoundButton icon={icons.more} label="Mais opções" onPress={() => setMenu(true)} />
         </View>
 
-        <View style={{ borderBottomWidth: 1, borderBottomColor: c.search }}>
+        <View style={{ borderBottomWidth: 1, borderBottomColor: c.search, display: filters.length > 1 ? "flex" : "none" }}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={{ paddingHorizontal: space.stack }}>
-            {folder.filters.map((f) => {
+            {filters.map((f) => {
               const selected = f.id === filter.id;
               return (
                 <Pressable
@@ -141,6 +152,7 @@ export default function FolderScreen() {
           emptyTitle={filter.emptyTitle}
           filterId={filter.id}
           grid={grid}
+          order={order}
           bottom={insets.bottom}
         />
       </Animated.View>
@@ -155,7 +167,17 @@ export default function FolderScreen() {
                 onPress={() => {
                   tick();
                   setMenu(false);
-                  showInfo(label === "Ordenar" ? "ordenar" : "selecionar");
+                  if (label === "Selecionar") return showInfo("selecionar");
+                  showPanel({
+                    icon: glyph("arrow.up.arrow.down", "swap_vert"),
+                    title: "Ordenar por",
+                    text: "A lista mostra os ficheiros reais do telefone pela ordem que escolheres.",
+                    choices: [
+                      { label: "Mais recentes", onPress: () => setOrder("recentes") },
+                      { label: "Nome (A–Z)", onPress: () => setOrder("nome") },
+                      { label: "Maiores primeiro", onPress: () => setOrder("tamanho") },
+                    ],
+                  });
                 }}
                 style={{ minHeight: 48, justifyContent: "center", paddingHorizontal: space.inset }}
               >

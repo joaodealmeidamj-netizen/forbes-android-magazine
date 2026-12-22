@@ -78,10 +78,14 @@ export const folders: Folder[] = [
     tint: "#7a4bd61f",
     hint: "As músicas e gravações de áudio que guardares aparecem aqui.",
     filters: [
-      { id: "faixas", label: "Faixas", emptyTitle: "Ainda sem faixas" },
-      { id: "albuns", label: "Álbuns", emptyTitle: "Ainda sem álbuns" },
-      { id: "artistas", label: "Artistas", emptyTitle: "Ainda sem artistas" },
-      { id: "listas", label: "Listas", emptyTitle: "Ainda sem listas de reprodução" },
+      { id: "todas", label: "Tudo", emptyTitle: "Ainda sem áudio" },
+      { id: "musica", label: "Música", emptyTitle: "Ainda sem música" },
+      { id: "toques", label: "Toques", emptyTitle: "Ainda sem toques" },
+      { id: "notificacoes", label: "Notificações", emptyTitle: "Ainda sem sons de notificação" },
+      { id: "alarmes", label: "Alarmes", emptyTitle: "Ainda sem alarmes" },
+      { id: "podcasts", label: "Podcasts", emptyTitle: "Ainda sem podcasts" },
+      { id: "gravacoes", label: "Gravações", emptyTitle: "Ainda sem gravações" },
+      { id: "outros", label: "Outros", emptyTitle: "Ainda sem outros áudios" },
     ],
   },
 ];

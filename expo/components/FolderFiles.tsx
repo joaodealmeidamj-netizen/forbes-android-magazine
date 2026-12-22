@@ -1,14 +1,18 @@
-import { Image } from "expo-image";
 import { SymbolView } from "expo-symbols";
 import { FlatList, Linking, Pressable, Text, useWindowDimensions, View } from "react-native";
 
-import { clock, importDocuments, matchesFilter, type MediaFile, requestAccess, shortDate, sizeText, useDevice } from "@/lib/device";
+import { clock, documentSubtitle, importDocuments, matchesFilter, type MediaFile, requestAccess, subtitleOf, useDevice } from "@/lib/device";
 import { type FolderId, glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
-import { openFile } from "./openFile";
+import { mediaLibrary, useStorageAccess } from "@/lib/storage";
 import { space } from "@/lib/theme";
 
-type Row = { id: string; name: string; uri: string; subtitle: string; media?: MediaFile; mime?: string };
+import { openFile } from "./openFile";
+import { Thumb } from "./Thumb";
+
+export type Order = "recentes" | "nome" | "tamanho";
+
+type Row = { size: number; at: number; id: string; name: string; uri: string; path: string | null; subtitle: string; media?: MediaFile; mime?: string; category?: MediaFile["category"] };
 
 const symbols = {
   documentos: glyph("doc.text.fill", "description"),
@@ -24,6 +28,7 @@ export function FolderFiles({
   emptyTitle,
   filterId,
   grid,
+  order = "recentes",
   bottom,
 }: {
   folderId: FolderId;
@@ -33,31 +38,40 @@ export function FolderFiles({
   /** The id of the chosen filter: it narrows what is listed. */
   filterId: string;
   grid: boolean;
+  order?: Order;
   bottom: number;
 }) {
   const c = useSurface();
   const device = useDevice();
   const { width } = useWindowDimensions();
 
+  const storage = useStorageAccess();
+
   const rows: Row[] = (() => {
     if (folderId === "documentos") {
-      return device.documents.map((d) => ({ id: d.id, name: d.name, uri: d.uri, subtitle: `${sizeText(d.size)} · ${shortDate(d.addedAt)}`, mime: d.mime }));
+      return device.documents.map((d): Row => ({ id: d.id, name: d.name, uri: d.uri, path: d.path, size: d.size, at: d.addedAt, subtitle: documentSubtitle(d), mime: d.mime }));
     }
     const list = folderId === "fotografias" ? device.photos : folderId === "videos" ? device.videos : device.music;
-    return list.map((m) => ({
+    return list.map((m): Row => ({
       id: m.id,
-      name: m.name,
+      name: folderId === "musica" ? (m.title ?? m.name) : m.name,
       uri: m.uri,
+      path: m.path,
       media: m,
-      subtitle: folderId === "fotografias" ? shortDate(m.createdAt) : `${clock(m.duration)} · ${shortDate(m.createdAt)}`,
+      size: m.size,
+      at: m.createdAt,
+      category: m.category,
+      subtitle: subtitleOf(folderId, m),
     }));
-  })().filter((row) => matchesFilter(folderId, filterId, row.name));
+  })()
+    .filter((row) => matchesFilter(folderId, filterId, { name: row.name, path: row.path, category: row.category }))
+    .sort((a, b) => (order === "nome" ? a.name.localeCompare(b.name, "pt", { sensitivity: "base" }) : order === "tamanho" ? b.size - a.size : b.at - a.at));
 
   const isMedia = folderId !== "documentos";
   const columns = grid && (folderId === "fotografias" || folderId === "videos") ? 3 : 1;
   const cell = (width - space.margin * 2 - 4 * 2) / 3;
 
-  const open = (row: Row) => openFile({ kind: folderId, id: row.id, name: row.name, uri: row.uri, subtitle: row.subtitle, mime: row.mime });
+  const open = (row: Row) => openFile({ kind: folderId, id: row.id, name: row.name, uri: row.uri, path: row.path, subtitle: row.subtitle, mime: row.mime });
 
   const message = (text: string, action?: { label: string; onPress: () => void }) => (
     <View style={{ alignItems: "center", paddingTop: space.pause, paddingHorizontal: space.margin }}>
@@ -78,7 +92,10 @@ export function FolderFiles({
   );
 
   let empty: React.ReactElement;
-  if (isMedia && device.access === "unknown") empty = message("Para ver os teus ficheiros, a Omnia precisa de acesso ao telefone.", { label: "Permitir acesso", onPress: requestAccess });
+  const needsAllFiles = folderId === "documentos" && mediaLibrary !== null;
+  if (needsAllFiles && device.documentsAccess === "denied") {
+    empty = message("Para ver os documentos do telefone, a Omnia precisa do acesso a todos os ficheiros.", { label: "Permitir acesso", onPress: storage.request });
+  } else if (isMedia && device.access === "unknown") empty = message("Para ver os teus ficheiros, a Omnia precisa de acesso ao telefone.", { label: "Permitir acesso", onPress: requestAccess });
   else if (isMedia && device.access === "denied") {
     empty = message("O acesso aos ficheiros está desligado. Liga-o nas definições da Omnia.", { label: "Abrir definições", onPress: () => Linking.openSettings() });
   } else if (isMedia && device.access === "unavailable") empty = message("Os ficheiros do telefone só se veem na aplicação instalada.");
@@ -86,7 +103,7 @@ export function FolderFiles({
   else empty = message(emptyTitle);
 
   const header =
-    folderId === "documentos" ? (
+    folderId === "documentos" && !mediaLibrary ? (
       <Pressable
         accessibilityRole="button"
         onPress={() => {
@@ -117,15 +134,25 @@ export function FolderFiles({
       renderItem={({ item }) =>
         columns > 1 ? (
           <Pressable accessibilityRole="button" accessibilityLabel={item.name} onPress={() => open(item)} style={{ width: cell, height: cell, marginBottom: 4 }}>
-            <Image source={{ uri: item.uri }} contentFit="cover" style={{ width: "100%", height: "100%", backgroundColor: c.search }} />
+            <Thumb file={item.media!} kind={folderId === "videos" ? "videos" : "photos"} size={256} style={{ width: "100%", height: "100%", backgroundColor: c.search }} fallback={<View style={{ width: "100%", height: "100%", backgroundColor: c.search }} />} />
             {folderId === "videos" && item.media ? (
               <Text style={{ position: "absolute", right: 6, bottom: 6, fontSize: 11, color: "#ffffff", backgroundColor: "#000000a0", paddingHorizontal: 6, borderRadius: 6 }}>{clock(item.media.duration)}</Text>
             ) : null}
           </Pressable>
         ) : (
           <Pressable accessibilityRole="button" accessibilityLabel={item.name} onPress={() => open(item)} style={{ flexDirection: "row", alignItems: "center", gap: space.item, minHeight: 68 }}>
-            {item.media && folderId !== "musica" ? (
-              <Image source={{ uri: item.uri }} contentFit="cover" style={{ width: 52, height: 52, borderRadius: 12, backgroundColor: c.search }} />
+            {item.media ? (
+              <Thumb
+                file={item.media}
+                kind={folderId === "fotografias" ? "photos" : folderId === "videos" ? "videos" : "audio"}
+                size={128}
+                style={{ width: 52, height: 52, borderRadius: folderId === "musica" ? 14 : 12, backgroundColor: c.search }}
+                fallback={
+                  <View style={{ width: 52, height: 52, borderRadius: 14, backgroundColor: color + "22", alignItems: "center", justifyContent: "center" }}>
+                    <SymbolView name={symbols[folderId]} size={26} tintColor={color} />
+                  </View>
+                }
+              />
             ) : (
               <View style={{ width: 52, height: 52, borderRadius: 14, backgroundColor: color + "22", alignItems: "center", justifyContent: "center" }}>
                 <SymbolView name={symbols[folderId]} size={26} tintColor={color} />

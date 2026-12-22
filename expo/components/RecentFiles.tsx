@@ -1,4 +1,3 @@
-import { Image } from "expo-image";
 import { SymbolView } from "expo-symbols";
 import { Pressable, Text, View } from "react-native";
 
@@ -7,6 +6,7 @@ import { glyph, useSurface } from "@/lib/folders";
 import { space } from "@/lib/theme";
 
 import { openFile } from "./openFile";
+import { Thumb } from "./Thumb";
 
 const symbols = {
   documentos: { icon: glyph("doc.text.fill", "description"), color: "#2f86de" },
@@ -29,11 +29,21 @@ export function RecentFiles({ count = 5, empty = "Ainda sem ficheiros" }: { coun
             key={file.id}
             accessibilityRole="button"
             accessibilityLabel={file.name}
-            onPress={() => openFile({ kind: file.kind, id: file.id.slice(file.kind.length + 1), name: file.name, uri: file.uri, subtitle: file.subtitle, mime: file.mime })}
+            onPress={() => openFile({ kind: file.kind, id: file.id.slice(file.kind.length + 1), name: file.name, uri: file.uri, path: file.path, subtitle: file.subtitle, mime: file.mime })}
             style={{ flexDirection: "row", alignItems: "center", gap: space.item, minHeight: 64 }}
           >
-            {file.kind === "fotografias" || file.kind === "videos" ? (
-              <Image source={{ uri: file.uri }} contentFit="cover" style={{ width: 48, height: 48, borderRadius: 12, backgroundColor: c.search }} />
+            {file.media ? (
+              <Thumb
+                file={file.media}
+                kind={file.kind === "fotografias" ? "photos" : file.kind === "videos" ? "videos" : "audio"}
+                size={128}
+                style={{ width: 48, height: 48, borderRadius: 12, backgroundColor: c.search }}
+                fallback={
+                  <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: art.color + "22", alignItems: "center", justifyContent: "center" }}>
+                    <SymbolView name={art.icon} size={24} tintColor={art.color} />
+                  </View>
+                }
+              />
             ) : (
               <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: art.color + "22", alignItems: "center", justifyContent: "center" }}>
                 <SymbolView name={art.icon} size={24} tintColor={art.color} />

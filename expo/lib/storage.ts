@@ -30,9 +30,37 @@ export type StorageInfo = {
   items: number | null;
 };
 
+export type LibraryKind = "photos" | "videos" | "audio" | "documents";
+
+/** One real file of the phone's media library, as Android's MediaStore lists it. */
+export type LibraryItem = {
+  id: string;
+  name: string;
+  uri: string;
+  path: string | null;
+  mime: string | null;
+  size: number;
+  modified: number;
+  /** When it was taken or last changed, in milliseconds. */
+  date: number;
+  width?: number;
+  height?: number;
+  /** Milliseconds. */
+  duration?: number;
+  title?: string | null;
+  artist?: string | null;
+  album?: string | null;
+  category?: "music" | "ringtone" | "notification" | "alarm" | "podcast" | "recording" | "other";
+};
+
 type Native = {
   hasAllFilesAccess(): boolean;
   openAllFilesAccessSettings(): void;
+  queryLibrary(kind: LibraryKind): Promise<LibraryItem[]>;
+  thumbnail(uri: string, kind: LibraryKind, key: string, size: number): Promise<string | null>;
+  startLibraryWatch(): void;
+  stopLibraryWatch(): void;
+  addListener(event: "onLibraryChange", listener: (change: { kind: LibraryKind }) => void): { remove(): void };
   getRoots(): Promise<StorageRoot[]>;
   getLocations(): Promise<StorageLocation[]>;
   listDirectory(path: string): Promise<StorageEntry[]>;
@@ -53,6 +81,30 @@ type Native = {
 const native = Platform.OS === "android" ? requireOptionalNativeModule<Native>("OmniaStorage") : null;
 
 export const storageAvailable = native !== null;
+
+/** The phone's real media library (MediaStore). Null where the native module does not exist. */
+export const mediaLibrary = native
+  ? {
+      query: (kind: LibraryKind) => native.queryLibrary(kind),
+      thumbnail: (uri: string, kind: LibraryKind, key: string, size: number) => native.thumbnail(uri, kind, key, size),
+      hasAllFilesAccess: () => {
+        try {
+          return native.hasAllFilesAccess();
+        } catch {
+          return false;
+        }
+      },
+      /** Calls `onChange` whenever a photo, video, song or document is added, changed, moved or deleted on the phone. */
+      watch: (onChange: (kind: LibraryKind) => void) => {
+        native.startLibraryWatch();
+        const sub = native.addListener("onLibraryChange", (change) => onChange(change.kind));
+        return () => {
+          sub.remove();
+          native.stopLibraryWatch();
+        };
+      },
+    }
+  : null;
 
 export const gigabytes = (bytes: number) => `${(bytes / 1e9).toFixed(1).replace(".", ",")} GB`;
 

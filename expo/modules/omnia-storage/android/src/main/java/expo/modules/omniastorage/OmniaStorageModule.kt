@@ -3,17 +3,26 @@ package expo.modules.omniastorage
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.ClipData
+import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.database.ContentObserver
+import android.database.Cursor
+import android.graphics.Bitmap
+import android.media.MediaMetadataRetriever
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.os.FileObserver
+import android.os.Handler
+import android.os.Looper
 import android.os.StatFs
 import android.os.storage.StorageManager
+import android.provider.MediaStore
 import android.provider.Settings
+import android.util.Size
 import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
 import expo.modules.kotlin.exception.CodedException
@@ -21,6 +30,7 @@ import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.io.File
+import java.io.FileOutputStream
 
 /** Acesso ao armazenamento real do Android: pastas e ficheiros do telefone, sem cópias nem dados fictícios. */
 class OmniaStorageModule : Module() {
@@ -28,11 +38,12 @@ class OmniaStorageModule : Module() {
     get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
 
   private val observers = mutableMapOf<String, FileObserver>()
+  private val libraryObservers = mutableListOf<ContentObserver>()
 
   override fun definition() = ModuleDefinition {
     Name("OmniaStorage")
 
-    Events("onChange")
+    Events("onChange", "onLibraryChange")
 
     Function("hasAllFilesAccess") { hasAllFilesAccess() }
 
@@ -60,6 +71,15 @@ class OmniaStorageModule : Module() {
 
     AsyncFunction("delete") { paths: List<String> -> delete(paths) }
 
+    // Bibliotecas reais do MediaStore: fotografias, vídeos, áudio e documentos.
+    AsyncFunction("queryLibrary") { kind: String -> queryLibrary(kind) }
+
+    AsyncFunction("thumbnail") { uri: String, kind: String, key: String, size: Int -> thumbnail(uri, kind, key, size) }
+
+    Function("startLibraryWatch") { startLibraryWatch() }
+
+    Function("stopLibraryWatch") { stopLibraryWatch() }
+
     Function("openFile") { path: String, mime: String? -> openFile(path, mime) }
 
     Function("shareFiles") { paths: List<String>, mime: String? -> shareFiles(paths, mime) }
@@ -67,6 +87,7 @@ class OmniaStorageModule : Module() {
     OnDestroy {
       observers.values.forEach { it.stopWatching() }
       observers.clear()
+      stopLibraryWatch()
     }
   }
 
@@ -349,6 +370,251 @@ class OmniaStorageModule : Module() {
     }
     scan(toScan)
     return count
+  }
+
+  // ---- Bibliotecas reais (MediaStore): o que o telefone indexou, sem cópias nem dados fictícios. ----
+
+  private val documentExtensions = listOf(
+    "pdf", "doc", "docx", "docm", "dot", "dotx", "xls", "xlsx", "xlsm", "xlt", "xltx", "ppt", "pptx", "pptm", "pps", "ppsx",
+    "txt", "rtf", "odt", "ods", "odp", "csv", "tsv", "md", "epub", "pages", "numbers", "key"
+  )
+
+  private fun Cursor.text(index: Int): String? = if (index < 0 || isNull(index)) null else getString(index)
+
+  private fun Cursor.number(index: Int): Long = if (index < 0 || isNull(index)) 0L else getLong(index)
+
+  // O MediaStore escreve "<unknown>" quando o ficheiro não traz o dado.
+  private fun known(value: String?): String? {
+    val text = value?.trim()
+    return if (text.isNullOrEmpty() || text == "<unknown>") null else text
+  }
+
+  // Caminhos escondidos (".trashed-…", ".thumbnails") nunca fazem parte da biblioteca.
+  private fun hidden(path: String?, name: String): Boolean {
+    if (name.startsWith(".")) return true
+    return path != null && path.split('/').any { it.startsWith(".") && it.length > 1 }
+  }
+
+  @Suppress("DEPRECATION")
+  private fun queryLibrary(kind: String): List<Map<String, Any?>> {
+    val base: Uri = when (kind) {
+      "photos" -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+      "videos" -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+      "audio" -> MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+      "documents" -> MediaStore.Files.getContentUri("external")
+      else -> throw StorageException("Tipo de biblioteca desconhecido.")
+    }
+    val columns = mutableListOf(
+      MediaStore.MediaColumns._ID,
+      MediaStore.MediaColumns.DISPLAY_NAME,
+      MediaStore.MediaColumns.SIZE,
+      MediaStore.MediaColumns.DATE_MODIFIED,
+      MediaStore.MediaColumns.DATE_ADDED,
+      MediaStore.MediaColumns.MIME_TYPE,
+      MediaStore.MediaColumns.DATA
+    )
+    if (kind == "photos" || kind == "videos") {
+      columns.add(MediaStore.MediaColumns.WIDTH)
+      columns.add(MediaStore.MediaColumns.HEIGHT)
+      columns.add(MediaStore.Images.Media.DATE_TAKEN)
+    }
+    if (kind == "videos" || kind == "audio") columns.add(MediaStore.MediaColumns.DURATION)
+    if (kind == "audio") {
+      columns.addAll(
+        listOf(
+          MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.ALBUM,
+          MediaStore.Audio.Media.IS_MUSIC, MediaStore.Audio.Media.IS_RINGTONE, MediaStore.Audio.Media.IS_NOTIFICATION,
+          MediaStore.Audio.Media.IS_ALARM, MediaStore.Audio.Media.IS_PODCAST
+        )
+      )
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) columns.add("is_recording")
+    }
+
+    var selection: String? = null
+    var args: Array<String>? = null
+    if (kind == "documents") {
+      selection = documentExtensions.joinToString(" OR ", "(", ")") { "LOWER(${MediaStore.MediaColumns.DISPLAY_NAME}) LIKE ?" }
+      args = documentExtensions.map { "%.$it" }.toTypedArray()
+    }
+
+    val items = mutableListOf<Map<String, Any?>>()
+    val seen = HashSet<String>()
+    val stale = mutableListOf<String>()
+
+    context.contentResolver.query(base, columns.toTypedArray(), selection, args, null)?.use { c ->
+      val iId = c.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
+      val iName = c.getColumnIndex(MediaStore.MediaColumns.DISPLAY_NAME)
+      val iSize = c.getColumnIndex(MediaStore.MediaColumns.SIZE)
+      val iModified = c.getColumnIndex(MediaStore.MediaColumns.DATE_MODIFIED)
+      val iAdded = c.getColumnIndex(MediaStore.MediaColumns.DATE_ADDED)
+      val iMime = c.getColumnIndex(MediaStore.MediaColumns.MIME_TYPE)
+      val iData = c.getColumnIndex(MediaStore.MediaColumns.DATA)
+      val iWidth = c.getColumnIndex(MediaStore.MediaColumns.WIDTH)
+      val iHeight = c.getColumnIndex(MediaStore.MediaColumns.HEIGHT)
+      val iTaken = c.getColumnIndex(MediaStore.Images.Media.DATE_TAKEN)
+      val iDuration = c.getColumnIndex(MediaStore.MediaColumns.DURATION)
+      val iTitle = c.getColumnIndex(MediaStore.Audio.Media.TITLE)
+      val iArtist = c.getColumnIndex(MediaStore.Audio.Media.ARTIST)
+      val iAlbum = c.getColumnIndex(MediaStore.Audio.Media.ALBUM)
+      val iMusic = c.getColumnIndex(MediaStore.Audio.Media.IS_MUSIC)
+      val iRingtone = c.getColumnIndex(MediaStore.Audio.Media.IS_RINGTONE)
+      val iNotification = c.getColumnIndex(MediaStore.Audio.Media.IS_NOTIFICATION)
+      val iAlarm = c.getColumnIndex(MediaStore.Audio.Media.IS_ALARM)
+      val iPodcast = c.getColumnIndex(MediaStore.Audio.Media.IS_PODCAST)
+      val iRecording = c.getColumnIndex("is_recording")
+
+      while (c.moveToNext()) {
+        val id = c.getLong(iId)
+        val path = c.text(iData)
+        val name = c.text(iName) ?: path?.substringAfterLast('/') ?: continue
+        if (hidden(path, name)) continue
+        // Entradas que o MediaStore ainda guarda, mas cujo ficheiro já não existe: não se mostram e são limpas.
+        if (path != null && !File(path).exists()) {
+          stale.add(path)
+          continue
+        }
+        // Um ficheiro só entra uma vez, mesmo que o MediaStore o liste duas (também por caminhos equivalentes).
+        val identity = if (path != null) canonical(File(path)).lowercase() else "id:$id"
+        if (!seen.add(identity)) continue
+        // Ficheiros vazios ou ainda a ser escritos não são ficheiros reais.
+        if (c.number(iSize) <= 0L && kind != "documents") continue
+
+        val modified = c.number(iModified) * 1000
+        val taken = c.number(iTaken)
+        val added = c.number(iAdded) * 1000
+        val item = mutableMapOf<String, Any?>(
+          "id" to id.toString(),
+          "name" to name,
+          "uri" to ContentUris.withAppendedId(base, id).toString(),
+          "path" to path,
+          "mime" to (c.text(iMime) ?: mimeOf(name)),
+          "size" to c.number(iSize),
+          "modified" to modified,
+          "date" to (if (taken > 0) taken else if (modified > 0) modified else added)
+        )
+        if (kind == "photos" || kind == "videos") {
+          item["width"] = c.number(iWidth)
+          item["height"] = c.number(iHeight)
+        }
+        if (kind == "videos" || kind == "audio") item["duration"] = c.number(iDuration)
+        if (kind == "audio") {
+          var title = known(c.text(iTitle))
+          var artist = known(c.text(iArtist))
+          var album = known(c.text(iAlbum))
+          var length = c.number(iDuration)
+          // O MediaStore às vezes não leu as etiquetas do ficheiro: lê-se o próprio ficheiro, uma só vez.
+          if (path != null && (length <= 0L || (title == null && artist == null && album == null))) {
+            val tags = audioTags(path, id, modified)
+            title = title ?: tags["title"] as String?
+            artist = artist ?: tags["artist"] as String?
+            album = album ?: tags["album"] as String?
+            if (length <= 0L) length = (tags["duration"] as Long?) ?: 0L
+            item["duration"] = length
+          }
+          item["title"] = title
+          item["artist"] = artist
+          item["album"] = album
+          item["category"] = when {
+            iRecording >= 0 && c.number(iRecording) == 1L -> "recording"
+            c.number(iPodcast) == 1L -> "podcast"
+            c.number(iRingtone) == 1L -> "ringtone"
+            c.number(iNotification) == 1L -> "notification"
+            c.number(iAlarm) == 1L -> "alarm"
+            c.number(iMusic) == 1L -> "music"
+            else -> "other"
+          }
+        }
+        items.add(item)
+      }
+    }
+    scan(stale)
+    return items.sortedByDescending { (it["date"] as? Long) ?: 0L }
+  }
+
+  // Etiquetas lidas do próprio ficheiro de áudio; guardadas enquanto o ficheiro não muda.
+  private val tagCache = HashMap<String, Map<String, Any?>>()
+
+  private fun audioTags(path: String, id: Long, modified: Long): Map<String, Any?> {
+    val key = "$id-$modified"
+    tagCache[key]?.let { return it }
+    val retriever = MediaMetadataRetriever()
+    val tags = try {
+      retriever.setDataSource(path)
+      mapOf(
+        "title" to known(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)),
+        "artist" to known(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)),
+        "album" to known(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM)),
+        "duration" to retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
+      )
+    } catch (e: Exception) {
+      mapOf("title" to null, "artist" to null, "album" to null, "duration" to null)
+    } finally {
+      try {
+        retriever.release()
+      } catch (e: Exception) {
+        // Nada a libertar.
+      }
+    }
+    tagCache[key] = tags
+    return tags
+  }
+
+  // Miniatura real do ficheiro, guardada na cache da Omnia; null quando o ficheiro não tem imagem (por exemplo, música sem capa).
+  @Suppress("DEPRECATION")
+  private fun thumbnail(uri: String, kind: String, key: String, size: Int): String? {
+    val dir = File(context.cacheDir, "omnia-thumbs")
+    dir.mkdirs()
+    val out = File(dir, "$kind-$key-$size.jpg")
+    if (out.isFile && out.length() > 0) return Uri.fromFile(out).toString()
+
+    val target = Uri.parse(uri)
+    val bitmap: Bitmap? = try {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        context.contentResolver.loadThumbnail(target, Size(size, size), null)
+      } else {
+        val id = ContentUris.parseId(target)
+        when (kind) {
+          "photos" -> MediaStore.Images.Thumbnails.getThumbnail(context.contentResolver, id, MediaStore.Images.Thumbnails.MINI_KIND, null)
+          "videos" -> MediaStore.Video.Thumbnails.getThumbnail(context.contentResolver, id, MediaStore.Video.Thumbnails.MINI_KIND, null)
+          else -> null
+        }
+      }
+    } catch (e: Exception) {
+      null
+    }
+    if (bitmap == null) return null
+    return try {
+      FileOutputStream(out).use { bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+      Uri.fromFile(out).toString()
+    } catch (e: Exception) {
+      null
+    }
+  }
+
+  // Avisa a Omnia quando o MediaStore muda: uma fotografia nova, um vídeo descarregado, um ficheiro apagado ou movido.
+  private fun startLibraryWatch() {
+    if (libraryObservers.isNotEmpty()) return
+    val handler = Handler(Looper.getMainLooper())
+    val targets = listOf(
+      "photos" to MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+      "videos" to MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
+      "audio" to MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+      "documents" to MediaStore.Files.getContentUri("external")
+    )
+    for ((kind, uri) in targets) {
+      val observer = object : ContentObserver(handler) {
+        override fun onChange(selfChange: Boolean) {
+          sendEvent("onLibraryChange", mapOf("kind" to kind))
+        }
+      }
+      context.contentResolver.registerContentObserver(uri, true, observer)
+      libraryObservers.add(observer)
+    }
+  }
+
+  private fun stopLibraryWatch() {
+    libraryObservers.forEach { context.contentResolver.unregisterContentObserver(it) }
+    libraryObservers.clear()
   }
 
   private fun uriFor(file: File): Uri =

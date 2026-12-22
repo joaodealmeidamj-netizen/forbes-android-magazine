@@ -53,14 +53,10 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/splash-light.png",
+          "image": "./assets/suwish-mark.png",
           "imageWidth": 96,
           "resizeMode": "contain",
-          "backgroundColor": "#f5f6f8",
-          "dark": {
-            "image": "./assets/splash-dark.png",
-            "backgroundColor": "#0d0d0d"
-          }
+          "backgroundColor": "#ffffff"
         }
       ]
     ],

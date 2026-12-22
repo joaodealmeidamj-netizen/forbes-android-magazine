@@ -1,138 +1,142 @@
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
-import { Modal, Platform, Pressable, ScrollView, Text, useWindowDimensions, View, type GestureResponderEvent } from "react-native";
+import { Modal, Pressable, ScrollView, Text, useWindowDimensions, View, type GestureResponderEvent } from "react-native";
 
-import { FolderArt } from "@/components/FileArt";
 import { RecentFiles } from "@/components/RecentFiles";
 import { StorageSection } from "@/components/StorageSection";
-import { useDevice } from "@/lib/device";
-import { type FolderId, type Glyph, glyph, useSurface } from "@/lib/folders";
+import { importDocuments, recentFiles, useDevice } from "@/lib/device";
+import { type Glyph, glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
 import { allFolders, createFolder, type MyFolder, removeFolder, renameFolder, setFolderDeleted, useMyFolders } from "@/lib/myFolders";
-import { type InfoId, showInfo, showPanel } from "@/lib/panel";
-import { createInInternalStorage, friendly, useDownloadsFolder, useStorageAccess } from "@/lib/storage";
+import { showInfo, showPanel } from "@/lib/panel";
+import { createInInternalStorage, friendly, gigabytes, mediaLibrary, useDownloadsFolder, useStorageAccess, useStoragePlaces } from "@/lib/storage";
 import { useTabInsets } from "@/lib/tabInsets";
 import { space } from "@/lib/theme";
+import { useTrash } from "@/lib/trash";
 
-// Interface only: no file is read, changed or created here.
 const RED = "#c0362c";
 
 type Item = { label: string; icon: Glyph; danger?: boolean };
 
-const fileActions: Item[] = [
-  { label: "Copiar", icon: glyph("doc.on.doc", "content_copy") },
-  { label: "Mover", icon: glyph("arrow.up.and.down.and.arrow.left.and.right", "open_with") },
+const ownActions: Item[] = [
   { label: "Mudar o nome", icon: glyph("square.and.pencil", "edit_square") },
-  { label: "Partilhar", icon: glyph("square.and.arrow.up", "share") },
   { label: "Eliminar", icon: glyph("trash", "delete"), danger: true },
 ];
-const addActions: Item[] = [
+const mainActions: Item[] = [
   { label: "Nova pasta", icon: glyph("folder.badge.plus", "create_new_folder") },
   { label: "Importar ficheiro", icon: glyph("square.and.arrow.down", "upload_file") },
-];
-const mainActions: Item[] = [
-  { label: "Selecionar", icon: glyph("checkmark.circle", "check_circle") },
-  { label: "Ordenar", icon: glyph("arrow.up.arrow.down", "swap_vert") },
+  { label: "Unidades externas", icon: glyph("sdcard", "sd_card") },
   { label: "Eliminados", icon: glyph("trash", "delete") },
 ];
 
-const folderRows: { name: string; color: string; symbol: Glyph; id?: FolderId; downloads?: boolean }[] = [
-  { name: "Documentos", color: "#2f86de", symbol: glyph("doc.text.fill", "description"), id: "documentos" },
-  { name: "Imagens", color: "#f0a020", symbol: glyph("photo.fill", "image"), id: "fotografias" },
-  { name: "Vídeos", color: "#e5484d", symbol: glyph("video.fill", "videocam"), id: "videos" },
-  { name: "Música", color: "#8275e0", symbol: glyph("music.note", "music_note"), id: "musica" },
-  { name: "Transferências", color: "#1a9e6e", symbol: glyph("arrow.down", "download"), downloads: true },
-];
-
 const icons = {
-  menu: glyph("line.3.horizontal", "menu"),
-  grid: glyph("square.grid.2x2", "grid_view"),
-  list: glyph("list.bullet", "view_list"),
-  plus: glyph("plus", "add"),
-  newFolder: glyph("plus", "add"),
   search: glyph("magnifyingglass", "search"),
   more: glyph("ellipsis", "more_horiz"),
+  dots: glyph("ellipsis", "more_vert"),
   back: glyph("chevron.left", "arrow_back"),
   card: glyph("sdcard", "sd_card"),
+  folder: glyph("folder.fill", "folder"),
+};
+
+/** Standard folders of the phone that have no page of their own here. */
+const extraPlaces: Record<string, { color: string; symbol: Glyph }> = {
+  camera: { color: "#d9622b", symbol: glyph("camera.fill", "photo_camera") },
+  bluetooth: { color: "#3b82c4", symbol: glyph("dot.radiowaves.left.and.right", "bluetooth") },
 };
 
 type Target = { own?: MyFolder };
-type Order = "original" | "az" | "za";
-
-// Menu entries that only explain themselves for now.
-const actionInfo: Record<string, InfoId> = {
-  Selecionar: "selecionar",
-  Copiar: "copiar",
-  Mover: "mover",
-  Partilhar: "partilhar",
-  "Importar ficheiro": "importar",
-};
+type Tile = { key: string; name: string; sub?: string; color: string; symbol: Glyph; onPress: () => void };
 
 /** Also the "Unidades externas" page, which passes `external`. */
 export default function FicheirosScreen({ external = false }: { external?: boolean }) {
   const insets = useTabInsets();
   const c = useSurface();
   const { height } = useWindowDimensions();
-  const [grid, setGrid] = useState(false);
-  const [menu, setMenu] = useState<{ items: Item[]; y: number; left: boolean; target?: Target } | null>(null);
-  const [order, setOrder] = useState<Order>("original");
-  const mine = useMyFolders();
+  const [menu, setMenu] = useState<{ items: Item[]; y: number; target?: Target } | null>(null);
+  const mine = useMyFolders().filter((f) => !f.deleted);
   const { access } = useStorageAccess();
+  const granted = access === "granted";
   const device = useDevice();
-  const downloads = useDownloadsFolder(access === "granted");
+  const downloads = useDownloadsFolder(granted);
+  const places = useStoragePlaces(granted);
+  const trash = useTrash();
 
-  // A folder the phone has nothing for is not listed: only what really exists shows.
+  // Only what the phone really has is listed: a kind with no file, no folder and no drive does not appear.
   const settled = !device.loading;
-  const empty: Partial<Record<FolderId, boolean>> = {
-    documentos: settled && device.documentsAccess === "granted" && device.documents.length === 0,
-    fotografias: settled && device.access === "granted" && device.photos.length === 0,
-    videos: settled && device.access === "granted" && device.videos.length === 0,
-    musica: settled && device.access === "granted" && device.music.length === 0,
+  const counts = {
+    documentos: settled && device.documentsAccess === "granted" ? device.documents.length : null,
+    fotografias: settled && device.access === "granted" ? device.photos.length : null,
+    videos: settled && device.access === "granted" ? device.videos.length : null,
+    musica: settled && device.access === "granted" ? device.music.length : null,
   };
+  const countText = (n: number | null) => (n === null ? undefined : `${n}`);
+
+  const go = (fn: () => void) => () => {
+    tick();
+    fn();
+  };
+  const tiles: Tile[] = [];
+  for (const r of places?.roots ?? []) {
+    tiles.push({
+      key: `root-${r.id}`,
+      name: r.primary ? "Armazenamento" : r.name,
+      sub: r.total > 0 ? `${gigabytes(r.free)} livres` : r.primary ? "Interno" : undefined,
+      color: r.primary ? "#4b5be0" : "#5b8def",
+      symbol: r.primary ? glyph("iphone", "smartphone") : icons.card,
+      onPress: go(() => router.push({ pathname: "/explorar", params: { path: r.path, title: r.name } })),
+    });
+  }
+  const media: { id: "fotografias" | "videos" | "musica" | "documentos"; name: string; color: string; symbol: Glyph }[] = [
+    { id: "fotografias", name: "Imagens", color: "#f0a020", symbol: glyph("photo.fill", "image") },
+    { id: "videos", name: "Vídeos", color: "#e5484d", symbol: glyph("play.fill", "play_arrow") },
+    { id: "musica", name: "Música", color: "#8275e0", symbol: glyph("music.note", "music_note") },
+    { id: "documentos", name: "Documentos", color: "#2f86de", symbol: glyph("doc.text.fill", "description") },
+  ];
+  for (const m of media) {
+    if (counts[m.id] === 0) continue;
+    tiles.push({ key: m.id, name: m.name, sub: countText(counts[m.id]), color: m.color, symbol: m.symbol, onPress: go(() => router.push({ pathname: "/pasta/[id]", params: { id: m.id } })) });
+  }
+  for (const l of places?.locations ?? []) {
+    const look = extraPlaces[l.id];
+    if (!look) continue;
+    tiles.push({ key: `loc-${l.id}`, name: l.name, color: look.color, symbol: look.symbol, onPress: go(() => router.push({ pathname: "/explorar", params: { path: l.path, title: l.name } })) });
+  }
+  if (trash.items && trash.items.length > 0) {
+    tiles.push({ key: "lixo", name: "Caixote", sub: `${trash.items.length}`, color: "#d64545", symbol: glyph("trash.fill", "delete"), onPress: go(() => router.push("/lixo")) });
+  }
+  tiles.push({ key: "mais", name: "Mais", color: "#6b7280", symbol: glyph("ellipsis", "more_horiz"), onPress: () => openMenu(mainActions) });
 
   // Opens beside the pressed button, moved up when it would leave the screen.
-  const open = (items: Item[], left = false, target?: Target) => (e: GestureResponderEvent) => {
+  function openMenu(items: Item[], target?: Target, e?: GestureResponderEvent) {
     tick();
     const tall = items.length * 52 + 24;
-    const y = Math.max(space.group, Math.min(e.nativeEvent.pageY + 20, height - tall - insets.bottom - space.group));
-    setMenu({ items, y, left, target });
-  };
+    const y = Math.max(space.group, Math.min((e?.nativeEvent.pageY ?? height / 2) + 20, height - tall - insets.bottom - space.group));
+    setMenu({ items, y, target });
+  }
 
   const round = { width: 46, height: 46, borderRadius: 23, backgroundColor: c.search, alignItems: "center", justifyContent: "center" } as const;
-  const heading = { fontSize: 17, fontWeight: "600", color: c.text, marginTop: space.margin, marginBottom: space.stack } as const;
-  const line = { height: 1, backgroundColor: c.search } as const;
-  const rows = [
-    ...folderRows
-      .filter((f) => (f.id ? !empty[f.id] : f.downloads ? (downloads?.count ?? 0) > 0 : true))
-      .map((f) => ({ ...f, own: undefined as MyFolder | undefined })),
-    ...mine
-      .filter((f) => !f.deleted)
-      .map((f) => ({ name: f.name, color: "#5b8def", symbol: glyph("folder.fill", "folder"), id: undefined, downloads: undefined, own: f })),
-  ];
-  if (order !== "original") rows.sort((a, b) => a.name.localeCompare(b.name, "pt") * (order === "az" ? 1 : -1));
+  const card = { backgroundColor: c.card, borderRadius: 22, padding: space.inset, marginTop: space.item } as const;
 
-  const newFolder = () => {
-    if (external) return showInfo("semUnidade");
+  const newFolder = () =>
     showPanel({
       icon: glyph("folder.badge.plus", "create_new_folder"),
       title: "Nova pasta",
-      text: access === "granted" ? "Cria uma pasta no armazenamento interno do telefone." : "Cria uma pasta tua para organizar ficheiros.",
+      text: granted ? "Cria uma pasta no armazenamento interno do telefone." : "Cria uma pasta tua para organizar ficheiros.",
       input: {
         placeholder: "Nome da pasta",
         label: "Criar pasta",
         // With access to the phone's storage the folder is a real one, shown by the phone's own file manager too.
-        onSubmit:
-          access === "granted"
-            ? (name) =>
-                createInInternalStorage(name)
-                  .then(() => showPanel({ icon: glyph("folder.badge.plus", "create_new_folder"), title: "Pasta criada", text: `"${name}" foi criada no armazenamento interno e já aparece no gestor de ficheiros do telefone.` }))
-                  .catch((e) => showPanel({ icon: glyph("exclamationmark.triangle", "warning"), title: "Não foi possível criar a pasta", text: friendly(e) }))
-            : createFolder,
+        onSubmit: granted
+          ? (name) =>
+              createInInternalStorage(name)
+                .then(() => showPanel({ icon: glyph("folder.badge.plus", "create_new_folder"), title: "Pasta criada", text: `"${name}" foi criada no armazenamento interno e já aparece no gestor de ficheiros do telefone.` }))
+                .catch((e) => showPanel({ icon: glyph("exclamationmark.triangle", "warning"), title: "Não foi possível criar a pasta", text: friendly(e) }))
+          : createFolder,
       },
     });
-  };
-  const trash = () => {
+
+  const deleted = () => {
     const gone = allFolders().filter((f) => f.deleted);
     showPanel({
       icon: glyph("trash", "delete"),
@@ -153,26 +157,21 @@ export default function FicheirosScreen({ external = false }: { external?: boole
       })),
     });
   };
-  const sort = () =>
-    showPanel({
-      icon: glyph("arrow.up.arrow.down", "swap_vert"),
-      title: "Ordenar",
-      text: "Escolhe a ordem das pastas.",
-      choices: (
-        [
-          ["original", "Ordem original"],
-          ["az", "Nome (A a Z)"],
-          ["za", "Nome (Z a A)"],
-        ] as const
-      ).map(([value, label]) => ({ label, selected: order === value, onPress: () => setOrder(value) })),
-    });
+
+  const importFile = () => {
+    if (!mediaLibrary) {
+      importDocuments().catch(() => {});
+      return;
+    }
+    showInfo("importar");
+  };
 
   const run = (label: string, own?: MyFolder) => {
     if (label === "Nova pasta") return newFolder();
-    if (label === "Eliminados") return trash();
-    if (label === "Ordenar") return external ? showInfo("ordenar") : sort();
-    if (label !== "Mudar o nome" && label !== "Eliminar") return showInfo(actionInfo[label]);
-    if (!own) return showInfo("pastaDoSistema");
+    if (label === "Eliminados") return deleted();
+    if (label === "Importar ficheiro") return importFile();
+    if (label === "Unidades externas") return router.push("/unidades");
+    if (!own) return;
     if (label === "Eliminar") {
       return showPanel({
         icon: glyph("trash", "delete"),
@@ -189,14 +188,30 @@ export default function FicheirosScreen({ external = false }: { external?: boole
     });
   };
 
-  const more = (name: string, own?: MyFolder) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Opções de ${name}`} onPress={open(fileActions, false, { own })} hitSlop={8} style={{ padding: 8 }}>
-      <SymbolView name={icons.more} size={22} tintColor={c.text} />
+  const hasRecents = recentFiles(device, 5).length > 0;
+  const showDownloads = granted && downloads && downloads.count > 0;
+  const showCleaning = granted && mediaLibrary !== null;
+
+  const bigCard = (label: string, sub: string, color: string, symbol: Glyph, onPress: () => void) => (
+    <Pressable
+      key={label}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={go(onPress)}
+      style={{ flex: 1, minWidth: 0, backgroundColor: c.card, borderRadius: 22, padding: space.inset, minHeight: 88, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.item }}
+    >
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text numberOfLines={1} style={{ fontSize: 17, fontWeight: "700", color }}>{label}</Text>
+        <Text numberOfLines={2} style={{ fontSize: 13, color: c.muted, marginTop: 2 }}>{sub}</Text>
+      </View>
+      <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: color, alignItems: "center", justifyContent: "center" }}>
+        <SymbolView name={symbol} size={22} tintColor="#ffffff" />
+      </View>
     </Pressable>
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.card }}>
+    <View style={{ flex: 1, backgroundColor: c.page }}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
@@ -208,88 +223,104 @@ export default function FicheirosScreen({ external = false }: { external?: boole
               <SymbolView name={icons.back} size={24} tintColor={c.text} />
             </Pressable>
           ) : null}
-          <View style={{ flex: 1 }} />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={grid ? "Ver em lista" : "Ver em grelha"}
-            onPress={() => {
-              tick();
-              setGrid(!grid);
-            }}
-            style={round}
-          >
-            <SymbolView name={grid ? icons.list : icons.grid} size={24} tintColor={c.text} />
+          <Text accessibilityRole="header" style={{ flex: 1, fontSize: 28, fontWeight: "700", color: c.text }}>
+            {external ? "Unidades externas" : "Ficheiros"}
+          </Text>
+          <Pressable accessibilityRole="search" accessibilityLabel="Pesquisar" onPress={go(() => router.push("/pesquisa"))} style={round}>
+            <SymbolView name={icons.search} size={22} tintColor={c.text} />
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Adicionar" onPress={open(addActions)} style={round}>
-            <SymbolView name={icons.plus} size={24} tintColor={c.text} />
-          </Pressable>
+          {external ? null : (
+            <Pressable accessibilityRole="button" accessibilityLabel="Mais opções" onPress={(e) => openMenu(mainActions, undefined, e)} style={round}>
+              <SymbolView name={icons.dots} size={22} tintColor={c.text} />
+            </Pressable>
+          )}
         </View>
 
-        <Text accessibilityRole="header" style={{ fontSize: 24, fontWeight: "700", color: c.text, marginTop: space.stack }}>
-          {external ? "Unidades externas" : "Ficheiros"}
-        </Text>
-        <Pressable
-          accessibilityRole="search"
-          accessibilityLabel="Pesquisar"
-          onPress={() => router.push("/pesquisa")}
-          style={{ flexDirection: "row", alignItems: "center", gap: space.item, backgroundColor: c.search, borderRadius: 18, paddingHorizontal: space.inset, minHeight: 52, marginTop: space.stack }}
-        >
-          <SymbolView name={icons.search} size={22} tintColor={c.muted} />
-          <Text style={{ fontSize: 16, color: c.muted }}>Pesquisar</Text>
-        </Pressable>
-
         {external ? (
-          // No drive is detected yet: a memory card will be listed here once it is.
-          <View style={{ alignItems: "center", paddingVertical: space.pause }}>
-            <SymbolView name={icons.card} size={64} tintColor={c.muted} />
-            <Text style={{ fontSize: 19, fontWeight: "700", color: c.text, marginTop: space.inset }}>Nenhuma unidade ligada</Text>
-            <Text style={{ fontSize: 15, color: c.muted, textAlign: "center", marginTop: space.stack }}>Os cartões de memória e outras unidades vão aparecer aqui.</Text>
-          </View>
+          // The drives the phone reports besides its own storage; none means no card is in.
+          (places?.roots ?? []).filter((r) => !r.primary).length > 0 ? (
+            <View style={card}>
+              {(places?.roots ?? [])
+                .filter((r) => !r.primary)
+                .map((r) => (
+                  <Pressable
+                    key={r.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={r.name}
+                    onPress={go(() => router.push({ pathname: "/explorar", params: { path: r.path, title: r.name } }))}
+                    style={{ flexDirection: "row", alignItems: "center", gap: space.inset, minHeight: 60 }}
+                  >
+                    <View style={{ width: 46, height: 46, borderRadius: 14, backgroundColor: "#5b8def", alignItems: "center", justifyContent: "center" }}>
+                      <SymbolView name={icons.card} size={24} tintColor="#ffffff" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontSize: 17, fontWeight: "600", color: c.text }}>{r.name}</Text>
+                      {r.total > 0 ? <Text style={{ fontSize: 13, color: c.muted, marginTop: 2 }}>{`${gigabytes(r.free)} livres de ${gigabytes(r.total)}`}</Text> : null}
+                    </View>
+                  </Pressable>
+                ))}
+            </View>
+          ) : (
+            <View style={{ alignItems: "center", paddingVertical: space.pause }}>
+              <SymbolView name={icons.card} size={64} tintColor={c.muted} />
+              <Text style={{ fontSize: 19, fontWeight: "700", color: c.text, marginTop: space.inset }}>Nenhuma unidade ligada</Text>
+              <Text style={{ fontSize: 15, color: c.muted, textAlign: "center", marginTop: space.stack }}>Os cartões de memória e outras unidades vão aparecer aqui.</Text>
+            </View>
+          )
         ) : (
           <>
-          <StorageSection />
-          <Text style={heading}>Recentes</Text>
-          <RecentFiles />
-          <View style={line} />
+            {access === "denied" ? <StorageSection /> : null}
 
-          <Text style={heading}>Pastas</Text>
-          <View style={grid ? { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" } : undefined}>
-            {rows.map((f) => (
-              <Pressable
-                key={f.own?.id ?? f.name}
-                accessibilityRole="button"
-                accessibilityLabel={f.name}
-                onPress={() => {
-                  tick();
-                  if (f.id) router.push({ pathname: "/pasta/[id]", params: { id: f.id } });
-                  else if (f.own) showPanel({ icon: glyph("folder", "folder"), title: f.name, text: "Esta pasta está vazia. Poderás juntar ficheiros quando o acesso ao telefone estiver ligado." });
-                else if (f.downloads && downloads) router.push({ pathname: "/explorar", params: { path: downloads.path, title: f.name } });
-                else showInfo("transferencias");
-                }}
-                style={
-                  grid
-                    ? { width: "48%", alignItems: "center", gap: space.stack, paddingVertical: space.inset }
-                    : { flexDirection: "row", alignItems: "center", gap: space.inset, minHeight: 60 }
-                }
-              >
-                <FolderArt color={f.color} symbol={f.symbol} size={grid ? 88 : 52} />
-                <Text style={{ flex: grid ? undefined : 1, fontSize: 17, fontWeight: "500", color: c.text }}>{f.name}</Text>
-                {more(f.name, f.own)}
-              </Pressable>
-            ))}
-          </View>
-          <View style={line} />
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => {
-              tick();
-              newFolder();
-            }}
-            style={{ flexDirection: "row", alignItems: "center", gap: space.inset, minHeight: 60 }}
-          >
-            <FolderArt color="#8b93a1" symbol={icons.newFolder} size={52} />
-            <Text style={{ fontSize: 17, fontWeight: "500", color: c.text }}>Nova pasta</Text>
-          </Pressable>
+            {showDownloads || showCleaning ? (
+              <View style={{ flexDirection: "row", gap: space.item, marginTop: space.margin }}>
+                {showDownloads && downloads ? bigCard("Downloads", `${downloads.count} ${downloads.count === 1 ? "item" : "itens"}`, "#1a9e6e", glyph("arrow.down", "download"), () => router.push({ pathname: "/explorar", params: { path: downloads.path, title: "Downloads" } })) : null}
+                {showCleaning ? bigCard("Limpeza", "Ficheiros grandes, repetidos e antigos", "#e8602c", glyph("sparkles", "auto_fix_high"), () => router.push("/limpeza")) : null}
+              </View>
+            ) : null}
+
+            {tiles.length > 1 ? (
+              <View style={{ ...card, flexDirection: "row", flexWrap: "wrap", rowGap: space.inset, paddingHorizontal: 4 }}>
+                {tiles.map((t) => (
+                  <Pressable key={t.key} accessibilityRole="button" accessibilityLabel={t.name} onPress={t.onPress} style={{ width: "25%", alignItems: "center", paddingHorizontal: 2 }}>
+                    <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: t.color, alignItems: "center", justifyContent: "center" }}>
+                      <SymbolView name={t.symbol} size={26} tintColor="#ffffff" />
+                    </View>
+                    <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: "600", color: c.text, marginTop: 6 }}>{t.name}</Text>
+                    <Text numberOfLines={1} style={{ fontSize: 11, color: c.muted, marginTop: 1, minHeight: 14 }}>{t.sub ?? " "}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
+
+            {hasRecents ? (
+              <View style={card}>
+                <Text style={{ fontSize: 17, fontWeight: "700", color: c.text }}>Recentes</Text>
+                <RecentFiles />
+              </View>
+            ) : null}
+
+            {mine.length > 0 ? (
+              <View style={card}>
+                <Text style={{ fontSize: 17, fontWeight: "700", color: c.text }}>As minhas pastas</Text>
+                {mine.map((f) => (
+                  <Pressable
+                    key={f.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={f.name}
+                    onPress={go(() => showPanel({ icon: icons.folder, title: f.name, text: "Esta pasta está vazia. Poderás juntar ficheiros quando o acesso ao telefone estiver ligado." }))}
+                    style={{ flexDirection: "row", alignItems: "center", gap: space.inset, minHeight: 58 }}
+                  >
+                    <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: "#5b8def", alignItems: "center", justifyContent: "center" }}>
+                      <SymbolView name={icons.folder} size={22} tintColor="#ffffff" />
+                    </View>
+                    <Text numberOfLines={1} style={{ flex: 1, fontSize: 16, fontWeight: "500", color: c.text }}>{f.name}</Text>
+                    <Pressable accessibilityRole="button" accessibilityLabel={`Opções de ${f.name}`} onPress={(e) => openMenu(ownActions, { own: f }, e)} hitSlop={8} style={{ padding: 8 }}>
+                      <SymbolView name={icons.more} size={22} tintColor={c.text} />
+                    </Pressable>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
           </>
         )}
       </ScrollView>
@@ -298,7 +329,7 @@ export default function FicheirosScreen({ external = false }: { external?: boole
         <Pressable accessibilityLabel="Fechar menu" onPress={() => setMenu(null)} style={{ flex: 1 }}>
           {menu && (
             <View
-              style={{ position: "absolute", top: menu.y, ...(menu.left ? { left: space.margin } : { right: space.margin }), width: 260, backgroundColor: c.card, borderRadius: 20, borderWidth: 1, borderColor: c.search, paddingVertical: 8, elevation: 8, shadowColor: "#000", shadowOpacity: 0.15, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } }}
+              style={{ position: "absolute", top: menu.y, right: space.margin, width: 260, backgroundColor: c.card, borderRadius: 20, borderWidth: 1, borderColor: c.search, paddingVertical: 8, elevation: 8, shadowColor: "#000", shadowOpacity: 0.15, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } }}
             >
               {menu.items.map((item) => (
                 <Pressable

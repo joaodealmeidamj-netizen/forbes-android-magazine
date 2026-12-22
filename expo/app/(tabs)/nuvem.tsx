@@ -9,6 +9,7 @@ import { cloudFolderOptions, newCloudFolder } from "@/lib/cloudUi";
 import { folders, glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
 import { showInfo } from "@/lib/panel";
+import { needsAccount } from "@/lib/transfer";
 import { freeBytes, fullness, spaceText, usedBytes } from "@/lib/quota";
 import { useTabInsets } from "@/lib/tabInsets";
 import { space, useAppColorScheme } from "@/lib/theme";
@@ -168,7 +169,7 @@ export default function NuvemScreen() {
         accessibilityRole="button"
         onPress={() => {
           tick();
-          showInfo("carregar");
+          if (needsAccount()) showInfo("carregar");
         }}
         style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.stack, minHeight: 56, borderRadius: 28, backgroundColor: blue, marginTop: space.margin }}
       >

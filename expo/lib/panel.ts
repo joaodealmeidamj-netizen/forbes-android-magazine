@@ -42,7 +42,7 @@ const info = {
   partilhar: { icon: glyph("square.and.arrow.up", "share"), title: "Partilhar", text: "Envia o ficheiro ou a pasta a outra pessoa ou aplicação. Fica disponível quando houver ficheiros." },
   pastaDoSistema: { icon: glyph("lock", "lock"), title: "Pasta do sistema", text: "Esta é uma pasta principal da Omnia. Não se pode mudar o nome nem eliminar." },
   importar: { icon: glyph("square.and.arrow.down", "upload_file"), title: "Importar ficheiro", text: "Traz um ficheiro do telefone para a Omnia. Precisa do acesso aos ficheiros, que ainda não está ligado." },
-  carregar: { icon: glyph("square.and.arrow.up", "upload"), title: "Carregar ficheiros", text: "Envia ficheiros do telefone para a tua nuvem. A Omnia Cloud ainda não está ligada." },
+  carregar: { icon: glyph("square.and.arrow.up", "upload"), title: "Carregar ficheiros", text: "Para guardar um ficheiro na nuvem, abre-o em Ficheiros, toca nos três pontinhos e escolhe Transferir para a nuvem." },
   transferencias: { icon: glyph("arrow.down.to.line", "download"), title: "Transferências", text: "Junta os ficheiros que recebes e descarregas. Precisa do acesso aos ficheiros do telefone, que ainda não está ligado." },
   semUnidade: { icon: glyph("sdcard", "sd_card"), title: "Nenhuma unidade ligada", text: "Para criar pastas ou importar ficheiros aqui, liga primeiro um cartão de memória ou outra unidade. A deteção ainda não está ativa." },
   definicoes: { icon: glyph("gearshape", "settings"), title: "Definições", text: "Reúne as preferências da aplicação, como o aspeto e o comportamento dos ficheiros. Ainda não há opções para alterar." },

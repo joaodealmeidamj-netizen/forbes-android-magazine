@@ -82,15 +82,15 @@ function mimeOf(name: string, mime?: string | null): string | null {
 const safeName = (name: string) => name.replace(/[\\/:*?"<>|]/g, "_");
 
 /** The cloud belongs to an account: without one signed in, this says so and offers the way in. True when signed in. */
-function needsAccount(): boolean {
+export function needsAccount(): boolean {
   if (isSignedIn()) return true;
   showPanel({
     icon: icons.cloud,
-    title: "Entra na tua conta",
-    text: "A nuvem guarda os ficheiros na tua conta Omnia, com 500 MB grátis. Entra ou cria uma conta para continuares.",
+    title: "Cria uma conta para usar a nuvem",
+    text: "Sem conta não podes guardar ficheiros na nuvem. Cria uma conta Omnia e ganhas 500 MB grátis. Se já tens conta, entra.",
     choices: [
-      { label: "Entrar", onPress: () => router.push("/entrar") },
       { label: "Criar conta", onPress: () => router.push("/criar-conta") },
+      { label: "Já tenho conta. Entrar", onPress: () => router.push("/entrar") },
     ],
   });
   return false;

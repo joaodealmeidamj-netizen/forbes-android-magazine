@@ -3,11 +3,13 @@ import { SymbolView } from "expo-symbols";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { Loading } from "@/components/Loading";
+import { signOut, useAccount } from "@/lib/account";
 import { useUnreadCount } from "@/lib/alerts";
+import { useCloud } from "@/lib/cloud";
 import { useDevice } from "@/lib/device";
 import { type Glyph, glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
-import { type InfoId, showInfo } from "@/lib/panel";
+import { type InfoId, showInfo, showPanel } from "@/lib/panel";
 import { bytesText, storageAvailable, useStorageUsage } from "@/lib/storage";
 import { useTabInsets } from "@/lib/tabInsets";
 import { space } from "@/lib/theme";
@@ -112,6 +114,20 @@ export default function PerfilScreen() {
     showInfo(id);
   };
   const unread = useUnreadCount();
+  const { account, signedIn } = useAccount();
+  const { myId } = useCloud();
+  const leave = () => {
+    tick();
+    showPanel({
+      icon: glyph("rectangle.portrait.and.arrow.right", "logout"),
+      title: "Terminar sessão?",
+      text: "A tua conta continua neste telefone. Para voltares a entrar precisas do número ou da Omnia ID e da senha.",
+      choices: [
+        { label: "Terminar sessão", danger: true, onPress: () => void signOut() },
+        { label: "Cancelar", onPress: () => {} },
+      ],
+    });
+  };
   const card = { backgroundColor: c.card, borderRadius: 22, marginTop: space.inset } as const;
 
   const subtitleOf = (row: Row) => (row.href === "/notificacoes" && unread ? `${unread} por ler` : row.subtitle);
@@ -160,23 +176,38 @@ export default function PerfilScreen() {
           <SymbolView name={glyph("person", "person")} size={32} tintColor={c.muted} />
         </View>
         <View style={{ flex: 1 }}>
-          <Text numberOfLines={1} style={{ fontSize: 22, fontWeight: "700", color: c.text }}>Olá</Text>
-          <Text numberOfLines={1} style={{ fontSize: 14, color: c.muted, marginTop: 2 }}>Omnia ID · Não associado</Text>
+          <Text numberOfLines={1} style={{ fontSize: 22, fontWeight: "700", color: c.text }}>{signedIn && account ? account.name : "Olá"}</Text>
+          <Text numberOfLines={1} style={{ fontSize: 14, color: c.muted, marginTop: 2 }}>{signedIn ? `Omnia ID · ${myId}` : "Omnia ID · Não associado"}</Text>
           <Pressable accessibilityRole="button" onPress={explain("editarPerfil")} hitSlop={8}>
             <Text style={{ fontSize: 14, color: c.muted, marginTop: 4 }}>Editar perfil</Text>
           </Pressable>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Criar conta Omnia"
-          onPress={() => {
-            tick();
-            router.push("/criar-conta");
-          }}
-          style={{ backgroundColor: "#3b3fe0", borderRadius: 20, minHeight: 40, paddingHorizontal: space.inset, justifyContent: "center" }}
-        >
-          <Text style={{ fontSize: 15, fontWeight: "600", color: "#ffffff" }}>Criar conta</Text>
-        </Pressable>
+        {signedIn ? null : (
+          <View style={{ gap: 6, alignItems: "flex-end" }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Criar conta Omnia"
+              onPress={() => {
+                tick();
+                router.push("/criar-conta");
+              }}
+              style={{ backgroundColor: "#3b3fe0", borderRadius: 20, minHeight: 40, paddingHorizontal: space.inset, justifyContent: "center" }}
+            >
+              <Text style={{ fontSize: 15, fontWeight: "600", color: "#ffffff" }}>Criar conta</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Entrar na Omnia"
+              onPress={() => {
+                tick();
+                router.push("/entrar");
+              }}
+              hitSlop={8}
+            >
+              <Text style={{ fontSize: 14, fontWeight: "600", color: c.muted }}>Entrar</Text>
+            </Pressable>
+          </View>
+        )}
       </View>
 
       <StorageCard />
@@ -184,9 +215,11 @@ export default function PerfilScreen() {
       {group(services, PURPLE)}
       {group(settings, c.muted)}
 
-      <Pressable accessibilityRole="button" onPress={explain("terminarSessao")} style={{ alignItems: "center", paddingTop: space.group, paddingBottom: space.stack }}>
-        <Text style={{ fontSize: 16, fontWeight: "600", color: RED }}>Terminar sessão</Text>
-      </Pressable>
+      {signedIn ? (
+        <Pressable accessibilityRole="button" onPress={leave} style={{ alignItems: "center", paddingTop: space.group, paddingBottom: space.stack }}>
+          <Text style={{ fontSize: 16, fontWeight: "600", color: RED }}>Terminar sessão</Text>
+        </Pressable>
+      ) : null}
       <Text style={{ fontSize: 12, color: c.muted, textAlign: "center" }}>Omnia · A tua vida digital, num só lugar.</Text>
     </ScrollView>
   );

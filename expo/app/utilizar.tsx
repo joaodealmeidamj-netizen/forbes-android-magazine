@@ -35,6 +35,7 @@ export default function UsageScreen() {
         text="Ativa a tua identidade Omnia e prepara a sincronização na nuvem."
         onPress={() => router.push("/criar-conta")}
       />
+      <Option title="Já tenho conta" text="Entra com o número de telefone ou a Omnia ID, e a senha." onPress={() => router.push("/entrar")} />
     </SetupPage>
   );
 }

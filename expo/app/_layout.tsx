@@ -23,6 +23,7 @@ import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
 import { useOnboarding } from "../lib/onboarding";
 import { navigationThemes, useAppColorScheme } from "../lib/theme";
 import { PanelHost } from "../components/PanelHost";
+import { PasscodeHost } from "../components/PasscodeHost";
 import { TransferHost } from "../components/TransferHost";
 import { ToastHost } from "../components/ui/Toast";
 
@@ -153,9 +154,11 @@ function App({ scheme, onboarded }: { scheme: "light" | "dark"; onboarded: boole
                     </Stack.Protected>
                     {/* Reached from the welcome steps and from Perfil, so neither guard applies. */}
                     <Stack.Screen name="criar-conta" />
+                    <Stack.Screen name="entrar" />
                   </Stack>
                 </ExpandHost>
                 <PanelHost />
+                <PasscodeHost />
                 <TransferHost />
                 <ToastHost />
               </ThemeProvider>

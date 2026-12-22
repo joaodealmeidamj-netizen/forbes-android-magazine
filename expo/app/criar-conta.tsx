@@ -1,45 +1,54 @@
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, type TextInputProps, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Field } from "@/components/AccountFields";
+import { createAccount, passwordStrength, phoneDigits, validPhone } from "@/lib/account";
+import { useCloud } from "@/lib/cloud";
 import { glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
 import { finishOnboarding, useOnboarding } from "@/lib/onboarding";
+import { unlockCloud } from "@/lib/passcode";
 import { space, useAppColorScheme } from "@/lib/theme";
 
-function Field({ label, ...props }: TextInputProps & { label: string }) {
-  const c = useSurface();
-  return (
-    <View style={{ marginTop: space.inset }}>
-      <Text style={{ fontSize: 14, fontWeight: "600", color: c.text, marginBottom: space.stack }}>{label}</Text>
-      <TextInput
-        accessibilityLabel={label}
-        placeholderTextColor={c.muted}
-        style={{ minHeight: 54, borderRadius: 16, paddingHorizontal: space.inset, fontSize: 16, color: c.text, backgroundColor: c.card }}
-        {...props}
-      />
-    </View>
-  );
-}
+const strengthText = ["", "Fraca", "Razoável", "Boa", "Forte"];
+const strengthColor = ["#d4d4d8", "#d64545", "#f0a020", "#3aa76d", "#17915a"];
 
-/** Interface only: no account is sent or stored anywhere yet. */
+/** 923456789 shown as 923 456 789. */
+const grouped = (digits: string) => digits.replace(/(\d{3})(?=\d)/g, "$1 ").trim();
+
+/** Creates the account on this phone. The server comes later: nothing leaves the phone. */
 export default function CriarContaScreen() {
   const insets = useSafeAreaInsets();
   const c = useSurface();
   const dark = useAppColorScheme() === "dark";
+  const { myId } = useCloud();
+  const onboarding = useOnboarding();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [again, setAgain] = useState("");
+  const [agreed, setAgreed] = useState(false);
+  const [touched, setTouched] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState(false);
-  const onboarding = useOnboarding();
 
-  const valid = name.trim().length > 1 && phone.replace(/\D/g, "").length >= 9 && password.length >= 6;
   const blue = dark ? "#74b0ff" : "#1d6fe0";
   const onBlue = dark ? "#0d0d0d" : "#ffffff";
-  const back = () => (router.canGoBack() ? router.back() : router.replace("/perfil"));
+  const strength = passwordStrength(password);
 
+  const errors = {
+    name: name.trim().length < 2 ? "Escreve o teu nome." : "",
+    phone: validPhone(phone) ? "" : "O número tem 9 algarismos e começa por 9.",
+    password: password.length < 6 ? "A senha precisa de pelo menos 6 caracteres." : "",
+    again: again !== password ? "As senhas não são iguais." : "",
+  };
+  const valid = !errors.name && !errors.phone && !errors.password && !errors.again && agreed;
+  const show = (message: string) => (touched ? message : "");
+
+  const back = () => (router.canGoBack() ? router.back() : router.replace("/perfil"));
   // Coming from the welcome steps, finishing the account also finishes them.
   const done = () => {
     if (onboarding.done) return back();
@@ -47,18 +56,29 @@ export default function CriarContaScreen() {
     router.replace("/");
   };
 
-  const button = (label: string, onPress: () => void, disabled = false) => (
+  const submit = async () => {
+    setTouched(true);
+    if (!valid || busy) return;
+    setBusy(true);
+    try {
+      await createAccount(name, phone, password);
+      setCreated(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const button = (label: string, onPress: () => void, options: { disabled?: boolean; quiet?: boolean } = {}) => (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      disabled={disabled}
+      accessibilityState={{ disabled: Boolean(options.disabled) }}
       onPress={() => {
         tick();
         onPress();
       }}
-      style={{ minHeight: 56, borderRadius: 28, backgroundColor: blue, alignItems: "center", justifyContent: "center", marginTop: space.group, opacity: disabled ? 0.4 : 1 }}
+      style={{ minHeight: 56, borderRadius: 28, backgroundColor: options.quiet ? c.card : blue, alignItems: "center", justifyContent: "center", marginTop: space.inset, opacity: options.disabled ? 0.5 : 1 }}
     >
-      <Text style={{ fontSize: 16, fontWeight: "700", color: onBlue }}>{label}</Text>
+      <Text style={{ fontSize: 16, fontWeight: "700", color: options.quiet ? c.text : onBlue }}>{label}</Text>
     </Pressable>
   );
 
@@ -68,9 +88,11 @@ export default function CriarContaScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + space.stack, paddingBottom: insets.bottom + space.group, paddingHorizontal: space.margin }}
       >
-        <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={back} hitSlop={12} style={{ alignSelf: "flex-start", minHeight: 44, justifyContent: "center" }}>
-          <SymbolView name={glyph("chevron.left", "arrow_back")} size={26} tintColor={c.text} />
-        </Pressable>
+        {!created ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={back} hitSlop={12} style={{ alignSelf: "flex-start", minHeight: 44, justifyContent: "center" }}>
+            <SymbolView name={glyph("chevron.left", "arrow_back")} size={26} tintColor={c.text} />
+          </Pressable>
+        ) : null}
 
         {created ? (
           <View style={{ flex: 1, justifyContent: "center" }}>
@@ -79,16 +101,69 @@ export default function CriarContaScreen() {
               <Text accessibilityRole="header" style={{ fontSize: 28, fontWeight: "700", color: c.text, marginTop: space.margin }}>Conta criada</Text>
               <Text style={{ fontSize: 15, color: c.muted, textAlign: "center", marginTop: space.stack }}>Bem-vindo à Omnia, {name.trim()}.</Text>
             </View>
-            {button("Concluir", done)}
+            <View style={{ backgroundColor: c.card, borderRadius: 22, padding: space.inset, marginTop: space.group, alignItems: "center" }}>
+              <Text style={{ fontSize: 13, color: c.muted }}>A tua Omnia ID</Text>
+              <Text selectable style={{ fontSize: 26, fontWeight: "700", letterSpacing: 1, color: c.text, marginTop: 4 }}>{myId}</Text>
+              <Text style={{ fontSize: 13, color: c.muted, textAlign: "center", marginTop: space.stack }}>Podes entrar com ela ou com o teu número, e dá-la a quem te quiser enviar ficheiros.</Text>
+            </View>
+            {button("Criar o código da nuvem", async () => void (await unlockCloud("Cria o código que protege a tua nuvem.")))}
+            {button("Concluir", done, { quiet: true })}
           </View>
         ) : (
           <View>
             <Text accessibilityRole="header" style={{ fontSize: 30, fontWeight: "700", color: c.text, marginTop: space.inset }}>Criar conta Omnia</Text>
-            <Text style={{ fontSize: 15, color: c.muted, marginTop: space.stack, marginBottom: space.stack }}>Preenche os teus dados para começar.</Text>
-            <Field label="Nome" value={name} onChangeText={setName} placeholder="O teu nome" autoComplete="name" autoCapitalize="words" />
-            <Field label="Número de telefone" value={phone} onChangeText={setPhone} placeholder="9XX XXX XXX" keyboardType="phone-pad" autoComplete="tel" />
-            <Field label="Senha" value={password} onChangeText={setPassword} placeholder="Mínimo 6 caracteres" secureTextEntry autoComplete="new-password" autoCapitalize="none" />
-            {button("Criar conta", () => setCreated(true), !valid)}
+            <Text style={{ fontSize: 15, color: c.muted, marginTop: space.stack }}>Com a conta tens a tua Omnia ID para partilhar ficheiros e entras com o número de telefone.</Text>
+
+            <Field label="Nome" value={name} onChangeText={setName} placeholder="O teu nome" autoComplete="name" autoCapitalize="words" error={show(errors.name)} />
+            <Field
+              label="Número de telefone"
+              prefix="+244"
+              value={grouped(phoneDigits(phone))}
+              onChangeText={(t) => setPhone(phoneDigits(t).slice(0, 9))}
+              placeholder="9XX XXX XXX"
+              keyboardType="phone-pad"
+              autoComplete="tel"
+              error={show(errors.phone)}
+            />
+            <Field label="Senha" secret value={password} onChangeText={setPassword} placeholder="Mínimo 6 caracteres" autoComplete="new-password" error={show(errors.password)} />
+            {password ? (
+              <View style={{ marginTop: space.stack }}>
+                <View style={{ flexDirection: "row", gap: 6 }}>
+                  {[1, 2, 3, 4].map((n) => (
+                    <View key={n} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: n <= strength ? strengthColor[strength] : c.search }} />
+                  ))}
+                </View>
+                <Text style={{ fontSize: 13, color: c.muted, marginTop: 6 }}>Senha {strengthText[strength].toLowerCase()}. Letras grandes e pequenas, números e símbolos ajudam.</Text>
+              </View>
+            ) : null}
+            <Field label="Repetir a senha" secret value={again} onChangeText={setAgain} placeholder="Escreve a senha outra vez" autoComplete="new-password" error={show(errors.again)} />
+
+            <Pressable
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: agreed }}
+              onPress={() => {
+                tick();
+                setAgreed(!agreed);
+              }}
+              style={{ flexDirection: "row", alignItems: "center", gap: space.item, marginTop: space.inset, minHeight: 44 }}
+            >
+              <SymbolView name={agreed ? glyph("checkmark.square.fill", "check_box") : glyph("square", "check_box_outline_blank")} size={26} tintColor={agreed ? blue : c.muted} />
+              <Text style={{ flex: 1, fontSize: 14, color: c.text }}>
+                Aceito a{" "}
+                <Text onPress={() => router.push("/politica")} style={{ color: blue, fontWeight: "600" }}>
+                  política de privacidade
+                </Text>
+                .
+              </Text>
+            </Pressable>
+            {touched && !agreed ? <Text style={{ fontSize: 13, color: "#d64545", marginTop: 2 }}>Aceita a política para criares a conta.</Text> : null}
+
+            {button(busy ? "A criar…" : "Criar conta", submit, { disabled: busy })}
+            <Pressable accessibilityRole="button" onPress={() => router.replace("/entrar")} style={{ alignItems: "center", minHeight: 48, justifyContent: "center", marginTop: space.stack }}>
+              <Text style={{ fontSize: 15, color: c.muted }}>
+                Já tens conta? <Text style={{ color: blue, fontWeight: "700" }}>Entrar</Text>
+              </Text>
+            </Pressable>
           </View>
         )}
       </ScrollView>

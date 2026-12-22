@@ -2,6 +2,7 @@ import * as FileSystem from "expo-file-system/legacy";
 import { useSyncExternalStore } from "react";
 
 import { notify } from "./alerts";
+import { recentlyUnlocked, unlockCloud } from "./passcode";
 import { addCloudFile, type CloudFile, type CloudFolder, cloudDir, createCloudFolder } from "./cloud";
 import { glyph } from "./folders";
 import { showPanel } from "./panel";
@@ -77,7 +78,9 @@ function mimeOf(name: string, mime?: string | null): string | null {
 const safeName = (name: string) => name.replace(/[\\/:*?"<>|]/g, "_");
 
 /** Copies a file of the phone into a cloud folder. */
-export function transferToCloud(file: { path: string; name: string; mime?: string | null }, folder: CloudFolder) {
+export async function transferToCloud(file: { path: string; name: string; mime?: string | null }, folder: CloudFolder) {
+  // The code was just typed when the folder was chosen; any other way in asks for it here.
+  if (!recentlyUnlocked() && !(await unlockCloud(`Para guardar "${file.name}" na nuvem`))) return;
   return run(file.name, folder.name, "up", async () => {
     const id = `${Date.now()}`;
     const dir = `${cloudDir}${id}/`;
@@ -105,12 +108,14 @@ export function transferToPhone(file: CloudFile) {
 }
 
 /** Asks which cloud folder the file goes to (or creates one), then starts the transfer. */
-export function sendToCloud(file: { path?: string | null; name: string; mime?: string | null }, folders: CloudFolder[]) {
+export async function sendToCloud(file: { path?: string | null; name: string; mime?: string | null }, folders: CloudFolder[]) {
   const path = file.path;
   if (!path) {
     showPanel({ icon: icons.warning, title: "Não foi possível transferir", text: "O telefone não indica onde está este ficheiro." });
     return;
   }
+  // Every save to the cloud starts with the cloud code.
+  if (!(await unlockCloud(`Para guardar "${file.name}" na nuvem`))) return;
   const go = (folder: CloudFolder) => void transferToCloud({ path, name: file.name, mime: file.mime }, folder);
   const create = () =>
     showPanel({

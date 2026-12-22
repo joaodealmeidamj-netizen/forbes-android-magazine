@@ -1,9 +1,11 @@
+import { Image } from "expo-image";
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { Loading } from "@/components/Loading";
 import { signOut, useAccount } from "@/lib/account";
+import { pickAvatar, removeAvatar, useAvatar } from "@/lib/avatar";
 import { useUnreadCount } from "@/lib/alerts";
 import { useCloud } from "@/lib/cloud";
 import { useDevice } from "@/lib/device";
@@ -115,6 +117,23 @@ export default function PerfilScreen() {
   };
   const unread = useUnreadCount();
   const { account, signedIn } = useAccount();
+  const avatar = useAvatar();
+  const choosePhoto = () =>
+    pickAvatar().catch(() =>
+      showPanel({ icon: glyph("exclamationmark.triangle", "warning"), title: "Não foi possível mudar a fotografia", text: "Tenta outra vez com outra imagem." }),
+    );
+  const editProfile = () => {
+    tick();
+    showPanel({
+      icon: glyph("person", "person"),
+      title: "Fotografia de perfil",
+      text: "Escolhe uma imagem do telefone para ser a tua fotografia.",
+      choices: [
+        { label: avatar ? "Escolher outra fotografia" : "Escolher fotografia", onPress: () => void choosePhoto() },
+        ...(avatar ? [{ label: "Remover fotografia", danger: true, onPress: () => void removeAvatar() }] : []),
+      ],
+    });
+  };
   const { myId } = useCloud();
   const leave = () => {
     tick();
@@ -172,13 +191,18 @@ export default function PerfilScreen() {
 
       {/* Who is using the app: avatar and name on the left, one small button on the right. */}
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.inset, marginTop: space.group }}>
-        <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: c.search, alignItems: "center", justifyContent: "center" }}>
-          <SymbolView name={glyph("person", "person")} size={32} tintColor={c.muted} />
-        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Mudar a fotografia de perfil" onPress={editProfile}>
+          <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: c.search, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+            {avatar ? <Image source={{ uri: avatar }} style={{ width: 64, height: 64 }} contentFit="cover" /> : <SymbolView name={glyph("person", "person")} size={32} tintColor={c.muted} />}
+          </View>
+          <View style={{ position: "absolute", right: -2, bottom: -2, width: 24, height: 24, borderRadius: 12, backgroundColor: "#3b3fe0", alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: c.page }}>
+            <SymbolView name={glyph("camera.fill", "photo_camera")} size={12} tintColor="#ffffff" />
+          </View>
+        </Pressable>
         <View style={{ flex: 1 }}>
           <Text numberOfLines={1} style={{ fontSize: 22, fontWeight: "700", color: c.text }}>{signedIn && account ? account.name : "Olá"}</Text>
           <Text numberOfLines={1} style={{ fontSize: 14, color: c.muted, marginTop: 2 }}>{signedIn ? `Omnia ID · ${myId}` : "Omnia ID · Não associado"}</Text>
-          <Pressable accessibilityRole="button" onPress={explain("editarPerfil")} hitSlop={8}>
+          <Pressable accessibilityRole="button" onPress={editProfile} hitSlop={8}>
             <Text style={{ fontSize: 14, color: c.muted, marginTop: 4 }}>Editar perfil</Text>
           </Pressable>
         </View>

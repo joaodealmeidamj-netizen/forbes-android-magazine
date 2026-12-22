@@ -3,12 +3,12 @@ import { useEventListener } from "expo";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { Image } from "expo-image";
 import { SymbolView } from "expo-symbols";
-import { useVideoPlayer, VideoView } from "expo-video";
 import { useEffect, useMemo, useState } from "react";
 import { type LayoutChangeEvent, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Thumb } from "@/components/Thumb";
+import { VideoPlayer } from "@/components/VideoPlayer";
 import { clock as clockText, fileExtension, type MediaFile, refreshLibrary, shortDate, sizeText, useDevice } from "@/lib/device";
 import { type Glyph, glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
@@ -365,81 +365,22 @@ function MusicReader({ uri, name }: { uri: string; name?: string }) {
 
 // ───────────────────────── Video ─────────────────────────
 
-const speeds = [0.5, 1, 1.25, 1.5, 2];
-
 function VideoReader({ uri, name }: { uri: string; name?: string }) {
-  const { blue, onBlue } = useLook();
-  const insets = useSafeAreaInsets();
   const file = useFile(uri, "videos");
-  const player = useVideoPlayer({ uri }, (p) => {
-    p.timeUpdateEventInterval = 0.5;
-  });
-  const [real, setReal] = useState({ at: 0, total: 0, playing: false });
-  const [locked, setLocked] = useState(false);
-  const [speed, setSpeed] = useState(1);
-  const [fit, setFit] = useState<"contain" | "cover">("contain");
-
-  useEventListener(player, "timeUpdate", (e) => setReal((r) => ({ ...r, at: e.currentTime, total: player.duration || r.total })));
-  useEventListener(player, "playingChange", (e) => setReal((r) => ({ ...r, playing: e.isPlaying, total: player.duration || r.total })));
-  useEffect(() => {
-    player.play();
-  }, [uri, player]);
-
-  const total = real.total || file?.duration || 0;
-  const at = real.at;
-  const playing = real.playing;
-  const toggle = () => (real.playing ? player.pause() : player.play());
-  const seek = (to: number) => {
-    player.currentTime = Math.max(0, Math.min(total || to, to));
-  };
-  const changeSpeed = () => {
-    const next = speeds[(speeds.indexOf(speed) + 1) % speeds.length];
-    setSpeed(next);
-    player.playbackRate = next;
-  };
   const title = name ?? file?.name ?? "";
   const path = pathOf(file, uri);
-  const white = "#ffffff";
-  const dim = "#cfd3da";
+  const canAct = Boolean(path && mediaLibrary);
   return (
-    <View style={{ flex: 1, backgroundColor: "#000000" }}>
-      <View style={{ flexDirection: "row", alignItems: "center", paddingTop: insets.top + space.stack, paddingHorizontal: space.stack, minHeight: 64 }}>
-        <Round icon={icons.back} label="Voltar" onPress={goBack} color={white} />
-        <Text numberOfLines={1} style={{ flex: 1, fontSize: 16, fontWeight: "600", color: white, marginLeft: space.stack }}>{title}</Text>
-      </View>
-
-      <Pressable accessibilityLabel={playing ? "Pausar" : "Reproduzir"} onPress={() => !locked && toggle()} style={{ flex: 1, backgroundColor: "#000000", alignItems: "center", justifyContent: "center" }}>
-        <VideoView player={player} nativeControls={false} contentFit={fit} style={{ width: "100%", height: "100%" }} />
-        {!playing ? (
-          <View style={{ position: "absolute" }}>
-            <Round icon={icons.play} label="Reproduzir" onPress={() => !locked && toggle()} color={onBlue} fill={blue} size={76} />
-          </View>
-        ) : null}
-      </Pressable>
-
-      <View style={{ paddingHorizontal: space.margin, paddingTop: space.stack }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: space.item }}>
-          <Text style={{ fontSize: 12, color: white, width: 44 }}>{clock(at)}</Text>
-          <View style={{ flex: 1 }}>
-            <Bar value={at} total={total} onSeek={(to) => !locked && seek(to)} color={blue} track="#ffffff40" />
-          </View>
-          <Text style={{ fontSize: 12, color: white, width: 44, textAlign: "right" }}>{clock(total)}</Text>
-        </View>
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-          <Round icon={icons.lock} label={locked ? "Desbloquear" : "Bloquear controlos"} onPress={() => setLocked(!locked)} color={locked ? blue : white} />
-          <Round icon={icons.back10} label="Recuar 10 segundos" onPress={() => !locked && seek(at - 10)} color={white} size={52} />
-          <Round icon={playing ? icons.pause : icons.play} label={playing ? "Pausar" : "Reproduzir"} onPress={() => !locked && toggle()} color={onBlue} fill={blue} size={64} />
-          <Round icon={icons.fwd10} label="Avançar 10 segundos" onPress={() => !locked && seek(at + 10)} color={white} size={52} />
-          <Round icon={icons.full} label="Ajustar ao ecrã" onPress={() => setFit(fit === "contain" ? "cover" : "contain")} color={fit === "cover" ? blue : white} />
-        </View>
-      </View>
-      <View style={{ flexDirection: "row", justifyContent: "space-around", paddingTop: space.stack, paddingBottom: insets.bottom + space.stack }}>
-        <Action icon={icons.speed} label={`${speed}x`} color={dim} onPress={changeSpeed} />
-        <Action icon={icons.info} label="Detalhes" color={dim} onPress={() => showDetails(title, uri, file)} />
-        {path && mediaLibrary ? <Action icon={icons.share} label="Partilhar" color={dim} onPress={() => shareFile(path, file?.mime)} /> : null}
-        {path && mediaLibrary ? <Action icon={icons.trash} label="Eliminar" color={dim} onPress={() => deleteFile(path, title)} /> : null}
-      </View>
-    </View>
+    <VideoPlayer
+      uri={uri}
+      title={title}
+      duration={file?.duration}
+      size={file?.width && file.height ? { width: file.width, height: file.height } : undefined}
+      onBack={goBack}
+      onDetails={() => showDetails(title, uri, file)}
+      onShare={canAct ? () => shareFile(path, file?.mime) : undefined}
+      onDelete={canAct ? () => deleteFile(path, title) : undefined}
+    />
   );
 }
 

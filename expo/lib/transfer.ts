@@ -1,6 +1,7 @@
 import * as FileSystem from "expo-file-system/legacy";
 import { useSyncExternalStore } from "react";
 
+import { notify } from "./alerts";
 import { addCloudFile, type CloudFile, type CloudFolder, cloudDir, createCloudFolder } from "./cloud";
 import { glyph } from "./folders";
 import { showPanel } from "./panel";
@@ -47,11 +48,18 @@ async function run(title: string, to: string, direction: "up" | "down", work: ()
     await Promise.all([work(), wait(1800)]);
     clearInterval(tick);
     publish({ title, to, direction, progress: 1, done: true });
+    notify({
+      title: direction === "up" ? "Transferência concluída" : "Ficheiro guardado no telefone",
+      text: direction === "up" ? `"${title}" já está na pasta ${to} da nuvem.` : `"${title}" foi guardado em ${to}.`,
+      category: "Nuvem",
+      kind: direction === "up" ? "upload" : "download",
+    });
     await wait(1100);
     publish(null);
   } catch (e) {
     clearInterval(tick);
     publish(null);
+    notify({ title: "Não foi possível transferir", text: `"${title}": ${friendly(e)}`, category: "Nuvem", kind: direction === "up" ? "upload" : "download", important: true });
     showPanel({ icon: icons.warning, title: "Não foi possível transferir", text: friendly(e) });
   }
 }

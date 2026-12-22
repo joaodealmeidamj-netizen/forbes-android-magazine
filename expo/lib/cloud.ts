@@ -2,6 +2,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as FileSystem from "expo-file-system/legacy";
 import { useSyncExternalStore } from "react";
 
+import { notify } from "./alerts";
+
 // Interface only: nothing here reaches a server yet. Folders and sends are kept on this phone until the
 // Omnia Cloud server exists; then `Share.status` becomes the server's answer.
 
@@ -85,8 +87,10 @@ export function removeCloudFile(id: string) {
   set({ ...state, files: state.files.filter((f) => f.id !== id) });
 }
 
-export const sendContent = (to: string, what: string) =>
+export function sendContent(to: string, what: string) {
   set({ ...state, sent: [{ id: `${Date.now()}`, to, what, at: Date.now(), status: "waiting" }, ...state.sent] });
+  notify({ title: "Envio preparado", text: `"${what}" fica à espera para ser enviado a ${to}.`, category: "Nuvem", kind: "share" });
+}
 
 export const cancelShare = (id: string) => set({ ...state, sent: state.sent.filter((s) => s.id !== id) });
 

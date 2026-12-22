@@ -62,6 +62,12 @@
             "backgroundColor": "#0d0d0d"
           }
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#1d6fe0"
+        }
       ]
     ],
     "android": {

@@ -3,6 +3,8 @@ import * as DocumentPicker from "expo-document-picker";
 import { Directory, File, Paths } from "expo-file-system";
 import * as MediaLibrary from "expo-media-library/legacy";
 import { useSyncExternalStore } from "react";
+
+import { notify, plural } from "./alerts";
 import { AppState, Platform } from "react-native";
 
 import { type LibraryItem, type LibraryKind, mediaLibrary } from "./storage";
@@ -132,8 +134,7 @@ async function loadKind(kind: LibraryKind): Promise<void> {
   }
 }
 
-/** Reads the phone's photos, videos, music and documents again. */
-export async function loadMedia(): Promise<void> {
+async function readMedia(): Promise<void> {
   if (mediaLibrary) {
     set({ loading: true });
     await Promise.all((["photos", "videos", "audio", "documents"] as const).map(loadKind));
@@ -155,6 +156,31 @@ export async function loadMedia(): Promise<void> {
 }
 
 /** Reloads the libraries right away, for example after a file was deleted from inside the app. */
+const SEEN_KEY = "omnia.newfiles.checked";
+
+/** Tells the person about photos, videos and music that appeared on the phone since the last time the app looked. */
+async function announceNewFiles(): Promise<void> {
+  try {
+    const before = Number(await AsyncStorage.getItem(SEEN_KEY));
+    const now = Date.now();
+    await AsyncStorage.setItem(SEEN_KEY, String(now));
+    // The first look only sets the starting point: everything already there is not "new".
+    if (!before || state.access !== "granted") return;
+    const fresh = (list: MediaFile[]) => list.filter((f) => f.createdAt > before && f.createdAt <= now).length;
+    const [photos, videos, music] = [fresh(state.photos), fresh(state.videos), fresh(state.music)];
+    const parts = [photos && plural(photos, "fotografia", "fotografias"), videos && plural(videos, "vídeo", "vídeos"), music && plural(music, "música", "músicas")].filter(Boolean);
+    if (parts.length) notify({ title: "Ficheiros novos no telefone", text: `${parts.join(", ")} ${photos + videos + music === 1 ? "chegou" : "chegaram"} desde a última vez.`, category: "Ficheiros", kind: "newFiles" });
+  } catch {
+    // Not knowing what is new is not worth an error.
+  }
+}
+
+/** Reads the phone's photos, videos, music and documents again, and says what is new. */
+export async function loadMedia(): Promise<void> {
+  await readMedia();
+  await announceNewFiles();
+}
+
 export const refreshLibrary = loadMedia;
 
 /** Asks Android for access to photos, videos and music; returns whether it was given. */
@@ -219,6 +245,7 @@ export async function importDocuments(): Promise<number> {
     }
   }
   if (added.length) {
+    notify({ title: "Documentos importados", text: `${plural(added.length, "documento foi guardado", "documentos foram guardados")} na Omnia.`, category: "Ficheiros", kind: "import" });
     const documents = [...added, ...state.documents];
     set({ documents });
     AsyncStorage.setItem(DOCS_KEY, JSON.stringify(documents)).catch(() => {});

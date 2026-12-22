@@ -1,3 +1,4 @@
+import { notify, plural } from "@/lib/alerts";
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
@@ -118,7 +119,20 @@ export default function ExplorarScreen() {
       icon: icons.trash,
       title: `Eliminar ${label}?`,
       text: "Sai do telefone e não fica em nenhuma reciclagem.",
-      choices: [{ label: "Eliminar", danger: true, onPress: () => run(() => deleteEntries(paths), after) }],
+      choices: [
+        {
+          label: "Eliminar",
+          danger: true,
+          onPress: () =>
+            run(
+              () => deleteEntries(paths),
+              () => {
+                notify({ title: "Eliminação concluída", text: `${plural(paths.length, "item foi eliminado", "itens foram eliminados")} do telefone.`, category: "Ficheiros", kind: "delete" });
+                after?.();
+              },
+            ),
+        },
+      ],
     });
 
   const pick = (mode: "copy" | "move", paths: string[]) => {
@@ -203,8 +217,16 @@ export default function ExplorarScreen() {
     run(
       () => job(clip.paths, path),
       () => {
+        const copied = clip.mode === "copy";
+        const into = path.split("/").filter(Boolean).pop() ?? "o armazenamento";
+        notify({
+          title: copied ? "Cópia concluída" : "Movimento concluído",
+          text: `${plural(clip.paths.length, "item foi", "itens foram")} ${copied ? "copiado" : "movido"}${clip.paths.length === 1 ? "" : "s"} para ${into}.`,
+          category: "Ficheiros",
+          kind: copied ? "copy" : "move",
+        });
         setClipboard(null);
-        toast.show({ message: clip.mode === "copy" ? "Copiado para esta pasta." : "Movido para esta pasta." });
+        toast.show({ message: copied ? "Copiado para esta pasta." : "Movido para esta pasta." });
       },
     );
   };

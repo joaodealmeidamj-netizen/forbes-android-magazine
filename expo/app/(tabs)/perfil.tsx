@@ -3,6 +3,7 @@ import { SymbolView } from "expo-symbols";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { Loading } from "@/components/Loading";
+import { useUnreadCount } from "@/lib/alerts";
 import { useDevice } from "@/lib/device";
 import { type Glyph, glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
@@ -14,7 +15,7 @@ import { space } from "@/lib/theme";
 const PURPLE = "#7a78dc";
 const RED = "#d64545";
 
-type Row = { title: string; subtitle?: string; icon: Glyph; href?: "/privacidade" | "/politica" | "/nuvem" | "/ficheiros"; info?: InfoId };
+type Row = { title: string; subtitle?: string; icon: Glyph; href?: "/privacidade" | "/politica" | "/nuvem" | "/ficheiros" | "/notificacoes"; info?: InfoId };
 
 const services: Row[] = [
   { title: "Omnia Cloud", subtitle: "Sincronização e cópias de segurança", icon: glyph("cloud", "cloud"), href: "/nuvem" },
@@ -22,7 +23,7 @@ const services: Row[] = [
 ];
 
 const settings: Row[] = [
-  { title: "Notificações", icon: glyph("bell", "notifications"), info: "notificacoes" },
+  { title: "Notificações", icon: glyph("bell", "notifications"), href: "/notificacoes" },
   { title: "Privacidade e segurança", icon: glyph("checkmark.shield", "verified_user"), href: "/privacidade" },
   { title: "Idioma e região", icon: glyph("globe", "language"), info: "idioma" },
   { title: "Ajuda e suporte", icon: glyph("questionmark.circle", "help"), info: "ajuda" },
@@ -110,7 +111,10 @@ export default function PerfilScreen() {
     tick();
     showInfo(id);
   };
+  const unread = useUnreadCount();
   const card = { backgroundColor: c.card, borderRadius: 22, marginTop: space.inset } as const;
+
+  const subtitleOf = (row: Row) => (row.href === "/notificacoes" && unread ? `${unread} por ler` : row.subtitle);
 
   const group = (rows: Row[], color: string) => (
     <View style={{ ...card, paddingVertical: space.stack }}>
@@ -124,12 +128,12 @@ export default function PerfilScreen() {
             tick();
             router.push(row.href);
           }}
-          style={{ flexDirection: "row", alignItems: "center", gap: space.inset, minHeight: row.subtitle ? 62 : 52, paddingHorizontal: space.inset }}
+          style={{ flexDirection: "row", alignItems: "center", gap: space.inset, minHeight: subtitleOf(row) ? 62 : 52, paddingHorizontal: space.inset }}
         >
           <SymbolView name={row.icon} size={24} tintColor={color} />
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 16, fontWeight: "500", color: c.text }}>{row.title}</Text>
-            {row.subtitle ? <Text style={{ fontSize: 13, color: c.muted, marginTop: 2 }}>{row.subtitle}</Text> : null}
+            {subtitleOf(row) ? <Text style={{ fontSize: 13, color: c.muted, marginTop: 2 }}>{subtitleOf(row)}</Text> : null}
           </View>
           <SymbolView name={glyph("chevron.right", "chevron_right")} size={20} tintColor={c.muted} />
         </Pressable>

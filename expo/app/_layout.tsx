@@ -22,6 +22,7 @@ import { LovableSimulatorGuard } from "../components/lovable-simulator-guard";
 import { platformStackOptions } from "../components/native/stackOptions";
 import { OSBridge } from "../components/os/OSBridge";
 import { ExpandHost } from "../components/ui/ExpandCard";
+import { useAskNotificationsOnce } from "../lib/askNotifications";
 import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
 import { useOnboarding } from "../lib/onboarding";
 import { navigationThemes, useAppColorScheme } from "../lib/theme";
@@ -68,6 +69,7 @@ export const unstable_settings = {
 };
 
 export default function RootLayout() {
+  useAskNotificationsOnce();
   const scheme = useAppColorScheme();
   const entranceReady = useEntranceReady();
   const onboarding = useOnboarding();

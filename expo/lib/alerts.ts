@@ -6,8 +6,8 @@ import { Platform } from "react-native";
 import { defineNotifications } from "./os/notifications";
 
 // The notification center: what happened in the app (a copy finished, a transfer ended, new files on the phone),
-// kept on this phone. The same alert is also sent as a phone notification when the person allowed them; while the
-// app is open the center already shows it, so the banner stays silent.
+// kept on this phone. The same alert is also sent as a phone notification when the person allowed them; also while the
+// app is open, so it shows on the phone like the notifications of any other app.
 
 export type AlertCategory = "Ficheiros" | "Nuvem" | "Sistema";
 export type AlertKind = "copy" | "move" | "delete" | "upload" | "download" | "share" | "newFiles" | "import" | "info";
@@ -28,9 +28,9 @@ const KEY = "omnia.alerts";
 const LIMIT = 100;
 
 const channels = defineNotifications({
-  Ficheiros: { label: "Ficheiros", whileOpen: "silent" },
-  Nuvem: { label: "Nuvem", whileOpen: "silent" },
-  Sistema: { label: "Sistema", whileOpen: "silent" },
+  Ficheiros: { label: "Ficheiros", whileOpen: "banner" },
+  Nuvem: { label: "Nuvem", whileOpen: "banner" },
+  Sistema: { label: "Sistema", whileOpen: "banner" },
 });
 void channels;
 

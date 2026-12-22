@@ -70,6 +70,12 @@ export default function NuvemScreen() {
   const dark = useAppColorScheme() === "dark";
   const blue = dark ? "#74b0ff" : "#1d6fe0";
   const card = { backgroundColor: c.card, borderRadius: 22 } as const;
+  const options = [
+    { title: "Ficheiros partilhados", subtitle: sent.length ? `${sent.length} ${sent.length === 1 ? "envio" : "envios"} · entre amigos` : "Partilhados entre amigos", icon: glyph("person.2.fill", "group"), color: blue, href: "/partilhado" },
+    { title: "Ficheiros transferidos", subtitle: "Do telefone para a nuvem", icon: glyph("icloud.and.arrow.up", "cloud_upload"), color: "#1a9e6e", href: "/transferidos" },
+    { title: "Gmail guardados", subtitle: "Só o que guardares do Gmail", icon: glyph("envelope.fill", "mail"), color: "#e5484d", href: "/gmail" },
+    { title: "Amigos", subtitle: "Procura quem está na nuvem", icon: glyph("person.crop.circle.badge.plus", "person_search"), color: "#8275e0", href: "/amigos" },
+  ] as const;
   const title = { fontSize: 19, fontWeight: "700", color: c.text, marginTop: space.group, marginBottom: space.item } as const;
 
   return (
@@ -86,34 +92,29 @@ export default function NuvemScreen() {
       <Text style={{ fontSize: 30, fontWeight: "700", color: c.text, marginTop: space.margin }}>Os teus ficheiros.</Text>
       <Text style={{ fontSize: 15, color: c.muted, marginTop: space.stack }}>Guardados e disponíveis em qualquer lugar.</Text>
 
-      <View style={{ ...card, padding: space.margin, marginTop: space.margin }}>
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-          <Text style={{ fontSize: 16, fontWeight: "700", color: c.text }}>Armazenamento</Text>
-          <Text style={{ fontSize: 13, color: c.muted }}>0 B utilizados</Text>
-        </View>
-        <View style={{ height: 8, borderRadius: 4, backgroundColor: c.search, marginTop: space.inset }} />
+      <View style={{ ...card, marginTop: space.margin }}>
+        {options.map((option, i) => (
+          <Pressable
+            key={option.title}
+            accessibilityRole="button"
+            accessibilityLabel={option.title}
+            onPress={() => {
+              tick();
+              router.push(option.href);
+            }}
+            style={{ flexDirection: "row", alignItems: "center", gap: space.inset, minHeight: 72, paddingHorizontal: space.inset, borderTopWidth: i ? 1 : 0, borderTopColor: c.search }}
+          >
+            <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: option.color + "22", alignItems: "center", justifyContent: "center" }}>
+              <SymbolView name={option.icon} size={24} tintColor={option.color} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 16, fontWeight: "700", color: c.text }}>{option.title}</Text>
+              <Text numberOfLines={1} style={{ fontSize: 13, color: c.muted, marginTop: 2 }}>{option.subtitle}</Text>
+            </View>
+            <SymbolView name={glyph("chevron.right", "chevron_right")} size={20} tintColor={c.muted} />
+          </Pressable>
+        ))}
       </View>
-
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Conteúdo partilhado"
-        onPress={() => {
-          tick();
-          router.push("/partilhado");
-        }}
-        style={{ ...card, flexDirection: "row", alignItems: "center", gap: space.inset, padding: space.inset, marginTop: space.item }}
-      >
-        <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: blue + "22", alignItems: "center", justifyContent: "center" }}>
-          <SymbolView name={glyph("person.2.fill", "group")} size={26} tintColor={blue} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 16, fontWeight: "700", color: c.text }}>Conteúdo partilhado</Text>
-          <Text style={{ fontSize: 13, color: c.muted, marginTop: 2 }}>
-            {sent.length ? `${sent.length} ${sent.length === 1 ? "envio" : "envios"}` : "Recebe e envia ficheiros pelo ID"}
-          </Text>
-        </View>
-        <SymbolView name={glyph("chevron.right", "chevron_right")} size={20} tintColor={c.muted} />
-      </Pressable>
 
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <Text accessibilityRole="header" style={title}>As minhas pastas</Text>

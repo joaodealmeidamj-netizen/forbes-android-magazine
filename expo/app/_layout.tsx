@@ -123,6 +123,9 @@ function App({ scheme, onboarded }: { scheme: "light" | "dark"; onboarded: boole
                       <Stack.Screen name="materia/[id]" />
                       <Stack.Screen name="pesquisa" />
                       <Stack.Screen name="explorar" />
+                      <Stack.Screen name="transferidos" />
+                      <Stack.Screen name="gmail" />
+                      <Stack.Screen name="amigos" />
                       <Stack.Screen name="unidades" />
                       <Stack.Screen name="ver/[tipo]" />
                       <Stack.Screen

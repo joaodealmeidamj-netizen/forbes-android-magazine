@@ -47,7 +47,7 @@ export default function SharedScreen() {
     showPanel({
       icon: icons.send,
       title: "Enviar conteúdo",
-      text: problem ?? "Escreve o ID de quem vai receber. Pede-o à pessoa: está em Nuvem, Conteúdo partilhado.",
+      text: problem ?? "Escreve o ID de quem vai receber. Pede-o à pessoa: está em Nuvem, Ficheiros partilhados.",
       input: {
         placeholder: "ID, por exemplo OMN-7K2P9Q",
         label: "Continuar",
@@ -99,10 +99,10 @@ export default function SharedScreen() {
         </Pressable>
 
         <Text accessibilityRole="header" style={{ fontSize: 30, fontWeight: "700", color: c.text, marginTop: space.item }}>
-          Conteúdo partilhado
+          Ficheiros partilhados
         </Text>
         <Text style={{ fontSize: 15, color: c.muted, marginTop: space.stack }}>
-          Recebe ficheiros de outras pessoas e envia os teus com o ID.
+          Ficheiros partilhados entre amigos: recebe os deles e envia os teus com o ID.
         </Text>
 
         <View style={{ ...card, padding: space.margin, marginTop: space.margin }}>

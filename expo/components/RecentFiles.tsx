@@ -5,6 +5,7 @@ import { recentFiles, useDevice } from "@/lib/device";
 import { glyph, useSurface } from "@/lib/folders";
 import { space } from "@/lib/theme";
 
+import { Loading } from "./Loading";
 import { openFile } from "./openFile";
 import { Thumb } from "./Thumb";
 
@@ -18,7 +19,9 @@ const symbols = {
 /** The newest files on the phone, from every folder. `empty` is shown when there are none. */
 export function RecentFiles({ count = 5, empty = "Ainda sem ficheiros" }: { count?: number; empty?: string }) {
   const c = useSurface();
-  const files = recentFiles(useDevice(), count);
+  const device = useDevice();
+  const files = recentFiles(device, count);
+  if (!files.length && device.loading) return <Loading compact size="small" label="A procurar ficheiros…" />;
   if (!files.length) return <Text style={{ fontSize: 15, color: c.muted, paddingVertical: space.inset }}>{empty}</Text>;
   return (
     <View>

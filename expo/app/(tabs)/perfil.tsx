@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
+import { Loading } from "@/components/Loading";
 import { useDevice } from "@/lib/device";
 import { type Glyph, glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
@@ -48,9 +49,11 @@ function StorageCard() {
     return (
       <View style={card}>
         {head}
-        <Text style={{ fontSize: 14, color: c.muted, marginTop: space.inset }}>
-          {storageAvailable ? "A medir o armazenamento…" : "O espaço do telefone só se mede na aplicação Android instalada."}
-        </Text>
+        {storageAvailable ? (
+          <Loading compact size="small" label="A medir o armazenamento…" />
+        ) : (
+          <Text style={{ fontSize: 14, color: c.muted, marginTop: space.inset }}>O espaço do telefone só se mede na aplicação Android instalada.</Text>
+        )}
       </View>
     );
   }

@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 
 import { FolderArt } from "@/components/FileArt";
+import { Loading } from "@/components/Loading";
 import { type Glyph, glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
 import { gigabytes, useStoragePlaces, useStorageAccess } from "@/lib/storage";
@@ -71,7 +72,7 @@ export function StorageSection() {
   return (
     <>
       <Text style={heading}>Armazenamento</Text>
-      {places === null ? null : rows.length === 0 ? (
+      {places === null ? <Loading compact size="small" label="A ler o armazenamento…" /> : rows.length === 0 ? (
         <Text style={{ fontSize: 15, color: c.muted }}>Não foi possível ler o armazenamento do telefone.</Text>
       ) : (
         rows.map((row) => (

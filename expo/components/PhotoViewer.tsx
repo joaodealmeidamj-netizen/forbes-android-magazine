@@ -27,6 +27,7 @@ const icons = {
   rotate: glyph("rotate.right", "rotate_right"),
   info: glyph("info.circle", "info"),
   trash: glyph("trash", "delete"),
+  cloud: glyph("icloud.and.arrow.up", "cloud_upload"),
   auto: glyph("sparkles", "auto_awesome"),
 };
 
@@ -273,11 +274,12 @@ export type PhotoViewerProps = {
   onBack: () => void;
   onDetails: (item: PhotoItem) => void;
   onShare: (item: PhotoItem) => void;
+  onTransfer?: (item: PhotoItem) => void;
   onDelete: (item: PhotoItem) => void;
 };
 
 /** The photo viewer: a black page where the photo comes first, with swiping between photos, zoom and brightness. */
-export function PhotoViewer({ items, startUri, date, canEdit, onBack, onDetails, onShare, onDelete }: PhotoViewerProps) {
+export function PhotoViewer({ items, startUri, date, canEdit, onBack, onDetails, onShare, onTransfer, onDelete }: PhotoViewerProps) {
   const insets = useSafeAreaInsets();
   const win = useWindowDimensions();
   const [currentUri, setCurrentUri] = useState(startUri);
@@ -422,6 +424,7 @@ export function PhotoViewer({ items, startUri, date, canEdit, onBack, onDetails,
             ) : null}
             <LinearGradient colors={["#00000000", "#000000b3"]} style={{ flexDirection: "row", justifyContent: "space-around", paddingTop: 28, paddingBottom: Math.max(insets.bottom, 8) + 8, paddingLeft: side, paddingRight: side }}>
               {editable ? <Action icon={icons.share} label="Partilhar" onPress={() => onShare(item)} /> : null}
+              {editable && onTransfer ? <Action icon={icons.cloud} label="Nuvem" onPress={() => onTransfer(item)} /> : null}
               <Action icon={icons.sun} label="Brilho" active={brightPanel} onPress={() => setBrightPanel((v) => !v)} />
               <Action icon={icons.rotate} label="Rodar" onPress={() => setTurned((t) => ({ ...t, [item.uri]: ((t[item.uri] ?? 0) + 1) % 4 }))} />
               <Action icon={icons.info} label="Detalhes" onPress={() => onDetails(item)} />

@@ -20,6 +20,7 @@ const SKIP = 10;
 const icons = {
   back: glyph("chevron.left", "arrow_back"),
   more: glyph("ellipsis", "more_vert"),
+  cloud: glyph("icloud.and.arrow.up", "cloud_upload"),
   play: glyph("play.fill", "play_arrow"),
   pause: glyph("pause.fill", "pause"),
   replay: glyph("arrow.counterclockwise", "replay"),
@@ -90,6 +91,7 @@ export type VideoPlayerProps = {
   onBack: () => void;
   onDetails: () => void;
   onShare?: () => void;
+  onTransfer?: () => void;
   onDelete?: () => void;
 };
 
@@ -98,7 +100,7 @@ export type VideoPlayerProps = {
  * Swipe sideways to move through the video; swipe up or down on the left half for brightness and on the right half for
  * volume; tap to show the controls; tap twice on either side to skip 10 seconds.
  */
-export function VideoPlayer({ uri, title, duration, size, onBack, onDetails, onShare, onDelete }: VideoPlayerProps) {
+export function VideoPlayer({ uri, title, duration, size, onBack, onDetails, onShare, onTransfer, onDelete }: VideoPlayerProps) {
   const insets = useSafeAreaInsets();
   const win = useWindowDimensions();
   const player = useVideoPlayer({ uri }, (p) => {
@@ -524,6 +526,16 @@ export function VideoPlayer({ uri, title, duration, size, onBack, onDetails, onS
               </View>
 
               <View style={{ height: 1, backgroundColor: "#ffffff33" }} />
+              {onTransfer ? (
+                <PanelRow
+                  icon={icons.cloud}
+                  label="Transferir para a nuvem"
+                  onPress={() => {
+                    setPanel(false);
+                    onTransfer();
+                  }}
+                />
+              ) : null}
               <PanelRow
                 icon={icons.info}
                 label="Detalhes do vídeo"

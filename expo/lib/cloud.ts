@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as FileSystem from "expo-file-system/legacy";
 import { useSyncExternalStore } from "react";
 
 // Interface only: nothing here reaches a server yet. Folders and sends are kept on this phone until the
@@ -10,7 +11,13 @@ export type CloudFolder = { id: string; name: string };
 /** Content sent to another person's ID. */
 export type Share = { id: string; to: string; what: string; at: number; status: "waiting" };
 
-type Cloud = { folders: CloudFolder[]; sent: Share[]; myId: string };
+/** A file moved to the cloud. Until the Omnia Cloud server exists its bytes live in the app's own storage. */
+export type CloudFile = { id: string; folderId: string; name: string; size: number; mime: string | null; at: number; uri: string };
+
+type Cloud = { folders: CloudFolder[]; files: CloudFile[]; sent: Share[]; myId: string };
+
+/** Where the cloud's files are kept on this phone: one folder per file, so the original name stays intact. */
+export const cloudDir = `${FileSystem.documentDirectory ?? ""}cloud/`;
 
 const KEY = "omnia.cloud";
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -22,7 +29,7 @@ function makeId(): string {
   return `OMN-${code}`;
 }
 
-let state: Cloud = { folders: [], sent: [], myId: makeId() };
+let state: Cloud = { folders: [], files: [], sent: [], myId: makeId() };
 const listeners = new Set<() => void>();
 
 function set(next: Cloud) {
@@ -35,7 +42,7 @@ AsyncStorage.getItem(KEY)
   .then((raw) => {
     if (!raw) return set(state); // first run: keep the ID made above
     const saved = JSON.parse(raw) as Partial<Cloud>;
-    state = { folders: saved.folders ?? [], sent: saved.sent ?? [], myId: saved.myId ?? state.myId };
+    state = { folders: saved.folders ?? [], files: saved.files ?? [], sent: saved.sent ?? [], myId: saved.myId ?? state.myId };
     listeners.forEach((l) => l());
   })
   .catch(() => {});
@@ -51,13 +58,29 @@ export function useCloud(): Cloud {
   );
 }
 
-export const createCloudFolder = (name: string) =>
-  set({ ...state, folders: [...state.folders, { id: `${Date.now()}`, name }] });
+/** Creates a cloud folder and gives back its id. */
+export function createCloudFolder(name: string): string {
+  const id = `${Date.now()}`;
+  set({ ...state, folders: [...state.folders, { id, name }] });
+  return id;
+}
 
 export const renameCloudFolder = (id: string, name: string) =>
   set({ ...state, folders: state.folders.map((f) => (f.id === id ? { ...f, name } : f)) });
 
-export const deleteCloudFolder = (id: string) => set({ ...state, folders: state.folders.filter((f) => f.id !== id) });
+const wipe = (files: CloudFile[]) => files.forEach((f) => FileSystem.deleteAsync(`${cloudDir}${f.id}`, { idempotent: true }).catch(() => {}));
+
+export function deleteCloudFolder(id: string) {
+  wipe(state.files.filter((f) => f.folderId === id));
+  set({ ...state, folders: state.folders.filter((f) => f.id !== id), files: state.files.filter((f) => f.folderId !== id) });
+}
+
+export const addCloudFile = (file: CloudFile) => set({ ...state, files: [file, ...state.files] });
+
+export function removeCloudFile(id: string) {
+  wipe(state.files.filter((f) => f.id === id));
+  set({ ...state, files: state.files.filter((f) => f.id !== id) });
+}
 
 export const sendContent = (to: string, what: string) =>
   set({ ...state, sent: [{ id: `${Date.now()}`, to, what, at: Date.now(), status: "waiting" }, ...state.sent] });

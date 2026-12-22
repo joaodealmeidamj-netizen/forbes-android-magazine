@@ -280,6 +280,8 @@ export function friendly(error: unknown): string {
 export const getInfo = (path: string) => need().getInfo(path);
 export const createFolder = (parent: string, name: string) => need().createDirectory(parent, name);
 export const renameEntry = (path: string, name: string) => need().rename(path, name);
+/** The phone's standard folders that really exist. */
+export const standardLocations = () => need().getLocations();
 export const copyEntries = (paths: string[], destination: string) => need().copy(paths, destination);
 export const moveEntries = (paths: string[], destination: string) => need().move(paths, destination);
 export const deleteEntries = (paths: string[]) => need().delete(paths);

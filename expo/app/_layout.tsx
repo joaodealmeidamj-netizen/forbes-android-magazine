@@ -23,6 +23,7 @@ import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
 import { useOnboarding } from "../lib/onboarding";
 import { navigationThemes, useAppColorScheme } from "../lib/theme";
 import { PanelHost } from "../components/PanelHost";
+import { TransferHost } from "../components/TransferHost";
 import { ToastHost } from "../components/ui/Toast";
 
 // Only Quick view has a document; the phone's type check has no DOM types.
@@ -147,6 +148,7 @@ function App({ scheme, onboarded }: { scheme: "light" | "dark"; onboarded: boole
                   </Stack>
                 </ExpandHost>
                 <PanelHost />
+                <TransferHost />
                 <ToastHost />
               </ThemeProvider>
             </LovableSimulatorGuard>

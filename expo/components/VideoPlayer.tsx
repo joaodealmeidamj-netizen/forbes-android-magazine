@@ -131,6 +131,7 @@ export function VideoPlayer({ uri, title, duration, size, onBack, onDetails, onS
   const [surface, setSurface] = useState({ width: win.width, height: win.height });
   const [pulse, setPulse] = useState(0);
   const turnedByHand = useRef(false);
+  const written = useRef(-1);
 
   useEventListener(player, "timeUpdate", (e) => setAt(e.currentTime));
   useEventListener(player, "playingChange", (e) => {
@@ -253,7 +254,10 @@ export function VideoPlayer({ uri, title, duration, size, onBack, onDetails, onS
   const changeBrightness = (v: number) => {
     const next = clamp(v, 0.02, 1);
     setBright(next);
-    void writeBrightness(next);
+    if (Math.abs(next - written.current) >= 0.015 || next <= 0.02 || next >= 1) {
+      written.current = next;
+      void writeBrightness(next);
+    }
   };
   const changeSpeed = (v: number) => {
     player.playbackRate = v;
@@ -271,6 +275,7 @@ export function VideoPlayer({ uri, title, duration, size, onBack, onDetails, onS
   const gesture = useMemo(() => {
     let mode: "none" | "seek" | "brightness" | "volume" = "none";
     let from = { x: 0, at: 0, volume: 1, bright: 0.5 };
+    let startDy = 0;
     let target = 0;
     let lastTap = 0;
     return PanResponder.create({
@@ -279,7 +284,7 @@ export function VideoPlayer({ uri, title, duration, size, onBack, onDetails, onS
       onPanResponderGrant: (e) => {
         const l = live.current;
         mode = "none";
-        from = { x: e.nativeEvent.locationX, at: l.at, volume: l.volume, bright: l.bright };
+        from = { x: e.nativeEvent.pageX, at: l.at, volume: l.volume, bright: l.bright };
         target = l.at;
       },
       onPanResponderMove: (_, g) => {
@@ -287,7 +292,8 @@ export function VideoPlayer({ uri, title, duration, size, onBack, onDetails, onS
         if (l.locked) return;
         if (mode === "none") {
           if (Math.abs(g.dx) < 14 && Math.abs(g.dy) < 14) return;
-          mode = Math.abs(g.dx) > Math.abs(g.dy) ? "seek" : from.x < l.surface.width / 2 ? "brightness" : "volume";
+          mode = Math.abs(g.dx) > Math.abs(g.dy) ? "seek" : from.x < win.width / 2 ? "brightness" : "volume";
+          startDy = g.dy;
           l.setUi(false);
         }
         if (mode === "seek") {
@@ -299,7 +305,7 @@ export function VideoPlayer({ uri, title, duration, size, onBack, onDetails, onS
           l.showHud({ icon: null, title: `${diff >= 0 ? "+" : "−"}${Math.abs(diff)} s`, text: `${clock(target)} / ${clock(l.length)}`, fraction: target / l.length }, 1500);
           return;
         }
-        const next = clamp((mode === "volume" ? from.volume : from.bright) - g.dy / (l.surface.height * 0.7), mode === "brightness" ? 0.02 : 0);
+        const next = clamp((mode === "volume" ? from.volume : from.bright) - (g.dy - startDy) / (l.surface.height * 0.6), mode === "brightness" ? 0.02 : 0);
         if (mode === "volume") {
           l.changeVolume(next);
           l.showHud({ icon: next === 0 ? icons.mute : icons.volume, title: `${Math.round(next * 100)}%`, text: "Volume", fraction: next }, 1200);
@@ -325,7 +331,7 @@ export function VideoPlayer({ uri, title, duration, size, onBack, onDetails, onS
         if (tapTimer.current) clearTimeout(tapTimer.current);
         if (!l.locked && now - lastTap < 300) {
           lastTap = 0;
-          const third = l.surface.width / 3;
+          const third = win.width / 3;
           if (from.x < third) l.skip(-SKIP);
           else if (from.x > third * 2) l.skip(SKIP);
           else l.toggle();
@@ -338,7 +344,7 @@ export function VideoPlayer({ uri, title, duration, size, onBack, onDetails, onS
         mode = "none";
       },
     });
-  }, []);
+  }, [win.width]);
 
   const failed = status === "error";
   const loading = status === "loading" && !failed;
@@ -413,7 +419,7 @@ export function VideoPlayer({ uri, title, duration, size, onBack, onDetails, onS
 
       {ui && !locked ? (
         <View pointerEvents="box-none" onTouchStart={() => setPulse((n) => n + 1)} style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, justifyContent: "space-between" }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingTop: Math.max(insets.top, 8) + 4, paddingBottom: 24, paddingLeft: side, paddingRight: side, backgroundColor: "#00000066" }}>
+          <View pointerEvents="box-none" style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingTop: Math.max(insets.top, 8) + 4, paddingBottom: 24, paddingLeft: side, paddingRight: side, backgroundColor: "#00000066" }}>
             <Round icon={icons.back} label="Voltar" onPress={onBack} />
             <Text numberOfLines={1} style={{ flex: 1, fontSize: 17, fontWeight: "600", color: WHITE }}>
               {title}
@@ -421,8 +427,8 @@ export function VideoPlayer({ uri, title, duration, size, onBack, onDetails, onS
             <Round icon={icons.more} label="Mais opções" onPress={() => setPanel(true)} />
           </View>
 
-          <View style={{ paddingBottom: Math.max(insets.bottom, 8) + 4, paddingTop: 24, paddingLeft: side, paddingRight: side, backgroundColor: "#00000066" }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <View pointerEvents="box-none" style={{ paddingBottom: Math.max(insets.bottom, 8) + 4, paddingTop: 24, paddingLeft: side, paddingRight: side, backgroundColor: "#00000066" }}>
+            <View pointerEvents="box-none" style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
               <Text style={{ width: 52, fontSize: 13, color: WHITE }}>{clock(shown)}</Text>
               <View style={{ flex: 1 }}>
                 <Slider
@@ -441,13 +447,13 @@ export function VideoPlayer({ uri, title, duration, size, onBack, onDetails, onS
               </View>
               <Text style={{ width: 52, fontSize: 13, color: WHITE, textAlign: "right" }}>{clock(length)}</Text>
             </View>
-            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <View pointerEvents="box-none" style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+              <View pointerEvents="box-none" style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                 <Round icon={ended ? icons.replay : playing ? icons.pause : icons.play} label={ended ? "Ver outra vez" : playing ? "Pausar" : "Reproduzir"} onPress={toggle} size={56} />
                 <Round icon={icons.back10} label="Recuar 10 segundos" onPress={() => skip(-SKIP)} />
                 <Round icon={icons.fwd10} label="Avançar 10 segundos" onPress={() => skip(SKIP)} />
               </View>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <View pointerEvents="box-none" style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                 {onShare ? <Round icon={icons.share} label="Partilhar" onPress={onShare} /> : null}
                 <Round icon={icons.speed} label={`Velocidade, ${speed}x`} onPress={() => setPanel(true)} />
                 <Round icon={icons.rotate} label={compact ? "Pôr na vertical" : "Pôr na horizontal"} onPress={rotate} />
@@ -478,7 +484,7 @@ export function VideoPlayer({ uri, title, duration, size, onBack, onDetails, onS
           {/* The panel's own touches must not close it. */}
           <Pressable onPress={() => {}} style={{ width: panelWidth, height: "100%", backgroundColor: "#1b1b1fee", borderTopLeftRadius: 28, borderBottomLeftRadius: 28 }}>
             <ScrollView contentContainerStyle={{ padding: 20, paddingTop: Math.max(insets.top, 12) + 8, paddingBottom: Math.max(insets.bottom, 12) + 16, paddingRight: Math.max(insets.right, 0) + 20, gap: 14 }}>
-              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+              <View pointerEvents="box-none" style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
                 <Text accessibilityRole="header" style={{ fontSize: 17, color: WHITE }}>Escala</Text>
                 <Round icon={icons.close} label="Fechar" onPress={() => setPanel(false)} size={40} />
               </View>

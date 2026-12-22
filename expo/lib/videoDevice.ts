@@ -36,7 +36,9 @@ export const brightnessAvailable = brightness !== null;
 
 export async function readBrightness(): Promise<number> {
   try {
-    const value = await brightness?.getBrightnessAsync();
+    let value = await brightness?.getBrightnessAsync();
+    // -1 means the screen follows the phone's own setting: start from that, so the first swipe does not jump.
+    if (typeof value !== "number" || value < 0) value = await brightness?.getSystemBrightnessAsync();
     return typeof value === "number" && value >= 0 ? Math.min(1, value) : 0.5;
   } catch {
     return 0.5;

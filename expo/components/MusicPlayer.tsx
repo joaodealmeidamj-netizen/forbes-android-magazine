@@ -2,7 +2,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
 import { SymbolView } from "expo-symbols";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Easing, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Animated, Easing, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Slider } from "@/components/Slider";
@@ -114,6 +114,8 @@ export type MusicPlayerProps = {
   at: number;
   total: number;
   playing: boolean;
+  /** The song is still being opened. */
+  loading?: boolean;
   shuffle: boolean;
   again: boolean;
   /** Time left on the sleep timer, when one is running. */
@@ -219,14 +221,14 @@ export function MusicPlayer(p: MusicPlayerProps) {
           <Button icon={icons.prev} label="Anterior" onPress={p.onPrev} size={60} />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={p.playing ? "Pausar" : "Reproduzir"}
+            accessibilityLabel={p.loading ? "A carregar" : p.playing ? "Pausar" : "Reproduzir"}
             onPress={() => {
               tick();
               p.onToggle();
             }}
             style={({ pressed }) => ({ width: 80, height: 80, borderRadius: 40, backgroundColor: WHITE, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.94 : 1 }] })}
           >
-            <SymbolView name={p.playing ? icons.pause : icons.play} size={38} tintColor="#121212" />
+            {p.loading ? <ActivityIndicator size="large" color="#121212" /> : <SymbolView name={p.playing ? icons.pause : icons.play} size={38} tintColor="#121212" />}
           </Pressable>
           <Button icon={icons.next} label="Seguinte" onPress={p.onNext} size={60} />
           <View style={{ alignItems: "center" }}>

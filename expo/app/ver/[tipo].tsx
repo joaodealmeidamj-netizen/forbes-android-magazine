@@ -1,129 +1,32 @@
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
-import { useEventListener } from "expo";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
-import { Image } from "expo-image";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useMemo, useState } from "react";
-import { type LayoutChangeEvent, Pressable, ScrollView, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { View } from "react-native";
 
 import { Thumb } from "@/components/Thumb";
 import { moodOf, MusicPlayer } from "@/components/MusicPlayer";
+import { type PhotoItem, PhotoViewer } from "@/components/PhotoViewer";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import { clock as clockText, fileExtension, type MediaFile, refreshLibrary, shortDate, sizeText, useDevice } from "@/lib/device";
-import { type Glyph, glyph, useSurface } from "@/lib/folders";
-import { tick } from "@/lib/haptics";
-import { readable } from "@/lib/layout";
+import { glyph } from "@/lib/folders";
 import { showPanel } from "@/lib/panel";
 import { deleteEntries, friendly, mediaLibrary, shareWithApps } from "@/lib/storage";
-import { space, useAppColorScheme } from "@/lib/theme";
 
 // Photos, music and video open the real file of the phone. Documents open in another app.
 // The reader is chosen by the file's type: /ver/foto, /ver/musica, /ver/video.
 
 const icons = {
-  back: glyph("chevron.left", "arrow_back"),
-  more: glyph("ellipsis", "more_vert"),
-  star: glyph("star", "star"),
-  heart: glyph("heart", "favorite"),
-  play: glyph("play.fill", "play_arrow"),
-  pause: glyph("pause.fill", "pause"),
-  prev: glyph("backward.end.fill", "skip_previous"),
-  next: glyph("forward.end.fill", "skip_next"),
-  shuffle: glyph("shuffle", "shuffle"),
-  repeat: glyph("repeat", "repeat"),
-  share: glyph("square.and.arrow.up", "share"),
-  edit: glyph("slider.horizontal.3", "tune"),
   info: glyph("info.circle", "info"),
   trash: glyph("trash", "delete"),
-  back10: glyph("gobackward.10", "replay_10"),
-  fwd10: glyph("goforward.10", "forward_10"),
-  captions: glyph("captions.bubble", "closed_caption"),
-  audio: glyph("speaker.wave.2", "volume_up"),
-  speed: glyph("speedometer", "speed"),
-  rotate: glyph("rotate.right", "screen_rotation"),
   sleep: glyph("moon.zzz", "bedtime"),
-  lock: glyph("lock.open", "lock_open"),
-  full: glyph("arrow.up.left.and.arrow.down.right", "fullscreen"),
-  list: glyph("list.bullet", "format_list_bulleted"),
-  search: glyph("magnifyingglass", "search"),
-  text: glyph("textformat.size", "format_size"),
-  moon: glyph("moon", "dark_mode"),
-  spark: glyph("sparkles", "auto_awesome"),
   note: glyph("music.note", "music_note"),
-  queue: glyph("list.bullet", "queue_music"),
 };
 
 function goBack() {
   if (router.canGoBack()) router.back();
   else router.replace("/");
 }
-
-/** The colors every reader shares: the app's own blue on its own surfaces. */
-function useLook() {
-  const c = useSurface();
-  const dark = useAppColorScheme() === "dark";
-  return { c, dark, blue: dark ? "#74b0ff" : "#1d6fe0", onBlue: dark ? "#0d0d0d" : "#ffffff" };
-}
-
-function Round({ icon, label, onPress, color, size = 46, fill }: { icon: Glyph; label: string; onPress: () => void; color: string; size?: number; fill?: string }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={() => {
-        tick();
-        onPress();
-      }}
-      hitSlop={6}
-      style={{ width: size, height: size, borderRadius: size / 2, alignItems: "center", justifyContent: "center", backgroundColor: fill }}
-    >
-      <SymbolView name={icon} size={size * 0.52} tintColor={color} />
-    </Pressable>
-  );
-}
-
-function Action({ icon, label, onPress, color }: { icon: Glyph; label: string; onPress: () => void; color: string }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={() => {
-        tick();
-        onPress();
-      }}
-      style={{ alignItems: "center", gap: 6, minWidth: 64, paddingVertical: space.stack }}
-    >
-      <SymbolView name={icon} size={24} tintColor={color} />
-      <Text style={{ fontSize: 12, color }}>{label}</Text>
-    </Pressable>
-  );
-}
-
-const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-
-/** A tappable progress bar. */
-function Bar({ value, total, onSeek, color, track }: { value: number; total: number; onSeek: (seconds: number) => void; color: string; track: string }) {
-  const [width, setWidth] = useState(0);
-  const share = total ? value / total : 0;
-  return (
-    <Pressable
-      accessibilityRole="adjustable"
-      accessibilityLabel="Posição"
-      accessibilityValue={{ min: 0, max: total, now: Math.round(value) }}
-      onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
-      onPress={(e) => width && onSeek((e.nativeEvent.locationX / width) * total)}
-      style={{ height: 28, justifyContent: "center" }}
-    >
-      <View style={{ height: 4, borderRadius: 2, backgroundColor: track }}>
-        <View style={{ width: `${share * 100}%`, height: 4, borderRadius: 2, backgroundColor: color }} />
-      </View>
-      <View style={{ position: "absolute", left: share * width - 7, width: 14, height: 14, borderRadius: 7, backgroundColor: color }} />
-    </Pressable>
-  );
-}
-
-const soon = (title: string, text: string, icon: Glyph) => showPanel({ icon, title, text });
 
 type Kind = "photos" | "videos" | "audio";
 
@@ -192,45 +95,24 @@ function deleteFile(path: string | null, name: string) {
 // ───────────────────────── Photo ─────────────────────────
 
 function PhotoReader({ uri, name, date }: { uri: string; name?: string; date?: string }) {
-  const { c } = useLook();
-  const insets = useSafeAreaInsets();
-  const file = useFile(uri, "photos");
-  const title = name ?? file?.name ?? "";
-  const path = pathOf(file, uri);
-  const editable = Boolean(path && mediaLibrary);
+  const { photos } = useDevice();
+  // Swiping goes through the phone's photos; a photo that is not in the library opens on its own.
+  const items = useMemo<PhotoItem[]>(
+    () => (photos.some((f) => f.uri === uri) ? photos.map((f) => ({ uri: f.uri, title: f.name, file: f })) : [{ uri, title: name ?? "" }]),
+    [photos, uri, name],
+  );
+  const canEdit = (item: PhotoItem) => Boolean(pathOf(item.file, item.uri) && mediaLibrary);
   return (
-    <View style={{ flex: 1, backgroundColor: c.card, paddingTop: insets.top }}>
-      <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: space.stack, minHeight: 60 }}>
-        <Round icon={icons.back} label="Voltar" onPress={goBack} color={c.text} />
-      </View>
-
-      <View style={{ flex: 1, backgroundColor: c.search, alignItems: "center", justifyContent: "center" }}>
-        <Image source={{ uri }} contentFit="contain" accessibilityLabel={title} style={{ width: "100%", height: "100%" }} />
-      </View>
-
-      <View style={{ paddingHorizontal: space.margin, paddingTop: space.inset }}>
-        <Text numberOfLines={1} style={{ fontSize: 16, fontWeight: "600", color: c.text }}>{title}</Text>
-        {file || date ? (
-          <Text numberOfLines={1} style={{ fontSize: 13, color: c.muted, marginTop: 2 }}>
-            {file
-              ? [
-                  (file.mime ?? "").split("/")[1]?.toUpperCase() || fileExtension(file.name).toUpperCase(),
-                  file.size ? sizeText(file.size) : "",
-                  file.width && file.height ? `${file.width} × ${file.height}` : "",
-                  shortDate(file.createdAt),
-                ]
-                  .filter(Boolean)
-                  .join(" · ")
-              : date}
-          </Text>
-        ) : null}
-      </View>
-      <View style={{ flexDirection: "row", justifyContent: "space-around", paddingTop: space.stack, paddingBottom: insets.bottom + space.stack }}>
-        {editable ? <Action icon={icons.share} label="Partilhar" color={c.text} onPress={() => shareFile(path, file?.mime)} /> : null}
-        <Action icon={icons.info} label="Detalhes" color={c.text} onPress={() => showDetails(title, uri, file, date)} />
-        {editable ? <Action icon={icons.trash} label="Eliminar" color={c.text} onPress={() => deleteFile(path, title)} /> : null}
-      </View>
-    </View>
+    <PhotoViewer
+      items={items}
+      startUri={uri}
+      date={date}
+      canEdit={canEdit}
+      onBack={goBack}
+      onDetails={(item) => showDetails(item.title, item.uri, item.file, date)}
+      onShare={(item) => shareFile(pathOf(item.file, item.uri), item.file?.mime)}
+      onDelete={(item) => deleteFile(pathOf(item.file, item.uri), item.title)}
+    />
   );
 }
 
@@ -239,14 +121,15 @@ function PhotoReader({ uri, name, date }: { uri: string; name?: string; date?: s
 const stripExtension = (name?: string) => (name ? name.replace(/\.[^.]+$/, "") : undefined);
 
 function MusicReader({ uri, name }: { uri: string; name?: string }) {
-  const { c, blue, onBlue } = useLook();
-  const insets = useSafeAreaInsets();
   const { music } = useDevice();
   const file = useFile(uri, "audio");
   const player = useAudioPlayer({ uri }, { updateInterval: 500 });
   const status = useAudioPlayerStatus(player);
   const [shuffle, setShuffle] = useState(false);
   const [again, setAgain] = useState(false);
+  // The sleep timer: the music stops after a time, or at the end of the song.
+  const [sleep, setSleep] = useState<{ at: number } | "song" | null>(null);
+  const [now, setNow] = useState(Date.now());
 
   // Plays as soon as it opens, also when the sound continues on silent.
   useEffect(() => {
@@ -296,9 +179,6 @@ function MusicReader({ uri, name }: { uri: string; name?: string }) {
   const byline = [file?.artist, file?.album].filter(Boolean).join(" · ");
   const path = pathOf(file, uri);
 
-  // The sleep timer: the music stops after a time, or at the end of the song.
-  const [sleep, setSleep] = useState<{ at: number } | "song" | null>(null);
-  const [now, setNow] = useState(Date.now());
   useEffect(() => {
     if (sleep === null || sleep === "song") return;
     const stop = setTimeout(() => {
@@ -354,6 +234,7 @@ function MusicReader({ uri, name }: { uri: string; name?: string }) {
       at={at}
       total={total}
       playing={playing}
+      loading={!status.isLoaded}
       shuffle={shuffle}
       again={again}
       sleepText={sleepText}

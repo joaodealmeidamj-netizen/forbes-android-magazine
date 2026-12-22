@@ -17,7 +17,6 @@ import { space } from "@/lib/theme";
 
 // Interface only: no file is read, changed or created here.
 const RED = "#c0362c";
-const SERIF = Platform.select({ ios: "Georgia", default: "serif" });
 
 type Item = { label: string; icon: Glyph; danger?: boolean };
 
@@ -208,11 +207,7 @@ export default function FicheirosScreen({ external = false }: { external?: boole
             <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} style={round}>
               <SymbolView name={icons.back} size={24} tintColor={c.text} />
             </Pressable>
-          ) : (
-            <Pressable accessibilityRole="button" accessibilityLabel="Menu" onPress={open(mainActions, true)} style={round}>
-              <SymbolView name={icons.menu} size={24} tintColor={c.text} />
-            </Pressable>
-          )}
+          ) : null}
           <View style={{ flex: 1 }} />
           <Pressable
             accessibilityRole="button"
@@ -230,7 +225,7 @@ export default function FicheirosScreen({ external = false }: { external?: boole
           </Pressable>
         </View>
 
-        <Text accessibilityRole="header" style={{ fontFamily: SERIF, fontSize: 36, color: c.text, marginTop: space.stack }}>
+        <Text accessibilityRole="header" style={{ fontSize: 24, fontWeight: "700", color: c.text, marginTop: space.stack }}>
           {external ? "Unidades externas" : "Ficheiros"}
         </Text>
         <Pressable

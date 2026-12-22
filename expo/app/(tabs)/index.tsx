@@ -25,7 +25,6 @@ const PURPLE = "#7f77dd";
 const menuItems = [
   { id: "dispositivo", title: "No meu dispositivo", subtitle: "Ficheiros guardados localmente", icon: glyph("iphone", "smartphone") },
   { id: "cloud", title: "Omnia Cloud", subtitle: "Os teus ficheiros na nuvem", icon: glyph("cloud", "cloud") },
-  { id: "transferencias", title: "Transferências", subtitle: "Ficheiros recebidos e descarregados", icon: glyph("arrow.down.to.line", "download") },
   { id: "externas", title: "Unidades externas", subtitle: "Dispositivos ligados", icon: glyph("externaldrive", "usb") },
 ] as const;
 
@@ -165,7 +164,6 @@ export default function HomeScreen() {
           if (id === "dispositivo") openFiles();
           else if (id === "externas") router.push("/unidades");
           else if (id === "cloud") router.navigate("/nuvem");
-          else if (id === "transferencias") showInfo("transferencias");
         }}
       />
     </ScrollView>

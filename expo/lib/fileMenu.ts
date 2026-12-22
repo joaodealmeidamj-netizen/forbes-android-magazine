@@ -4,6 +4,7 @@ import { glyph } from "./folders";
 import { showPanel } from "./panel";
 import { deleteEntries, friendly, mediaLibrary, renameEntry, shareWithApps } from "./storage";
 import { sendToCloud } from "./transfer";
+import { moveToTrash, TRASH_DAYS } from "./trash";
 
 export type MenuFile = {
   name: string;
@@ -98,10 +99,17 @@ export function showFileMenu(file: MenuFile, openLabel: string, open: () => void
                 showPanel({
                   icon: icons.trash,
                   title: "Eliminar este ficheiro?",
-                  text: `"${file.name}" será eliminado do telefone.`,
+                  text: `"${file.name}" vai para o caixote do lixo e fica lá ${TRASH_DAYS} dias antes de desaparecer.`,
                   choices: [
                     {
-                      label: "Eliminar",
+                      label: "Mover para o caixote",
+                      onPress: () =>
+                        moveToTrash([{ path: file.path!, name: file.name, isDirectory: false, size: file.size }])
+                          .then(() => refreshLibrary())
+                          .catch((e) => fail("Não foi possível eliminar", e)),
+                    },
+                    {
+                      label: "Eliminar para sempre",
                       danger: true,
                       onPress: () =>
                         deleteEntries([file.path!])

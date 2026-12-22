@@ -31,6 +31,8 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.io.File
 import java.io.FileOutputStream
+import java.security.MessageDigest
+import java.text.Normalizer
 
 /** Acesso ao armazenamento real do Android: pastas e ficheiros do telefone, sem cópias nem dados fictícios. */
 class OmniaStorageModule : Module() {
@@ -70,6 +72,10 @@ class OmniaStorageModule : Module() {
     AsyncFunction("move") { paths: List<String>, destination: String -> transfer(paths, destination, true) }
 
     AsyncFunction("delete") { paths: List<String> -> delete(paths) }
+
+    AsyncFunction("search") { query: String, kind: String, since: Double, limit: Int -> searchFiles(query, kind, since, limit) }
+
+    AsyncFunction("analyze") { analyzeStorage() }
 
     // Bibliotecas reais do MediaStore: fotografias, vídeos, áudio e documentos.
     AsyncFunction("queryLibrary") { kind: String -> queryLibrary(kind) }
@@ -652,6 +658,138 @@ class OmniaStorageModule : Module() {
     intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     context.startActivity(Intent.createChooser(intent, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
   }
+
+  // ---- Pesquisa e limpeza: percorrem o armazenamento real, sem pastas ocultas nem a pasta Android do sistema. ----
+
+  @Suppress("DEPRECATION")
+  private fun storageRoots(): List<File> {
+    val roots = mutableListOf(Environment.getExternalStorageDirectory())
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+      val manager = context.getSystemService(Context.STORAGE_SERVICE) as StorageManager
+      for (volume in manager.storageVolumes) {
+        val dir = volume.directory ?: continue
+        if (!volume.isPrimary && volume.state == Environment.MEDIA_MOUNTED) roots.add(dir)
+      }
+    }
+    return roots
+  }
+
+  // Visita cada pasta e ficheiro. Quando `visit` devolve false, a pesquisa pára.
+  private fun walkStorage(roots: List<File>, visit: (File) -> Boolean) {
+    for (root in roots) {
+      val stack = ArrayDeque<File>()
+      stack.add(root)
+      while (stack.isNotEmpty()) {
+        val dir = stack.removeLast()
+        val children = dir.listFiles() ?: continue
+        for (child in children) {
+          if (child.name.startsWith(".")) continue
+          if (child.isDirectory) {
+            if (dir == root && child.name == "Android") continue
+            stack.add(child)
+          }
+          if (!visit(child)) return
+        }
+      }
+    }
+  }
+
+  // Texto sem acentos e em minúsculas, para "musica" encontrar "Música".
+  private fun foldText(text: String): String =
+    Normalizer.normalize(text, Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").lowercase()
+
+  private fun kindOfFile(file: File): String {
+    if (file.isDirectory) return "folder"
+    val mime = mimeOf(file.name) ?: return "other"
+    return when {
+      mime.startsWith("image/") -> "photos"
+      mime.startsWith("video/") -> "videos"
+      mime.startsWith("audio/") -> "audio"
+      mime == "application/pdf" || mime.startsWith("text/") || mime.contains("document") || mime.contains("sheet") ||
+        mime.contains("presentation") || mime.contains("msword") || mime.contains("excel") || mime.contains("powerpoint") -> "documents"
+      else -> "other"
+    }
+  }
+
+  private fun searchFiles(query: String, kind: String, since: Double, limit: Int): List<Map<String, Any?>> {
+    val needle = foldText(query.trim())
+    val results = mutableListOf<Map<String, Any?>>()
+    if (needle.isEmpty() && kind == "all" && since <= 0.0) return results
+    walkStorage(storageRoots()) { file ->
+      val matches = (needle.isEmpty() || foldText(file.name).contains(needle)) &&
+        (kind == "all" || kindOfFile(file) == kind) &&
+        (since <= 0.0 || file.lastModified() >= since.toLong())
+      if (matches) results.add(entryOf(file))
+      results.size < limit
+    }
+    return results
+  }
+
+  private fun hashOf(file: File): String? = try {
+    val digest = MessageDigest.getInstance("SHA-1")
+    file.inputStream().use { input ->
+      val buffer = ByteArray(65536)
+      while (true) {
+        val read = input.read(buffer)
+        if (read < 0) break
+        digest.update(buffer, 0, read)
+      }
+    }
+    digest.digest().joinToString("") { "%02x".format(it) }
+  } catch (e: Exception) {
+    null
+  }
+
+  // Ficheiros grandes, antigos e repetidos (mesmo conteúdo, confirmado pelo SHA-1), para libertar espaço.
+  private fun analyzeStorage(): Map<String, Any?> {
+    val largeLimit = 50L * 1024 * 1024
+    val oldMinimum = 5L * 1024 * 1024
+    val duplicateMinimum = 100L * 1024
+    val duplicateMaximum = 500L * 1024 * 1024
+    val hashBudget = 4L * 1024 * 1024 * 1024
+    val yearAgo = System.currentTimeMillis() - 365L * 24 * 60 * 60 * 1000
+
+    val large = mutableListOf<File>()
+    val old = mutableListOf<File>()
+    val bySize = HashMap<Long, MutableList<File>>()
+    var scanned = 0
+
+    walkStorage(storageRoots()) { file ->
+      if (file.isFile) {
+        scanned++
+        val size = file.length()
+        if (size >= largeLimit) large.add(file)
+        if (size >= oldMinimum && file.lastModified() in 1 until yearAgo) old.add(file)
+        if (size in duplicateMinimum..duplicateMaximum) bySize.getOrPut(size) { mutableListOf() }.add(file)
+      }
+      true
+    }
+
+    val groups = mutableListOf<List<File>>()
+    var hashed = 0L
+    for ((size, files) in bySize) {
+      if (files.size < 2) continue
+      val byHash = HashMap<String, MutableList<File>>()
+      for (file in files) {
+        if (hashed + size > hashBudget) break
+        val hash = hashOf(file) ?: continue
+        hashed += size
+        byHash.getOrPut(hash) { mutableListOf() }.add(file)
+      }
+      byHash.values.filter { it.size >= 2 }.forEach { groups.add(it.sortedBy { f -> f.lastModified() }) }
+    }
+
+    return mapOf(
+      "scanned" to scanned,
+      "large" to large.sortedByDescending { it.length() }.take(60).map { entryOf(it) },
+      "old" to old.sortedByDescending { it.length() }.take(60).map { entryOf(it) },
+      "duplicates" to groups
+        .sortedByDescending { it[0].length() * (it.size - 1) }
+        .take(40)
+        .map { group -> group.map { entryOf(it) } }
+    )
+  }
+
 }
 
 class StorageException(message: String) : CodedException(message)

@@ -7,11 +7,13 @@ import { useFonts } from "expo-font";
 import { Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { colorScheme } from "nativewind";
-import { useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { Platform, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { LaunchScreen } from "../components/LaunchScreen";
+import { storageAvailable } from "../lib/storage";
+import { purgeExpired } from "../lib/trash";
 import { LovablePreviewErrorReporter } from "../components/lovable-preview-error-reporter";
 import { isEmbeddedWeb, LovablePreviewSafeArea } from "../components/lovable-preview-safe-area";
 import { LovablePreviewTextSelection } from "../components/lovable-preview-text-selection";
@@ -70,6 +72,11 @@ export default function RootLayout() {
   // The headline face arrives on its own time: the app does not wait for it to open.
   useFonts({ Gloock_400Regular });
 
+  // What has been in the trash for more than 30 days disappears when the app opens.
+  useEffect(() => {
+    if (storageAvailable) purgeExpired().catch(() => {});
+  }, []);
+
   useLayoutEffect(() => {
     // Native applies app.json's userInterfaceStyle itself; on web nothing reads it, so seed NativeWind's store.
     if (Platform.OS !== "web") return;
@@ -125,6 +132,8 @@ function App({ scheme, onboarded }: { scheme: "light" | "dark"; onboarded: boole
                       <Stack.Screen name="materia/[id]" />
                       <Stack.Screen name="pesquisa" />
                       <Stack.Screen name="explorar" />
+                      <Stack.Screen name="lixo" />
+                      <Stack.Screen name="limpeza" />
                       <Stack.Screen name="transferidos" />
                       <Stack.Screen name="notificacoes" />
                       <Stack.Screen name="gmail" />

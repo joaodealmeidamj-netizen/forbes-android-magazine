@@ -31,6 +31,7 @@ import {
 } from "@/lib/storage";
 import { sendToCloud } from "@/lib/transfer";
 import { space } from "@/lib/theme";
+import { moveToTrash, TRASH_DAYS } from "@/lib/trash";
 
 const RED = "#d64545";
 const BLUE = "#1d6fe0";
@@ -118,10 +119,27 @@ export default function ExplorarScreen() {
     showPanel({
       icon: icons.trash,
       title: `Eliminar ${label}?`,
-      text: "Sai do telefone e não fica em nenhuma reciclagem.",
+      text: `Vai para o caixote do lixo e fica lá ${TRASH_DAYS} dias antes de desaparecer. Podes restaurar até lá.`,
       choices: [
         {
-          label: "Eliminar",
+          label: "Mover para o caixote",
+          onPress: () =>
+            run(
+              () =>
+                moveToTrash(
+                  paths.map((p) => {
+                    const e = entries?.find((x) => x.path === p);
+                    return { path: p, name: e?.name ?? p.slice(p.lastIndexOf("/") + 1), isDirectory: e?.isDirectory ?? false, size: e?.size ?? 0 };
+                  }),
+                ),
+              () => {
+                notify({ title: "Movido para o caixote", text: `${plural(paths.length, "item foi movido", "itens foram movidos")} para o caixote do lixo.`, category: "Ficheiros", kind: "delete" });
+                after?.();
+              },
+            ),
+        },
+        {
+          label: "Eliminar para sempre",
           danger: true,
           onPress: () =>
             run(

@@ -94,6 +94,29 @@ export function StorageSection() {
           </Pressable>
         ))
       )}
+      {places === null
+        ? null
+        : [
+            { key: "limpeza", name: "Limpeza", subtitle: "Ficheiros grandes, repetidos e antigos", route: "/limpeza", color: "#1a9e6e", symbol: glyph("sparkles", "auto_fix_high") },
+            { key: "lixo", name: "Caixote do lixo", subtitle: "O que eliminas fica 30 dias", route: "/lixo", color: "#8b93a1", symbol: glyph("trash.fill", "delete") },
+          ].map((row) => (
+            <Pressable
+              key={row.key}
+              accessibilityRole="button"
+              accessibilityLabel={row.name}
+              onPress={() => {
+                tick();
+                router.push(row.route as "/limpeza");
+              }}
+              style={{ flexDirection: "row", alignItems: "center", gap: space.inset, minHeight: 60 }}
+            >
+              <FolderArt color={row.color} symbol={row.symbol} size={52} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 17, fontWeight: "500", color: c.text }}>{row.name}</Text>
+                <Text style={{ fontSize: 13, color: c.muted, marginTop: 2 }}>{row.subtitle}</Text>
+              </View>
+            </Pressable>
+          ))}
       <View style={line} />
     </>
   );

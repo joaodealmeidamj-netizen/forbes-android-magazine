@@ -70,6 +70,8 @@ type Native = {
   copy(paths: string[], destination: string): Promise<string[]>;
   move(paths: string[], destination: string): Promise<string[]>;
   delete(paths: string[]): Promise<number>;
+  search(query: string, kind: string, since: number, limit: number): Promise<StorageEntry[]>;
+  analyze(): Promise<StorageReport>;
   openFile(path: string, mime: string | null): void;
   shareFiles(paths: string[], mime: string | null): void;
   startWatching(path: string): void;
@@ -278,6 +280,7 @@ export function friendly(error: unknown): string {
 }
 
 export const getInfo = (path: string) => need().getInfo(path);
+export const listFolder = (path: string) => need().listDirectory(path);
 export const createFolder = (parent: string, name: string) => need().createDirectory(parent, name);
 export const renameEntry = (path: string, name: string) => need().rename(path, name);
 /** The phone's standard folders that really exist. */
@@ -324,4 +327,20 @@ export function useClipboard(): Clipboard {
     () => clipboard,
     () => clipboard,
   );
+}
+
+export type SearchKind = "all" | "photos" | "videos" | "audio" | "documents" | "folder";
+
+/** Searches every folder of the phone by name (accents and capitals ignored), by type and by date. */
+export const searchFiles = (query: string, kind: SearchKind = "all", since = 0, limit = 300) => need().search(query, kind, since, limit);
+
+/** What could be cleaned: large files, old files, and groups of identical files (oldest copy first). */
+export type StorageReport = { scanned: number; large: StorageEntry[]; old: StorageEntry[]; duplicates: StorageEntry[][] };
+export const analyzeStorage = () => need().analyze();
+
+export async function internalRoot(): Promise<string> {
+  const roots = await need().getRoots();
+  const primary = roots.find((r) => r.primary) ?? roots[0];
+  if (!primary) throw new Error("Não foi possível encontrar o armazenamento interno.");
+  return primary.path;
 }

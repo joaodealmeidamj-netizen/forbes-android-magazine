@@ -8,6 +8,7 @@ import { type LayoutChangeEvent, Pressable, ScrollView, Text, View } from "react
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Thumb } from "@/components/Thumb";
+import { moodOf, MusicPlayer } from "@/components/MusicPlayer";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import { clock as clockText, fileExtension, type MediaFile, refreshLibrary, shortDate, sizeText, useDevice } from "@/lib/device";
 import { type Glyph, glyph, useSurface } from "@/lib/folders";
@@ -280,7 +281,12 @@ function MusicReader({ uri, name }: { uri: string; name?: string }) {
   };
   // A finished song moves on to the next one, unless it repeats.
   useEffect(() => {
-    if (status.didJustFinish && !again) go(1);
+    if (!status.didJustFinish) return;
+    if (sleep === "song") {
+      setSleep(null);
+      return;
+    }
+    if (!again) go(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status.didJustFinish]);
   const upNext = pick(1);
@@ -290,76 +296,78 @@ function MusicReader({ uri, name }: { uri: string; name?: string }) {
   const byline = [file?.artist, file?.album].filter(Boolean).join(" · ");
   const path = pathOf(file, uri);
 
-  return (
-    <View style={{ flex: 1, backgroundColor: c.page }}>
-      <ScrollView contentContainerStyle={{ ...readable, paddingTop: insets.top + space.stack, paddingBottom: insets.bottom + space.group, paddingHorizontal: space.margin }}>
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-          <Round icon={icons.back} label="Voltar" onPress={goBack} color={c.text} fill={c.card} />
-          <Text style={{ fontSize: 14, fontWeight: "600", color: c.text }}>{music.length ? `${music.length} ${music.length === 1 ? "áudio" : "áudios"}` : ""}</Text>
-          <Round icon={icons.info} label="Detalhes" onPress={() => showDetails(name ?? file?.name ?? title, uri, file)} color={c.text} fill={c.card} />
-        </View>
+  // The sleep timer: the music stops after a time, or at the end of the song.
+  const [sleep, setSleep] = useState<{ at: number } | "song" | null>(null);
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (sleep === null || sleep === "song") return;
+    const stop = setTimeout(() => {
+      player.pause();
+      setSleep(null);
+    }, Math.max(0, sleep.at - Date.now()));
+    const clockTick = setInterval(() => setNow(Date.now()), 15000);
+    setNow(Date.now());
+    return () => {
+      clearTimeout(stop);
+      clearInterval(clockTick);
+    };
+  }, [sleep, player]);
+  const sleepText = sleep === "song" ? "no fim" : sleep ? `${Math.max(1, Math.ceil((sleep.at - now) / 60000))} min` : undefined;
+  const chooseSleep = () =>
+    showPanel({
+      icon: icons.sleep,
+      title: "Temporizador",
+      text: "A música pára sozinha, para adormeceres descansado.",
+      choices: [
+        ...[5, 10, 15, 30, 45, 60].map((min) => ({ label: `${min} minutos`, onPress: () => setSleep({ at: Date.now() + min * 60000 }) })),
+        { label: "No fim desta música", onPress: () => setSleep("song") },
+        ...(sleep ? [{ label: "Desligar o temporizador", danger: true, onPress: () => setSleep(null) }] : []),
+      ],
+    });
+  const menu = () =>
+    showPanel({
+      icon: icons.note,
+      title: title || "Música",
+      text: byline || "Opções desta música.",
+      choices: [
+        { label: "Detalhes", onPress: () => showDetails(name ?? file?.name ?? title, uri, file) },
+        { label: "Temporizador para adormecer", onPress: chooseSleep },
+        ...(path && mediaLibrary ? [{ label: "Partilhar", onPress: () => shareFile(path, file?.mime) }] : []),
+        ...(path && mediaLibrary ? [{ label: "Eliminar", danger: true, onPress: () => deleteFile(path, name ?? file?.name ?? title) }] : []),
+      ],
+    });
 
-        <View style={{ width: "100%", maxWidth: 300, aspectRatio: 1, alignSelf: "center", borderRadius: 14, overflow: "hidden", marginTop: space.group }}>
-          {file ? (
-            <Thumb
-              file={file}
-              kind="audio"
-              size={512}
-              style={{ width: "100%", height: "100%" }}
-              fallback={
-                <View style={{ width: "100%", height: "100%", backgroundColor: blue, alignItems: "center", justifyContent: "center" }}>
-                  <SymbolView name={icons.note} size={96} tintColor={onBlue} />
-                </View>
-              }
-            />
-          ) : (
-            <View style={{ width: "100%", height: "100%", backgroundColor: blue, alignItems: "center", justifyContent: "center" }}>
-              <SymbolView name={icons.note} size={96} tintColor={onBlue} />
-            </View>
-          )}
-        </View>
-
-        <View style={{ marginTop: space.group }}>
-          <Text numberOfLines={2} style={{ fontSize: 22, fontWeight: "700", color: c.text }}>{title}</Text>
-          {byline ? <Text numberOfLines={1} style={{ fontSize: 15, color: c.muted, marginTop: 2 }}>{byline}</Text> : null}
-        </View>
-
-        <View style={{ marginTop: space.inset }}>
-          <Bar value={at} total={total} onSeek={seek} color={blue} track={c.search} />
-          <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-            <Text style={{ fontSize: 12, color: c.muted }}>{clock(at)}</Text>
-            <Text style={{ fontSize: 12, color: c.muted }}>{clock(total)}</Text>
-          </View>
-        </View>
-
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: space.stack }}>
-          <Round icon={icons.shuffle} label="Aleatório" onPress={() => setShuffle(!shuffle)} color={shuffle ? blue : c.muted} />
-          <Round icon={icons.prev} label="Anterior" onPress={() => (at > 3 || !music.length ? seek(0) : go(-1))} color={c.text} size={56} />
-          <Round icon={playing ? icons.pause : icons.play} label={playing ? "Pausar" : "Reproduzir"} onPress={toggle} color={onBlue} fill={blue} size={72} />
-          <Round icon={icons.next} label="Seguinte" onPress={() => go(1)} color={c.text} size={56} />
-          <Round icon={icons.repeat} label="Repetir" onPress={() => setAgain(!again)} color={again ? blue : c.muted} />
-        </View>
-
-        {upNext && music.length > 1 ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => go(1)}
-            style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 56, backgroundColor: c.card, borderRadius: 16, paddingHorizontal: space.inset, marginTop: space.group }}
-          >
-            <Text style={{ fontSize: 15, fontWeight: "600", color: c.text }}>A seguir</Text>
-            <Text numberOfLines={1} style={{ flex: 1, textAlign: "right", fontSize: 14, color: c.muted, marginHorizontal: space.item }}>{upNext.title ?? stripExtension(upNext.name)}</Text>
-            <SymbolView name={icons.queue} size={22} tintColor={c.muted} />
-          </Pressable>
-        ) : null}
-
-        {path && mediaLibrary ? (
-          <View style={{ flexDirection: "row", justifyContent: "space-around", marginTop: space.stack }}>
-            <Action icon={icons.share} label="Partilhar" color={c.text} onPress={() => shareFile(path, file?.mime)} />
-            <Action icon={icons.trash} label="Eliminar" color={c.text} onPress={() => deleteFile(path, name ?? file?.name ?? title)} />
-          </View>
-        ) : null}
-      </ScrollView>
+  const fallback = (
+    <View style={{ width: "100%", height: "100%", backgroundColor: moodOf(title || uri).top, alignItems: "center", justifyContent: "center" }}>
+      <SymbolView name={icons.note} size={96} tintColor="#ffffffcc" />
     </View>
+  );
+
+  return (
+    <MusicPlayer
+      title={title || "Música"}
+      byline={byline || undefined}
+      seed={`${title}${file?.artist ?? ""}` || uri}
+      listLabel="A reproduzir de"
+      listTitle={music.length > 1 ? `Música do telefone · ${music.length}` : "Música do telefone"}
+      cover={file ? <Thumb file={file} kind="audio" size={512} style={{ width: "100%", height: "100%" }} fallback={fallback} /> : fallback}
+      at={at}
+      total={total}
+      playing={playing}
+      shuffle={shuffle}
+      again={again}
+      sleepText={sleepText}
+      upNext={upNext && music.length > 1 ? (upNext.title ?? stripExtension(upNext.name)) : undefined}
+      onBack={goBack}
+      onMenu={menu}
+      onToggle={toggle}
+      onSeek={seek}
+      onPrev={() => (at > 3 || !music.length ? seek(0) : go(-1))}
+      onNext={() => go(1)}
+      onShuffle={() => setShuffle(!shuffle)}
+      onRepeat={() => setAgain(!again)}
+      onSleep={chooseSleep}
+    />
   );
 }
 

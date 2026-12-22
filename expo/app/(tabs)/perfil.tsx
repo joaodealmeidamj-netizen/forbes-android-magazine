@@ -2,9 +2,11 @@ import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
+import { useDevice } from "@/lib/device";
 import { type Glyph, glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
 import { type InfoId, showInfo } from "@/lib/panel";
+import { bytesText, storageAvailable, useStorageUsage } from "@/lib/storage";
 import { useTabInsets } from "@/lib/tabInsets";
 import { space } from "@/lib/theme";
 
@@ -25,6 +27,78 @@ const settings: Row[] = [
   { title: "Ajuda e suporte", icon: glyph("questionmark.circle", "help"), info: "ajuda" },
   { title: "Sobre a Omnia", icon: glyph("info.circle", "info"), href: "/politica" },
 ];
+
+/** The real state of the phone's storage: used, free, and what it means. */
+function StorageCard() {
+  const c = useSurface();
+  const usage = useStorageUsage();
+  const device = useDevice();
+  const card = { backgroundColor: c.card, borderRadius: 22, marginTop: space.inset, padding: space.inset } as const;
+
+  const head = (
+    <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+      <Text style={{ fontSize: 17, fontWeight: "700", color: c.text }}>O meu armazenamento</Text>
+      <Pressable accessibilityRole="button" onPress={() => router.navigate("/ficheiros")} hitSlop={12}>
+        <Text style={{ fontSize: 14, color: c.muted }}>Ver detalhes</Text>
+      </Pressable>
+    </View>
+  );
+
+  if (!usage) {
+    return (
+      <View style={card}>
+        {head}
+        <Text style={{ fontSize: 14, color: c.muted, marginTop: space.inset }}>
+          {storageAvailable ? "A medir o armazenamento…" : "O espaço do telefone só se mede na aplicação Android instalada."}
+        </Text>
+      </View>
+    );
+  }
+
+  const used = usage.total - usage.free;
+  const share = Math.min(1, Math.max(0, used / usage.total));
+  const percent = Math.round(share * 100);
+  const state =
+    share >= 0.95
+      ? { color: "#d64545", text: "Armazenamento cheio. Elimina ficheiros para voltares a ter espaço." }
+      : share >= 0.9
+        ? { color: "#d64545", text: "Quase cheio. Convém libertar espaço." }
+        : share >= 0.75
+          ? { color: "#e08a1e", text: "A ficar com pouco espaço." }
+          : { color: "#1d6fe0", text: "Há bastante espaço livre." };
+
+  // What the Omnia can see, from the phone's real libraries.
+  const sum = (list: { size: number }[]) => list.reduce((total, f) => total + f.size, 0);
+  const parts = [
+    { name: "Fotografias", bytes: sum(device.photos), color: "#f0a020" },
+    { name: "Vídeos", bytes: sum(device.videos), color: "#e5484d" },
+    { name: "Música", bytes: sum(device.music), color: "#8275e0" },
+    { name: "Documentos", bytes: sum(device.documents), color: "#2f86de" },
+  ].filter((p) => p.bytes > 0);
+
+  return (
+    <View style={card}>
+      {head}
+      <Text style={{ fontSize: 14, color: c.muted, marginTop: space.inset }}>
+        <Text style={{ fontSize: 30, fontWeight: "700", color: c.text }}>{bytesText(used)}</Text> de {bytesText(usage.total)} utilizados
+      </Text>
+      <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: percent }} style={{ height: 8, borderRadius: 4, backgroundColor: c.search, marginTop: space.inset, overflow: "hidden" }}>
+        <View style={{ width: `${Math.max(share * 100, used > 0 ? 1 : 0)}%`, height: 8, backgroundColor: state.color }} />
+      </View>
+      <Text style={{ fontSize: 13, color: c.muted, marginTop: space.stack }}>
+        {percent}% do espaço utilizado · {bytesText(usage.free)} livres
+      </Text>
+      <Text style={{ fontSize: 14, fontWeight: "600", color: state.color, marginTop: space.stack }}>{state.text}</Text>
+      {parts.map((p) => (
+        <View key={p.name} style={{ flexDirection: "row", alignItems: "center", gap: space.item, marginTop: space.stack }}>
+          <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: p.color }} />
+          <Text style={{ flex: 1, fontSize: 14, color: c.text }}>{p.name}</Text>
+          <Text style={{ fontSize: 14, color: c.muted }}>{bytesText(p.bytes)}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
 
 export default function PerfilScreen() {
   const insets = useTabInsets();
@@ -73,39 +147,32 @@ export default function PerfilScreen() {
         </Pressable>
       </View>
 
-      <View style={{ alignItems: "center", marginTop: space.group }}>
-        <View style={{ width: 104, height: 104, borderRadius: 52, backgroundColor: c.search, alignItems: "center", justifyContent: "center" }}>
-          <SymbolView name={glyph("person", "person")} size={50} tintColor={c.muted} />
+      {/* Who is using the app: avatar and name on the left, one small button on the right. */}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.inset, marginTop: space.group }}>
+        <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: c.search, alignItems: "center", justifyContent: "center" }}>
+          <SymbolView name={glyph("person", "person")} size={32} tintColor={c.muted} />
         </View>
-        <Text style={{ fontSize: 24, fontWeight: "700", color: c.text, marginTop: space.inset }}>Utilizador Omnia</Text>
-        <Text style={{ fontSize: 14, color: c.muted, marginTop: space.stack }}>Omnia ID · Não associado</Text>
-        <Pressable accessibilityRole="button" onPress={explain("editarPerfil")} hitSlop={8} style={{ paddingVertical: space.inset }}>
-          <Text style={{ fontSize: 14, color: c.muted }}>Editar perfil</Text>
+        <View style={{ flex: 1 }}>
+          <Text numberOfLines={1} style={{ fontSize: 22, fontWeight: "700", color: c.text }}>Olá</Text>
+          <Text numberOfLines={1} style={{ fontSize: 14, color: c.muted, marginTop: 2 }}>Omnia ID · Não associado</Text>
+          <Pressable accessibilityRole="button" onPress={explain("editarPerfil")} hitSlop={8}>
+            <Text style={{ fontSize: 14, color: c.muted, marginTop: 4 }}>Editar perfil</Text>
+          </Pressable>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Criar conta Omnia"
+          onPress={() => {
+            tick();
+            router.push("/criar-conta");
+          }}
+          style={{ backgroundColor: "#3b3fe0", borderRadius: 20, minHeight: 40, paddingHorizontal: space.inset, justifyContent: "center" }}
+        >
+          <Text style={{ fontSize: 15, fontWeight: "600", color: "#ffffff" }}>Criar conta</Text>
         </Pressable>
       </View>
 
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => {
-          tick();
-          router.push("/criar-conta");
-        }}
-        style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.stack, minHeight: 56, borderRadius: 28, backgroundColor: c.text }}
-      >
-        <SymbolView name={glyph("person.badge.plus", "person_add")} size={22} tintColor={c.page} />
-        <Text style={{ fontSize: 16, fontWeight: "700", color: c.page }}>Criar conta Omnia</Text>
-      </Pressable>
-
-      <View style={{ ...card, padding: space.inset }}>
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-          <Text style={{ fontSize: 17, fontWeight: "700", color: c.text }}>O meu armazenamento</Text>
-          <Pressable accessibilityRole="button" onPress={() => router.navigate("/ficheiros")} hitSlop={12}>
-            <Text style={{ fontSize: 14, color: c.muted }}>Ver detalhes</Text>
-          </Pressable>
-        </View>
-        <Text style={{ fontSize: 14, color: c.muted, marginTop: space.inset }}>0 B utilizados</Text>
-        <View style={{ height: 8, borderRadius: 4, backgroundColor: c.search, marginTop: space.inset }} />
-      </View>
+      <StorageCard />
 
       {group(services, PURPLE)}
       {group(settings, c.muted)}

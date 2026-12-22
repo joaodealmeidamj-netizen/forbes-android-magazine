@@ -169,6 +169,35 @@ export function useStoragePlaces(enabled: boolean) {
   return places;
 }
 
+/** How much of the phone's internal storage is used, read from Android itself. Null where it cannot be measured. */
+export function useStorageUsage() {
+  const [usage, setUsage] = useState<{ total: number; free: number } | null>(null);
+
+  const refresh = useCallback(() => {
+    if (!native) return;
+    native
+      .getRoots()
+      .then((roots) => {
+        const main = roots.find((r) => r.primary) ?? roots[0];
+        setUsage(main && main.total > 0 ? { total: main.total, free: main.free } : null);
+      })
+      .catch(() => setUsage(null));
+  }, []);
+
+  // Measured again each time the page is shown and each time the app comes back to the front.
+  useFocusEffect(
+    useCallback(() => {
+      refresh();
+      const sub = AppState.addEventListener("change", (state) => {
+        if (state === "active") refresh();
+      });
+      return () => sub.remove();
+    }, [refresh]),
+  );
+
+  return usage;
+}
+
 /** The phone's real Downloads folder and how many visible items it holds; null when it does not exist or cannot be read. */
 export function useDownloadsFolder(enabled: boolean) {
   const [found, setFound] = useState<{ path: string; count: number } | null>(null);

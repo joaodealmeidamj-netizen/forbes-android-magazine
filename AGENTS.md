@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Backend (Lovable Cloud)
+- The web app at the root (`src/`) is only the phone app's backend; it has no pages of its own. Why: Lovable Cloud needs a web app, and the product is the Expo app.
+- Phone code imports the server client from `expo/lib/supabase.ts`, which re-exports the generated `expo/integrations/supabase/client.ts`. Why: the generated file is rewritten by Lovable.
+- Cloud accounts are phone + password through an internal email (see `expo/lib/contaNuvem.ts`), with email auto-confirm on. Why: no SMS; the internal address cannot receive mail.
+- New public tables must `REVOKE ALL ... FROM anon, authenticated` before their tuned `GRANT`s. Why: this database grants ALL by default, which defeats column-level grants.
+- `expo/lib/account.ts` and `expo/lib/cloud.ts` still keep accounts and cloud files on the phone until the user asks to wire them to the server.

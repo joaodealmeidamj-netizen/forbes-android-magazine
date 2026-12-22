@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797932408951,
+      "tag": "0000_omnia_nuvem_base",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797932518721,
+      "tag": "0001_omnia_nuvem_permissoes_exatas",
+      "breakpoints": true
+    }
+  ]
+}

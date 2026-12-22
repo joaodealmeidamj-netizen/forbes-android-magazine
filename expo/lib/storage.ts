@@ -169,6 +169,32 @@ export function useStoragePlaces(enabled: boolean) {
   return places;
 }
 
+/** The phone's real Downloads folder and how many visible items it holds; null when it does not exist or cannot be read. */
+export function useDownloadsFolder(enabled: boolean) {
+  const [found, setFound] = useState<{ path: string; count: number } | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!native || !enabled) return setFound(null);
+      let current = true;
+      native
+        .getLocations()
+        .then(async (locations) => {
+          const path = locations.find((l) => l.id === "downloads")?.path;
+          if (!path) return current && setFound(null);
+          const entries = await native.listDirectory(path);
+          if (current) setFound({ path, count: entries.filter((e) => !e.hidden).length });
+        })
+        .catch(() => current && setFound(null));
+      return () => {
+        current = false;
+      };
+    }, [enabled]),
+  );
+
+  return found;
+}
+
 const byFoldersThenName = (a: StorageEntry, b: StorageEntry) =>
   a.isDirectory === b.isDirectory ? a.name.localeCompare(b.name, "pt", { sensitivity: "base" }) : a.isDirectory ? -1 : 1;
 

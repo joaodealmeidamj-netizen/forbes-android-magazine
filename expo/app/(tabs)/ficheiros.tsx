@@ -6,11 +6,12 @@ import { Modal, Platform, Pressable, ScrollView, Text, useWindowDimensions, View
 import { FolderArt } from "@/components/FileArt";
 import { RecentFiles } from "@/components/RecentFiles";
 import { StorageSection } from "@/components/StorageSection";
+import { useDevice } from "@/lib/device";
 import { type FolderId, type Glyph, glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
 import { allFolders, createFolder, type MyFolder, removeFolder, renameFolder, setFolderDeleted, useMyFolders } from "@/lib/myFolders";
 import { type InfoId, showInfo, showPanel } from "@/lib/panel";
-import { createInInternalStorage, friendly, useStorageAccess } from "@/lib/storage";
+import { createInInternalStorage, friendly, useDownloadsFolder, useStorageAccess } from "@/lib/storage";
 import { useTabInsets } from "@/lib/tabInsets";
 import { space } from "@/lib/theme";
 
@@ -37,12 +38,12 @@ const mainActions: Item[] = [
   { label: "Eliminados", icon: glyph("trash", "delete") },
 ];
 
-const folderRows: { name: string; color: string; symbol: Glyph; id?: FolderId }[] = [
+const folderRows: { name: string; color: string; symbol: Glyph; id?: FolderId; downloads?: boolean }[] = [
   { name: "Documentos", color: "#2f86de", symbol: glyph("doc.text.fill", "description"), id: "documentos" },
   { name: "Imagens", color: "#f0a020", symbol: glyph("photo.fill", "image"), id: "fotografias" },
   { name: "Vídeos", color: "#e5484d", symbol: glyph("video.fill", "videocam"), id: "videos" },
   { name: "Música", color: "#8275e0", symbol: glyph("music.note", "music_note"), id: "musica" },
-  { name: "Transferências", color: "#1a9e6e", symbol: glyph("arrow.down", "download") },
+  { name: "Transferências", color: "#1a9e6e", symbol: glyph("arrow.down", "download"), downloads: true },
 ];
 
 const icons = {
@@ -79,6 +80,17 @@ export default function FicheirosScreen({ external = false }: { external?: boole
   const [order, setOrder] = useState<Order>("original");
   const mine = useMyFolders();
   const { access } = useStorageAccess();
+  const device = useDevice();
+  const downloads = useDownloadsFolder(access === "granted");
+
+  // A folder the phone has nothing for is not listed: only what really exists shows.
+  const settled = !device.loading;
+  const empty: Partial<Record<FolderId, boolean>> = {
+    documentos: settled && device.documentsAccess === "granted" && device.documents.length === 0,
+    fotografias: settled && device.access === "granted" && device.photos.length === 0,
+    videos: settled && device.access === "granted" && device.videos.length === 0,
+    musica: settled && device.access === "granted" && device.music.length === 0,
+  };
 
   // Opens beside the pressed button, moved up when it would leave the screen.
   const open = (items: Item[], left = false, target?: Target) => (e: GestureResponderEvent) => {
@@ -92,10 +104,12 @@ export default function FicheirosScreen({ external = false }: { external?: boole
   const heading = { fontSize: 17, fontWeight: "600", color: c.text, marginTop: space.margin, marginBottom: space.stack } as const;
   const line = { height: 1, backgroundColor: c.search } as const;
   const rows = [
-    ...folderRows.map((f) => ({ ...f, own: undefined as MyFolder | undefined })),
+    ...folderRows
+      .filter((f) => (f.id ? !empty[f.id] : f.downloads ? (downloads?.count ?? 0) > 0 : true))
+      .map((f) => ({ ...f, own: undefined as MyFolder | undefined })),
     ...mine
       .filter((f) => !f.deleted)
-      .map((f) => ({ name: f.name, color: "#5b8def", symbol: glyph("folder.fill", "folder"), id: undefined, own: f })),
+      .map((f) => ({ name: f.name, color: "#5b8def", symbol: glyph("folder.fill", "folder"), id: undefined, downloads: undefined, own: f })),
   ];
   if (order !== "original") rows.sort((a, b) => a.name.localeCompare(b.name, "pt") * (order === "az" ? 1 : -1));
 
@@ -254,6 +268,7 @@ export default function FicheirosScreen({ external = false }: { external?: boole
                   tick();
                   if (f.id) router.push({ pathname: "/pasta/[id]", params: { id: f.id } });
                   else if (f.own) showPanel({ icon: glyph("folder", "folder"), title: f.name, text: "Esta pasta está vazia. Poderás juntar ficheiros quando o acesso ao telefone estiver ligado." });
+                else if (f.downloads && downloads) router.push({ pathname: "/explorar", params: { path: downloads.path, title: f.name } });
                 else showInfo("transferencias");
                 }}
                 style={

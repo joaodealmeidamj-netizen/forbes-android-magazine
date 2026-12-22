@@ -3,6 +3,7 @@ import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
+import Animated, { FadeIn, ZoomIn } from "react-native-reanimated";
 
 import { Thumb } from "@/components/Thumb";
 import { moodOf, MusicPlayer } from "@/components/MusicPlayer";
@@ -11,7 +12,7 @@ import { VideoPlayer } from "@/components/VideoPlayer";
 import { clock as clockText, fileExtension, type MediaFile, refreshLibrary, shortDate, sizeText, useDevice } from "@/lib/device";
 import { glyph } from "@/lib/folders";
 import { showPanel } from "@/lib/panel";
-import { useCloud } from "@/lib/cloud";
+import { isCloudPath, useCloud } from "@/lib/cloud";
 import { deleteEntries, friendly, mediaLibrary, shareWithApps } from "@/lib/storage";
 import { sendToCloud } from "@/lib/transfer";
 
@@ -104,7 +105,8 @@ function PhotoReader({ uri, name, date }: { uri: string; name?: string; date?: s
     () => (photos.some((f) => f.uri === uri) ? photos.map((f) => ({ uri: f.uri, title: f.name, file: f })) : [{ uri, title: name ?? "" }]),
     [photos, uri, name],
   );
-  const canEdit = (item: PhotoItem) => Boolean(pathOf(item.file, item.uri) && mediaLibrary);
+  // A cloud photo can be seen and its details read; changing it happens in the cloud.
+  const canEdit = (item: PhotoItem) => Boolean(pathOf(item.file, item.uri) && mediaLibrary && !isCloudPath(pathOf(item.file, item.uri)));
   return (
     <PhotoViewer
       items={items}
@@ -154,14 +156,16 @@ function MusicReader({ uri, name }: { uri: string; name?: string }) {
   const seek = (to: number) => void player.seekTo(Math.max(0, Math.min(total, to)));
 
   const index = music.findIndex((m) => m.uri === uri);
+  // A song that is not in the phone's library (from the cloud) plays on its own.
+  const queue = index >= 0 ? music : [];
   const pick = (step: 1 | -1) => {
-    if (!music.length) return undefined;
-    if (shuffle && music.length > 1) {
+    if (!queue.length) return undefined;
+    if (shuffle && queue.length > 1) {
       let at2 = index;
-      while (at2 === index) at2 = Math.floor(Math.random() * music.length);
-      return music[at2];
+      while (at2 === index) at2 = Math.floor(Math.random() * queue.length);
+      return queue[at2];
     }
-    return music[(Math.max(index, 0) + step + music.length) % music.length];
+    return queue[(Math.max(index, 0) + step + queue.length) % queue.length];
   };
   const go = (step: 1 | -1) => {
     const track = pick(step);
@@ -183,6 +187,7 @@ function MusicReader({ uri, name }: { uri: string; name?: string }) {
   // Only what the file's own tags say: no artist or album line when it has none.
   const byline = [file?.artist, file?.album].filter(Boolean).join(" · ");
   const path = pathOf(file, uri);
+  const own = Boolean(path && mediaLibrary && !isCloudPath(path));
 
   useEffect(() => {
     if (sleep === null || sleep === "song") return;
@@ -217,9 +222,9 @@ function MusicReader({ uri, name }: { uri: string; name?: string }) {
       choices: [
         { label: "Detalhes", onPress: () => showDetails(name ?? file?.name ?? title, uri, file) },
         { label: "Temporizador para adormecer", onPress: chooseSleep },
-        ...(path ? [{ label: "Transferir para a nuvem", onPress: () => sendToCloud({ path, name: name ?? file?.name ?? title, mime: file?.mime }, folders) }] : []),
-        ...(path && mediaLibrary ? [{ label: "Partilhar", onPress: () => shareFile(path, file?.mime) }] : []),
-        ...(path && mediaLibrary ? [{ label: "Eliminar", danger: true, onPress: () => deleteFile(path, name ?? file?.name ?? title) }] : []),
+        ...(own ? [{ label: "Transferir para a nuvem", onPress: () => sendToCloud({ path, name: name ?? file?.name ?? title, mime: file?.mime }, folders) }] : []),
+        ...(own ? [{ label: "Partilhar", onPress: () => shareFile(path, file?.mime) }] : []),
+        ...(own ? [{ label: "Eliminar", danger: true, onPress: () => deleteFile(path, name ?? file?.name ?? title) }] : []),
       ],
     });
 
@@ -235,7 +240,7 @@ function MusicReader({ uri, name }: { uri: string; name?: string }) {
       byline={byline || undefined}
       seed={`${title}${file?.artist ?? ""}` || uri}
       listLabel="A reproduzir de"
-      listTitle={music.length > 1 ? `Música do telefone · ${music.length}` : "Música do telefone"}
+      listTitle={queue.length > 1 ? `Música do telefone · ${queue.length}` : index >= 0 ? "Música do telefone" : "Música da nuvem"}
       cover={file ? <Thumb file={file} kind="audio" size={512} style={{ width: "100%", height: "100%" }} fallback={fallback} /> : fallback}
       at={at}
       total={total}
@@ -244,12 +249,12 @@ function MusicReader({ uri, name }: { uri: string; name?: string }) {
       shuffle={shuffle}
       again={again}
       sleepText={sleepText}
-      upNext={upNext && music.length > 1 ? (upNext.title ?? stripExtension(upNext.name)) : undefined}
+      upNext={upNext && queue.length > 1 ? (upNext.title ?? stripExtension(upNext.name)) : undefined}
       onBack={goBack}
       onMenu={menu}
       onToggle={toggle}
       onSeek={seek}
-      onPrev={() => (at > 3 || !music.length ? seek(0) : go(-1))}
+      onPrev={() => (at > 3 || !queue.length ? seek(0) : go(-1))}
       onNext={() => go(1)}
       onShuffle={() => setShuffle(!shuffle)}
       onRepeat={() => setAgain(!again)}
@@ -265,7 +270,7 @@ function VideoReader({ uri, name }: { uri: string; name?: string }) {
   const { folders } = useCloud();
   const title = name ?? file?.name ?? "";
   const path = pathOf(file, uri);
-  const canAct = Boolean(path && mediaLibrary);
+  const canAct = Boolean(path && mediaLibrary && !isCloudPath(path));
   return (
     <VideoPlayer
       uri={uri}
@@ -275,7 +280,7 @@ function VideoReader({ uri, name }: { uri: string; name?: string }) {
       onBack={goBack}
       onDetails={() => showDetails(title, uri, file)}
       onShare={canAct ? () => shareFile(path, file?.mime) : undefined}
-      onTransfer={path ? () => sendToCloud({ path, name: title, mime: file?.mime }, folders) : undefined}
+      onTransfer={canAct ? () => sendToCloud({ path, name: title, mime: file?.mime }, folders) : undefined}
       onDelete={canAct ? () => deleteFile(path, title) : undefined}
     />
   );
@@ -287,7 +292,13 @@ export default function ReaderScreen() {
   const { tipo, uri, name, date } = useLocalSearchParams<{ tipo: string; uri?: string; name?: string; date?: string }>();
   // Without a real file, or of an unknown type, it goes back to the app's opening.
   if (!(tipo in readers) || !uri) return <Redirect href="/" />;
-  if (tipo === "foto") return <PhotoReader uri={uri} name={name} date={date} />;
-  if (tipo === "musica") return <MusicReader uri={uri} name={name} />;
-  return <VideoReader uri={uri} name={name} />;
+  // The reader appears with the screen: a photo grows in from its centre, music and video fade up.
+  const entering = tipo === "foto" ? ZoomIn.duration(380).springify().damping(18) : FadeIn.duration(420);
+  return (
+    <View style={{ flex: 1, backgroundColor: "#000000" }}>
+      <Animated.View entering={entering} style={{ flex: 1 }}>
+        {tipo === "foto" ? <PhotoReader uri={uri} name={name} date={date} /> : tipo === "musica" ? <MusicReader uri={uri} name={name} /> : <VideoReader uri={uri} name={name} />}
+      </Animated.View>
+    </View>
+  );
 }

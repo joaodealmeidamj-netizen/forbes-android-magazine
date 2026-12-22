@@ -42,6 +42,13 @@ export default function TransferredScreen() {
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
 
   const open = (file: CloudFile) => {
+    const mime = file.mime ?? "";
+    const tipo = mime.startsWith("image/") ? "foto" : mime.startsWith("video/") ? "video" : mime.startsWith("audio/") ? "musica" : null;
+    // Photos, videos and songs of the cloud open in the Omnia's own readers, like the ones of the phone.
+    if (tipo) {
+      router.push({ pathname: "/ver/[tipo]", params: { tipo, uri: file.uri, name: file.name, date: shortDate(file.at) } });
+      return;
+    }
     if (!storageAvailable) return;
     try {
       openWithApp(decodeURI(file.uri.replace(/^file:\/\//, "")), file.mime);

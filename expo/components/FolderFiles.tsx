@@ -1,8 +1,10 @@
 import { SymbolView } from "expo-symbols";
 import { FlatList, Linking, Pressable, Text, useWindowDimensions, View } from "react-native";
 
+import { useCloud } from "@/lib/cloud";
 import { clock, documentSubtitle, importDocuments, matchesFilter, type MediaFile, requestAccess, subtitleOf, useDevice } from "@/lib/device";
 import { type FolderId, glyph, useSurface } from "@/lib/folders";
+import { showFileMenu } from "@/lib/fileMenu";
 import { tick } from "@/lib/haptics";
 import { mediaLibrary, useStorageAccess } from "@/lib/storage";
 import { space } from "@/lib/theme";
@@ -47,6 +49,7 @@ export function FolderFiles({
   const { width } = useWindowDimensions();
 
   const storage = useStorageAccess();
+  const { folders: cloudFolders } = useCloud();
 
   const rows: Row[] = (() => {
     if (folderId === "documentos") {
@@ -73,6 +76,29 @@ export function FolderFiles({
   const cell = (width - space.margin * 2 - 4 * 2) / 3;
 
   const open = (row: Row) => openFile({ kind: folderId, id: row.id, name: row.name, uri: row.uri, path: row.path, subtitle: row.subtitle, mime: row.mime });
+
+  const openLabel = folderId === "fotografias" ? "Ver" : folderId === "documentos" ? "Abrir" : "Reproduzir";
+  // The options of one file: all of them act on the real file.
+  const menu = (row: Row) => {
+    tick();
+    showFileMenu(
+      {
+        name: row.media?.name ?? row.name,
+        path: row.path,
+        mime: row.mime ?? row.media?.mime,
+        size: row.size,
+        at: row.at,
+        width: row.media?.width || undefined,
+        height: row.media?.height || undefined,
+        duration: row.media?.duration || undefined,
+        artist: row.media?.artist,
+        album: row.media?.album,
+      },
+      openLabel,
+      () => open(row),
+      cloudFolders,
+    );
+  };
 
   const message = (text: string, action?: { label: string; onPress: () => void }) => (
     <View style={{ alignItems: "center", paddingTop: space.pause, paddingHorizontal: space.margin }}>
@@ -134,14 +160,14 @@ export function FolderFiles({
       columnWrapperStyle={columns > 1 ? { gap: 4 } : undefined}
       renderItem={({ item }) =>
         columns > 1 ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={item.name} onPress={() => open(item)} style={{ width: cell, height: cell, marginBottom: 4 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={item.name} accessibilityHint="Toca sem soltar para ver as opções" onPress={() => open(item)} onLongPress={() => menu(item)} style={{ width: cell, height: cell, marginBottom: 4 }}>
             <Thumb file={item.media!} kind={folderId === "videos" ? "videos" : "photos"} size={256} style={{ width: "100%", height: "100%", backgroundColor: c.search }} fallback={<View style={{ width: "100%", height: "100%", backgroundColor: c.search }} />} />
             {folderId === "videos" && item.media ? (
               <Text style={{ position: "absolute", right: 6, bottom: 6, fontSize: 11, color: "#ffffff", backgroundColor: "#000000a0", paddingHorizontal: 6, borderRadius: 6 }}>{clock(item.media.duration)}</Text>
             ) : null}
           </Pressable>
         ) : (
-          <Pressable accessibilityRole="button" accessibilityLabel={item.name} onPress={() => open(item)} style={{ flexDirection: "row", alignItems: "center", gap: space.item, minHeight: 68 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={item.name} onPress={() => open(item)} onLongPress={() => menu(item)} style={{ flexDirection: "row", alignItems: "center", gap: space.item, minHeight: 68 }}>
             {item.media ? (
               <Thumb
                 file={item.media}
@@ -163,6 +189,9 @@ export function FolderFiles({
               <Text numberOfLines={1} style={{ fontSize: 16, fontWeight: "500", color: c.text }}>{item.name}</Text>
               <Text numberOfLines={1} style={{ fontSize: 13, color: c.muted, marginTop: 2 }}>{item.subtitle}</Text>
             </View>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Opções de ${item.name}`} onPress={() => menu(item)} hitSlop={8} style={{ padding: space.item }}>
+              <SymbolView name={glyph("ellipsis", "more_vert")} size={22} tintColor={c.text} />
+            </Pressable>
           </Pressable>
         )
       }

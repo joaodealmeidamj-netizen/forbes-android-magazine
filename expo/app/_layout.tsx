@@ -128,7 +128,14 @@ function App({ scheme, onboarded }: { scheme: "light" | "dark"; onboarded: boole
                       <Stack.Screen name="gmail" />
                       <Stack.Screen name="amigos" />
                       <Stack.Screen name="unidades" />
-                      <Stack.Screen name="ver/[tipo]" />
+                      {/* Readers rise from the bottom over a black screen, so opening a photo, video or song is smooth, not abrupt. */}
+                      <Stack.Screen
+                        name="ver/[tipo]"
+                        options={{
+                          animation: Platform.OS === "android" ? "fade_from_bottom" : "default",
+                          contentStyle: { backgroundColor: "#000000" },
+                        }}
+                      />
                       <Stack.Screen
                         name="partilhado"
                         options={{

@@ -56,6 +56,16 @@ async function run(title: string, to: string, direction: "up" | "down", work: ()
   }
 }
 
+/** The type of a file from its ending, for when the phone did not say. */
+function mimeOf(name: string, mime?: string | null): string | null {
+  if (mime) return mime;
+  const ext = name.split(".").pop()?.toLowerCase() ?? "";
+  if (["jpg", "jpeg", "png", "gif", "webp", "heic", "bmp"].includes(ext)) return `image/${ext === "jpg" ? "jpeg" : ext}`;
+  if (["mp4", "mkv", "webm", "3gp", "mov", "avi"].includes(ext)) return `video/${ext === "mkv" ? "x-matroska" : ext === "mov" ? "quicktime" : ext}`;
+  if (["mp3", "m4a", "aac", "wav", "ogg", "flac", "opus"].includes(ext)) return `audio/${ext === "mp3" ? "mpeg" : ext}`;
+  return null;
+}
+
 const safeName = (name: string) => name.replace(/[\\/:*?"<>|]/g, "_");
 
 /** Copies a file of the phone into a cloud folder. */
@@ -67,7 +77,7 @@ export function transferToCloud(file: { path: string; name: string; mime?: strin
     await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
     await FileSystem.copyAsync({ from: `file://${file.path}`, to: `${dir}${name}` });
     const info = await FileSystem.getInfoAsync(`${dir}${name}`);
-    addCloudFile({ id, folderId: folder.id, name, size: info.exists ? info.size : 0, mime: file.mime ?? null, at: Date.now(), uri: `${dir}${name}` });
+    addCloudFile({ id, folderId: folder.id, name, size: info.exists ? info.size : 0, mime: mimeOf(name, file.mime), at: Date.now(), uri: `${dir}${name}` });
   });
 }
 

@@ -16,6 +16,9 @@ export type CloudFile = { id: string; folderId: string; name: string; size: numb
 
 type Cloud = { folders: CloudFolder[]; files: CloudFile[]; sent: Share[]; myId: string };
 
+/** True for a file that lives in the cloud, not in the phone's own storage. */
+export const isCloudPath = (path: string | null | undefined) => Boolean(path) && path!.startsWith(decodeURI(cloudDir.replace(/^file:\/\//, "")));
+
 /** Where the cloud's files are kept on this phone: one folder per file, so the original name stays intact. */
 export const cloudDir = `${FileSystem.documentDirectory ?? ""}cloud/`;
 

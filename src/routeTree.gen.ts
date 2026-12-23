@@ -14,8 +14,18 @@ import { Route as ApiPublicPerfilRouteImport } from './routes/api/public/perfil'
 import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
 import { Route as ApiPublicNuvemFicheirosRouteImport } from './routes/api/public/nuvem.ficheiros'
 import { Route as ApiPublicNuvemPastasRouteImport } from './routes/api/public/nuvem.pastas'
+import { Route as ApiPublicRedeComunidadesRouteImport } from './routes/api/public/rede.comunidades'
+import { Route as ApiPublicRedeImagemRouteImport } from './routes/api/public/rede.imagem'
+import { Route as ApiPublicRedePublicacoesRouteImport } from './routes/api/public/rede.publicacoes'
 import { Route as ApiPublicNuvemFicheirosIdRouteImport } from './routes/api/public/nuvem.ficheiros.$id'
 import { Route as ApiPublicNuvemFicheirosConcluirRouteImport } from './routes/api/public/nuvem.ficheiros.concluir'
+import { Route as ApiPublicRedeComentariosIdRouteImport } from './routes/api/public/rede.comentarios.$id'
+import { Route as ApiPublicRedeComunidadesIdRouteImport } from './routes/api/public/rede.comunidades.$id'
+import { Route as ApiPublicRedePublicacoesIdRouteImport } from './routes/api/public/rede.publicacoes.$id'
+import { Route as ApiPublicRedePublicacoesIdComentariosRouteImport } from './routes/api/public/rede.publicacoes.$id.comentarios'
+import { Route as ApiPublicRedePublicacoesIdDenunciaRouteImport } from './routes/api/public/rede.publicacoes.$id.denuncia'
+import { Route as ApiPublicRedePublicacoesIdEstrelaRouteImport } from './routes/api/public/rede.publicacoes.$id.estrela'
+import { Route as ApiPublicRedePublicacoesIdGuardarRouteImport } from './routes/api/public/rede.publicacoes.$id.guardar'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -42,6 +52,23 @@ const ApiPublicNuvemPastasRoute = ApiPublicNuvemPastasRouteImport.update({
   path: '/api/public/nuvem/pastas',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicRedeComunidadesRoute =
+  ApiPublicRedeComunidadesRouteImport.update({
+    id: '/api/public/rede/comunidades',
+    path: '/api/public/rede/comunidades',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicRedeImagemRoute = ApiPublicRedeImagemRouteImport.update({
+  id: '/api/public/rede/imagem',
+  path: '/api/public/rede/imagem',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicRedePublicacoesRoute =
+  ApiPublicRedePublicacoesRouteImport.update({
+    id: '/api/public/rede/publicacoes',
+    path: '/api/public/rede/publicacoes',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicNuvemFicheirosIdRoute =
   ApiPublicNuvemFicheirosIdRouteImport.update({
     id: '/$id',
@@ -54,6 +81,48 @@ const ApiPublicNuvemFicheirosConcluirRoute =
     path: '/concluir',
     getParentRoute: () => ApiPublicNuvemFicheirosRoute,
   } as any)
+const ApiPublicRedeComentariosIdRoute =
+  ApiPublicRedeComentariosIdRouteImport.update({
+    id: '/api/public/rede/comentarios/$id',
+    path: '/api/public/rede/comentarios/$id',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicRedeComunidadesIdRoute =
+  ApiPublicRedeComunidadesIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => ApiPublicRedeComunidadesRoute,
+  } as any)
+const ApiPublicRedePublicacoesIdRoute =
+  ApiPublicRedePublicacoesIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => ApiPublicRedePublicacoesRoute,
+  } as any)
+const ApiPublicRedePublicacoesIdComentariosRoute =
+  ApiPublicRedePublicacoesIdComentariosRouteImport.update({
+    id: '/comentarios',
+    path: '/comentarios',
+    getParentRoute: () => ApiPublicRedePublicacoesIdRoute,
+  } as any)
+const ApiPublicRedePublicacoesIdDenunciaRoute =
+  ApiPublicRedePublicacoesIdDenunciaRouteImport.update({
+    id: '/denuncia',
+    path: '/denuncia',
+    getParentRoute: () => ApiPublicRedePublicacoesIdRoute,
+  } as any)
+const ApiPublicRedePublicacoesIdEstrelaRoute =
+  ApiPublicRedePublicacoesIdEstrelaRouteImport.update({
+    id: '/estrela',
+    path: '/estrela',
+    getParentRoute: () => ApiPublicRedePublicacoesIdRoute,
+  } as any)
+const ApiPublicRedePublicacoesIdGuardarRoute =
+  ApiPublicRedePublicacoesIdGuardarRouteImport.update({
+    id: '/guardar',
+    path: '/guardar',
+    getParentRoute: () => ApiPublicRedePublicacoesIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -61,8 +130,18 @@ export interface FileRoutesByFullPath {
   '/api/public/version': typeof ApiPublicVersionRoute
   '/api/public/nuvem/ficheiros': typeof ApiPublicNuvemFicheirosRouteWithChildren
   '/api/public/nuvem/pastas': typeof ApiPublicNuvemPastasRoute
+  '/api/public/rede/comunidades': typeof ApiPublicRedeComunidadesRouteWithChildren
+  '/api/public/rede/imagem': typeof ApiPublicRedeImagemRoute
+  '/api/public/rede/publicacoes': typeof ApiPublicRedePublicacoesRouteWithChildren
   '/api/public/nuvem/ficheiros/$id': typeof ApiPublicNuvemFicheirosIdRoute
   '/api/public/nuvem/ficheiros/concluir': typeof ApiPublicNuvemFicheirosConcluirRoute
+  '/api/public/rede/comentarios/$id': typeof ApiPublicRedeComentariosIdRoute
+  '/api/public/rede/comunidades/$id': typeof ApiPublicRedeComunidadesIdRoute
+  '/api/public/rede/publicacoes/$id': typeof ApiPublicRedePublicacoesIdRouteWithChildren
+  '/api/public/rede/publicacoes/$id/comentarios': typeof ApiPublicRedePublicacoesIdComentariosRoute
+  '/api/public/rede/publicacoes/$id/denuncia': typeof ApiPublicRedePublicacoesIdDenunciaRoute
+  '/api/public/rede/publicacoes/$id/estrela': typeof ApiPublicRedePublicacoesIdEstrelaRoute
+  '/api/public/rede/publicacoes/$id/guardar': typeof ApiPublicRedePublicacoesIdGuardarRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -70,8 +149,18 @@ export interface FileRoutesByTo {
   '/api/public/version': typeof ApiPublicVersionRoute
   '/api/public/nuvem/ficheiros': typeof ApiPublicNuvemFicheirosRouteWithChildren
   '/api/public/nuvem/pastas': typeof ApiPublicNuvemPastasRoute
+  '/api/public/rede/comunidades': typeof ApiPublicRedeComunidadesRouteWithChildren
+  '/api/public/rede/imagem': typeof ApiPublicRedeImagemRoute
+  '/api/public/rede/publicacoes': typeof ApiPublicRedePublicacoesRouteWithChildren
   '/api/public/nuvem/ficheiros/$id': typeof ApiPublicNuvemFicheirosIdRoute
   '/api/public/nuvem/ficheiros/concluir': typeof ApiPublicNuvemFicheirosConcluirRoute
+  '/api/public/rede/comentarios/$id': typeof ApiPublicRedeComentariosIdRoute
+  '/api/public/rede/comunidades/$id': typeof ApiPublicRedeComunidadesIdRoute
+  '/api/public/rede/publicacoes/$id': typeof ApiPublicRedePublicacoesIdRouteWithChildren
+  '/api/public/rede/publicacoes/$id/comentarios': typeof ApiPublicRedePublicacoesIdComentariosRoute
+  '/api/public/rede/publicacoes/$id/denuncia': typeof ApiPublicRedePublicacoesIdDenunciaRoute
+  '/api/public/rede/publicacoes/$id/estrela': typeof ApiPublicRedePublicacoesIdEstrelaRoute
+  '/api/public/rede/publicacoes/$id/guardar': typeof ApiPublicRedePublicacoesIdGuardarRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -80,8 +169,18 @@ export interface FileRoutesById {
   '/api/public/version': typeof ApiPublicVersionRoute
   '/api/public/nuvem/ficheiros': typeof ApiPublicNuvemFicheirosRouteWithChildren
   '/api/public/nuvem/pastas': typeof ApiPublicNuvemPastasRoute
+  '/api/public/rede/comunidades': typeof ApiPublicRedeComunidadesRouteWithChildren
+  '/api/public/rede/imagem': typeof ApiPublicRedeImagemRoute
+  '/api/public/rede/publicacoes': typeof ApiPublicRedePublicacoesRouteWithChildren
   '/api/public/nuvem/ficheiros/$id': typeof ApiPublicNuvemFicheirosIdRoute
   '/api/public/nuvem/ficheiros/concluir': typeof ApiPublicNuvemFicheirosConcluirRoute
+  '/api/public/rede/comentarios/$id': typeof ApiPublicRedeComentariosIdRoute
+  '/api/public/rede/comunidades/$id': typeof ApiPublicRedeComunidadesIdRoute
+  '/api/public/rede/publicacoes/$id': typeof ApiPublicRedePublicacoesIdRouteWithChildren
+  '/api/public/rede/publicacoes/$id/comentarios': typeof ApiPublicRedePublicacoesIdComentariosRoute
+  '/api/public/rede/publicacoes/$id/denuncia': typeof ApiPublicRedePublicacoesIdDenunciaRoute
+  '/api/public/rede/publicacoes/$id/estrela': typeof ApiPublicRedePublicacoesIdEstrelaRoute
+  '/api/public/rede/publicacoes/$id/guardar': typeof ApiPublicRedePublicacoesIdGuardarRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -91,8 +190,18 @@ export interface FileRouteTypes {
     | '/api/public/version'
     | '/api/public/nuvem/ficheiros'
     | '/api/public/nuvem/pastas'
+    | '/api/public/rede/comunidades'
+    | '/api/public/rede/imagem'
+    | '/api/public/rede/publicacoes'
     | '/api/public/nuvem/ficheiros/$id'
     | '/api/public/nuvem/ficheiros/concluir'
+    | '/api/public/rede/comentarios/$id'
+    | '/api/public/rede/comunidades/$id'
+    | '/api/public/rede/publicacoes/$id'
+    | '/api/public/rede/publicacoes/$id/comentarios'
+    | '/api/public/rede/publicacoes/$id/denuncia'
+    | '/api/public/rede/publicacoes/$id/estrela'
+    | '/api/public/rede/publicacoes/$id/guardar'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -100,8 +209,18 @@ export interface FileRouteTypes {
     | '/api/public/version'
     | '/api/public/nuvem/ficheiros'
     | '/api/public/nuvem/pastas'
+    | '/api/public/rede/comunidades'
+    | '/api/public/rede/imagem'
+    | '/api/public/rede/publicacoes'
     | '/api/public/nuvem/ficheiros/$id'
     | '/api/public/nuvem/ficheiros/concluir'
+    | '/api/public/rede/comentarios/$id'
+    | '/api/public/rede/comunidades/$id'
+    | '/api/public/rede/publicacoes/$id'
+    | '/api/public/rede/publicacoes/$id/comentarios'
+    | '/api/public/rede/publicacoes/$id/denuncia'
+    | '/api/public/rede/publicacoes/$id/estrela'
+    | '/api/public/rede/publicacoes/$id/guardar'
   id:
     | '__root__'
     | '/'
@@ -109,8 +228,18 @@ export interface FileRouteTypes {
     | '/api/public/version'
     | '/api/public/nuvem/ficheiros'
     | '/api/public/nuvem/pastas'
+    | '/api/public/rede/comunidades'
+    | '/api/public/rede/imagem'
+    | '/api/public/rede/publicacoes'
     | '/api/public/nuvem/ficheiros/$id'
     | '/api/public/nuvem/ficheiros/concluir'
+    | '/api/public/rede/comentarios/$id'
+    | '/api/public/rede/comunidades/$id'
+    | '/api/public/rede/publicacoes/$id'
+    | '/api/public/rede/publicacoes/$id/comentarios'
+    | '/api/public/rede/publicacoes/$id/denuncia'
+    | '/api/public/rede/publicacoes/$id/estrela'
+    | '/api/public/rede/publicacoes/$id/guardar'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -119,6 +248,10 @@ export interface RootRouteChildren {
   ApiPublicVersionRoute: typeof ApiPublicVersionRoute
   ApiPublicNuvemFicheirosRoute: typeof ApiPublicNuvemFicheirosRouteWithChildren
   ApiPublicNuvemPastasRoute: typeof ApiPublicNuvemPastasRoute
+  ApiPublicRedeComunidadesRoute: typeof ApiPublicRedeComunidadesRouteWithChildren
+  ApiPublicRedeImagemRoute: typeof ApiPublicRedeImagemRoute
+  ApiPublicRedePublicacoesRoute: typeof ApiPublicRedePublicacoesRouteWithChildren
+  ApiPublicRedeComentariosIdRoute: typeof ApiPublicRedeComentariosIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -158,6 +291,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicNuvemPastasRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/rede/comunidades': {
+      id: '/api/public/rede/comunidades'
+      path: '/api/public/rede/comunidades'
+      fullPath: '/api/public/rede/comunidades'
+      preLoaderRoute: typeof ApiPublicRedeComunidadesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/rede/imagem': {
+      id: '/api/public/rede/imagem'
+      path: '/api/public/rede/imagem'
+      fullPath: '/api/public/rede/imagem'
+      preLoaderRoute: typeof ApiPublicRedeImagemRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/rede/publicacoes': {
+      id: '/api/public/rede/publicacoes'
+      path: '/api/public/rede/publicacoes'
+      fullPath: '/api/public/rede/publicacoes'
+      preLoaderRoute: typeof ApiPublicRedePublicacoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/nuvem/ficheiros/$id': {
       id: '/api/public/nuvem/ficheiros/$id'
       path: '/$id'
@@ -171,6 +325,55 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/public/nuvem/ficheiros/concluir'
       preLoaderRoute: typeof ApiPublicNuvemFicheirosConcluirRouteImport
       parentRoute: typeof ApiPublicNuvemFicheirosRoute
+    }
+    '/api/public/rede/comentarios/$id': {
+      id: '/api/public/rede/comentarios/$id'
+      path: '/api/public/rede/comentarios/$id'
+      fullPath: '/api/public/rede/comentarios/$id'
+      preLoaderRoute: typeof ApiPublicRedeComentariosIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/rede/comunidades/$id': {
+      id: '/api/public/rede/comunidades/$id'
+      path: '/$id'
+      fullPath: '/api/public/rede/comunidades/$id'
+      preLoaderRoute: typeof ApiPublicRedeComunidadesIdRouteImport
+      parentRoute: typeof ApiPublicRedeComunidadesRoute
+    }
+    '/api/public/rede/publicacoes/$id': {
+      id: '/api/public/rede/publicacoes/$id'
+      path: '/$id'
+      fullPath: '/api/public/rede/publicacoes/$id'
+      preLoaderRoute: typeof ApiPublicRedePublicacoesIdRouteImport
+      parentRoute: typeof ApiPublicRedePublicacoesRoute
+    }
+    '/api/public/rede/publicacoes/$id/comentarios': {
+      id: '/api/public/rede/publicacoes/$id/comentarios'
+      path: '/comentarios'
+      fullPath: '/api/public/rede/publicacoes/$id/comentarios'
+      preLoaderRoute: typeof ApiPublicRedePublicacoesIdComentariosRouteImport
+      parentRoute: typeof ApiPublicRedePublicacoesIdRoute
+    }
+    '/api/public/rede/publicacoes/$id/denuncia': {
+      id: '/api/public/rede/publicacoes/$id/denuncia'
+      path: '/denuncia'
+      fullPath: '/api/public/rede/publicacoes/$id/denuncia'
+      preLoaderRoute: typeof ApiPublicRedePublicacoesIdDenunciaRouteImport
+      parentRoute: typeof ApiPublicRedePublicacoesIdRoute
+    }
+    '/api/public/rede/publicacoes/$id/estrela': {
+      id: '/api/public/rede/publicacoes/$id/estrela'
+      path: '/estrela'
+      fullPath: '/api/public/rede/publicacoes/$id/estrela'
+      preLoaderRoute: typeof ApiPublicRedePublicacoesIdEstrelaRouteImport
+      parentRoute: typeof ApiPublicRedePublicacoesIdRoute
+    }
+    '/api/public/rede/publicacoes/$id/guardar': {
+      id: '/api/public/rede/publicacoes/$id/guardar'
+      path: '/guardar'
+      fullPath: '/api/public/rede/publicacoes/$id/guardar'
+      preLoaderRoute: typeof ApiPublicRedePublicacoesIdGuardarRouteImport
+      parentRoute: typeof ApiPublicRedePublicacoesIdRoute
     }
   }
 }
@@ -191,12 +394,69 @@ const ApiPublicNuvemFicheirosRouteWithChildren =
     ApiPublicNuvemFicheirosRouteChildren,
   )
 
+interface ApiPublicRedeComunidadesRouteChildren {
+  ApiPublicRedeComunidadesIdRoute: typeof ApiPublicRedeComunidadesIdRoute
+}
+
+const ApiPublicRedeComunidadesRouteChildren: ApiPublicRedeComunidadesRouteChildren =
+  {
+    ApiPublicRedeComunidadesIdRoute: ApiPublicRedeComunidadesIdRoute,
+  }
+
+const ApiPublicRedeComunidadesRouteWithChildren =
+  ApiPublicRedeComunidadesRoute._addFileChildren(
+    ApiPublicRedeComunidadesRouteChildren,
+  )
+
+interface ApiPublicRedePublicacoesIdRouteChildren {
+  ApiPublicRedePublicacoesIdComentariosRoute: typeof ApiPublicRedePublicacoesIdComentariosRoute
+  ApiPublicRedePublicacoesIdDenunciaRoute: typeof ApiPublicRedePublicacoesIdDenunciaRoute
+  ApiPublicRedePublicacoesIdEstrelaRoute: typeof ApiPublicRedePublicacoesIdEstrelaRoute
+  ApiPublicRedePublicacoesIdGuardarRoute: typeof ApiPublicRedePublicacoesIdGuardarRoute
+}
+
+const ApiPublicRedePublicacoesIdRouteChildren: ApiPublicRedePublicacoesIdRouteChildren =
+  {
+    ApiPublicRedePublicacoesIdComentariosRoute:
+      ApiPublicRedePublicacoesIdComentariosRoute,
+    ApiPublicRedePublicacoesIdDenunciaRoute:
+      ApiPublicRedePublicacoesIdDenunciaRoute,
+    ApiPublicRedePublicacoesIdEstrelaRoute:
+      ApiPublicRedePublicacoesIdEstrelaRoute,
+    ApiPublicRedePublicacoesIdGuardarRoute:
+      ApiPublicRedePublicacoesIdGuardarRoute,
+  }
+
+const ApiPublicRedePublicacoesIdRouteWithChildren =
+  ApiPublicRedePublicacoesIdRoute._addFileChildren(
+    ApiPublicRedePublicacoesIdRouteChildren,
+  )
+
+interface ApiPublicRedePublicacoesRouteChildren {
+  ApiPublicRedePublicacoesIdRoute: typeof ApiPublicRedePublicacoesIdRouteWithChildren
+}
+
+const ApiPublicRedePublicacoesRouteChildren: ApiPublicRedePublicacoesRouteChildren =
+  {
+    ApiPublicRedePublicacoesIdRoute:
+      ApiPublicRedePublicacoesIdRouteWithChildren,
+  }
+
+const ApiPublicRedePublicacoesRouteWithChildren =
+  ApiPublicRedePublicacoesRoute._addFileChildren(
+    ApiPublicRedePublicacoesRouteChildren,
+  )
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiPublicPerfilRoute: ApiPublicPerfilRoute,
   ApiPublicVersionRoute: ApiPublicVersionRoute,
   ApiPublicNuvemFicheirosRoute: ApiPublicNuvemFicheirosRouteWithChildren,
   ApiPublicNuvemPastasRoute: ApiPublicNuvemPastasRoute,
+  ApiPublicRedeComunidadesRoute: ApiPublicRedeComunidadesRouteWithChildren,
+  ApiPublicRedeImagemRoute: ApiPublicRedeImagemRoute,
+  ApiPublicRedePublicacoesRoute: ApiPublicRedePublicacoesRouteWithChildren,
+  ApiPublicRedeComentariosIdRoute: ApiPublicRedeComentariosIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -2,170 +2,100 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
-import { Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
-import { RecentFiles } from "@/components/RecentFiles";
-import { type Folder, folders, type Glyph, glyph, useSurface } from "@/lib/folders";
+import { Communities } from "@/components/Communities";
+import { Feed } from "@/components/Feed";
+import { type Glyph, glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
-import { showInfo } from "@/lib/panel";
+import { needsAccount } from "@/lib/social";
 import { useTabInsets } from "@/lib/tabInsets";
 import { space, useThemeColors } from "@/lib/theme";
 
-const BLUE = "#1d6fe0";
+const BLUE = "#4b5be0";
 
 const icons = {
-  menu: glyph("line.3.horizontal", "menu"),
-  person: glyph("person", "person"),
   search: glyph("magnifyingglass", "search"),
-  chevron: glyph("chevron.right", "chevron_right"),
+  saved: glyph("bookmark", "bookmark_border"),
+  bell: glyph("bell", "notifications_none"),
+  plus: glyph("plus", "add"),
 };
 
-const PURPLE = "#7f77dd";
-
-const menuItems = [
-  { id: "dispositivo", title: "No meu dispositivo", subtitle: "Ficheiros guardados localmente", icon: glyph("iphone", "smartphone") },
-  { id: "cloud", title: "Omnia Cloud", subtitle: "Os teus ficheiros na nuvem", icon: glyph("cloud", "cloud") },
-  { id: "externas", title: "Unidades externas", subtitle: "Dispositivos ligados", icon: glyph("externaldrive", "usb") },
-] as const;
+type Tab = "foryou" | "forum";
+type Forum = "questions" | "communities";
 
 function RoundButton({ icon, label, onPress }: { icon: Glyph; label: string; onPress: () => void }) {
   const c = useSurface();
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={() => {
-        tick();
-        onPress();
-      }}
-      style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: c.card, alignItems: "center", justifyContent: "center" }}
-    >
-      <SymbolView name={icon} size={24} tintColor={c.text} />
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => { tick(); onPress(); }} style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: c.card, alignItems: "center", justifyContent: "center" }}>
+      <SymbolView name={icon} size={21} tintColor={c.text} />
     </Pressable>
   );
 }
 
-function IconTile({ folder, size }: { folder: Folder; size: number }) {
-  const { icon, color, tint } = folder;
-  return (
-    <View style={{ width: size, height: size, borderRadius: size * 0.32, backgroundColor: tint, alignItems: "center", justifyContent: "center" }}>
-      <SymbolView name={icon} size={size * 0.52} tintColor={color} />
-    </View>
-  );
-}
-
-function SectionTitle({ title, link, onPress }: { title: string; link: string; onPress: () => void }) {
+function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   const c = useSurface();
   return (
-    <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: space.margin, marginBottom: space.stack }}>
-      <Text accessibilityRole="header" style={{ fontSize: 19, fontWeight: "700", color: c.text }}>
-        {title}
-      </Text>
-      <Pressable accessibilityRole="link" onPress={onPress} hitSlop={12}>
-        <Text style={{ fontSize: 14, fontWeight: "500", color: BLUE }}>{link}</Text>
-      </Pressable>
-    </View>
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { tick(); onPress(); }} style={{ borderRadius: 18, paddingHorizontal: space.inset, minHeight: 36, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.text : c.card }}>
+      <Text style={{ fontSize: 14, fontWeight: "600", color: on ? c.page : c.muted }}>{label}</Text>
+    </Pressable>
   );
 }
 
-function FilesMenu({ visible, top, onClose, onSelect }: { visible: boolean; top: number; onClose: () => void; onSelect: (id: string) => void }) {
-  const c = useSurface();
-  return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable accessibilityLabel="Fechar menu" onPress={onClose} style={{ flex: 1, backgroundColor: "#00000055" }}>
-        <View style={{ position: "absolute", top, left: space.inset, right: space.inset, backgroundColor: c.card, borderRadius: 26, paddingVertical: space.stack }}>
-          {menuItems.map((item) => (
-            <Pressable
-              key={item.id}
-              accessibilityRole="button"
-              accessibilityLabel={item.title}
-              onPress={() => {
-                tick();
-                onSelect(item.id);
-              }}
-              style={{ flexDirection: "row", alignItems: "center", gap: space.inset, paddingVertical: space.inset, paddingHorizontal: space.margin }}
-            >
-              <SymbolView name={item.icon} size={28} tintColor={PURPLE} />
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 18, fontWeight: "600", color: c.text }}>{item.title}</Text>
-                <Text style={{ fontSize: 14, color: c.muted, marginTop: 2 }}>{item.subtitle}</Text>
-              </View>
-              <SymbolView name={icons.chevron} size={20} tintColor={c.muted} />
-            </Pressable>
-          ))}
-        </View>
-      </Pressable>
-    </Modal>
-  );
-}
-
+/** Início: what the people of Omnia publish. "Para ti" mixes photos, articles and questions; "Fórum" is questions and communities. */
 export default function HomeScreen() {
   const insets = useTabInsets();
   const colors = useThemeColors();
   const c = useSurface();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const openFiles = () => router.navigate("/ficheiros");
-  const card = { backgroundColor: c.card, borderRadius: 22 };
+  const [tab, setTab] = useState<Tab>("foryou");
+  const [forum, setForum] = useState<Forum>("questions");
 
-  return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: c.page }}
-      contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={{ paddingTop: insets.top + space.stack, paddingBottom: insets.bottom + space.group, paddingHorizontal: space.margin }}
-    >
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-        <RoundButton icon={icons.menu} label="Menu" onPress={() => setMenuOpen(true)} />
-        <Image
-          source={require("../../assets/omnia-symbol.png")}
-          accessibilityRole="header"
-          accessibilityLabel="Omnia"
-          contentFit="contain"
-          tintColor={colors.foreground}
-          style={{ width: 64, height: 60 }}
-        />
-        <RoundButton icon={icons.person} label="Perfil" onPress={() => router.navigate("/perfil")} />
+  const header = (
+    <View style={{ marginBottom: space.item }}>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+        <Image source={require("../../assets/omnia-symbol.png")} accessibilityRole="header" accessibilityLabel="Omnia" contentFit="contain" tintColor={colors.foreground} style={{ width: 56, height: 52 }} />
+        <View style={{ flexDirection: "row", gap: space.item }}>
+          <RoundButton icon={icons.search} label="Pesquisar" onPress={() => router.push("/pesquisa")} />
+          <RoundButton icon={icons.saved} label="Guardados" onPress={() => needsAccount("ver os teus guardados") && router.push("/guardados")} />
+          <RoundButton icon={icons.bell} label="Notificações" onPress={() => router.push("/notificacoes")} />
+        </View>
       </View>
-
-      <Pressable
-        accessibilityRole="search"
-        onPress={() => router.push("/pesquisa")}
-        style={{ flexDirection: "row", alignItems: "center", gap: space.item, backgroundColor: c.search, borderRadius: 18, padding: space.inset, marginTop: space.inset }}
-      >
-        <SymbolView name={icons.search} size={20} tintColor={c.muted} />
-        <Text style={{ fontSize: 15, color: c.muted }}>Pesquisar ficheiros e conteúdos</Text>
-      </Pressable>
-
-      <SectionTitle title="Pastas" link="Ver todas" onPress={openFiles} />
-      <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: space.item }}>
-        {folders.map((folder) => (
-          <Pressable
-            key={folder.id}
-            accessibilityRole="button"
-            accessibilityLabel={folder.name}
-            onPress={() => router.push({ pathname: "/pasta/[id]", params: { id: folder.id } })}
-            style={{ ...card, width: "48%", padding: space.inset }}
-          >
-            <IconTile folder={folder} size={50} />
-            <Text style={{ fontSize: 16, fontWeight: "700", color: c.text, marginTop: space.item }}>{folder.name}</Text>
+      <View style={{ flexDirection: "row", marginTop: space.stack, borderBottomWidth: 1, borderBottomColor: c.search }}>
+        {([["foryou", "Para ti"], ["forum", "Fórum"]] as const).map(([id, label]) => (
+          <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: tab === id }} onPress={() => { tick(); setTab(id); }} style={{ flex: 1, minHeight: 46, alignItems: "center", justifyContent: "center", borderBottomWidth: 2, borderBottomColor: tab === id ? BLUE : "transparent" }}>
+            <Text style={{ fontSize: 15, fontWeight: tab === id ? "700" : "500", color: tab === id ? c.text : c.muted }}>{label}</Text>
           </Pressable>
         ))}
       </View>
+      {tab === "forum" ? (
+        <View style={{ flexDirection: "row", gap: space.stack, marginTop: space.item }}>
+          <Chip label="Perguntas" on={forum === "questions"} onPress={() => setForum("questions")} />
+          <Chip label="Comunidades" on={forum === "communities"} onPress={() => setForum("communities")} />
+        </View>
+      ) : null}
+    </View>
+  );
 
-      <SectionTitle title="Recentes" link="Ver tudo" onPress={openFiles} />
-      <View style={{ ...card, paddingHorizontal: space.inset, paddingVertical: space.stack }}>
-        <RecentFiles />
-      </View>
-      <FilesMenu
-        visible={menuOpen}
-        top={insets.top + space.stack + 46 + space.stack}
-        onClose={() => setMenuOpen(false)}
-        onSelect={(id) => {
-          setMenuOpen(false);
-          if (id === "dispositivo") openFiles();
-          else if (id === "externas") router.push("/unidades");
-          else if (id === "cloud") router.navigate("/nuvem");
+  return (
+    <View style={{ flex: 1, backgroundColor: c.page }}>
+      {tab === "foryou" ? (
+        <Feed key="foryou" filter={{}} header={header} empty="Ainda ninguém publicou. Sê a primeira pessoa: toca no + para publicar uma foto, uma pergunta ou um artigo." />
+      ) : forum === "questions" ? (
+        <Feed key="questions" filter={{ questionsOnly: true }} header={header} empty="Ainda não há perguntas. Toca no + para fazer a primeira." />
+      ) : (
+        <Communities header={header} />
+      )}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Criar"
+        onPress={() => {
+          tick();
+          if (needsAccount("publicar")) router.push("/criar");
         }}
-      />
-    </ScrollView>
+        style={{ position: "absolute", right: space.margin, bottom: insets.bottom + 12, width: 56, height: 56, borderRadius: 28, backgroundColor: BLUE, alignItems: "center", justifyContent: "center", elevation: 6, shadowColor: BLUE, shadowOpacity: 0.4, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } }}
+      >
+        <SymbolView name={icons.plus} size={28} tintColor="#ffffff" />
+      </Pressable>
+    </View>
   );
 }

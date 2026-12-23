@@ -144,6 +144,10 @@ function App({ scheme, onboarded }: { scheme: "light" | "dark"; onboarded: boole
                       <Stack.Screen name="gmail" />
                       <Stack.Screen name="amigos" />
                       <Stack.Screen name="unidades" />
+                      <Stack.Screen name="criar" options={{ animation: Platform.OS === "android" ? "slide_from_bottom" : "default" }} />
+                      <Stack.Screen name="guardados" options={{ animation: Platform.OS === "android" ? "slide_from_right" : "default" }} />
+                      <Stack.Screen name="publicacao/[id]" options={{ animation: Platform.OS === "android" ? "slide_from_right" : "default" }} />
+                      <Stack.Screen name="comunidade/[id]" options={{ animation: Platform.OS === "android" ? "slide_from_right" : "default" }} />
                       {/* Readers rise from the bottom over a black screen, so opening a photo, video or song is smooth, not abrupt. */}
                       <Stack.Screen
                         name="ver/[tipo]"

@@ -36,6 +36,13 @@ export type Database = {
             foreignKeyName: "albuns_dono_fkey"
             columns: ["dono"]
             isOneToOne: false
+            referencedRelation: "autores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "albuns_dono_fkey"
+            columns: ["dono"]
+            isOneToOne: false
             referencedRelation: "perfis"
             referencedColumns: ["id"]
           },
@@ -98,6 +105,106 @@ export type Database = {
             foreignKeyName: "albuns_membros_utilizador_id_fkey"
             columns: ["utilizador_id"]
             isOneToOne: false
+            referencedRelation: "autores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "albuns_membros_utilizador_id_fkey"
+            columns: ["utilizador_id"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      comentarios: {
+        Row: {
+          autor: string
+          criado_em: string
+          id: string
+          melhor_resposta: boolean
+          publicacao_id: string
+          texto: string
+        }
+        ComputedFields: never
+        Insert: {
+          autor?: string
+          criado_em?: string
+          id?: string
+          melhor_resposta?: boolean
+          publicacao_id: string
+          texto: string
+        }
+        Update: {
+          autor?: string
+          criado_em?: string
+          id?: string
+          melhor_resposta?: boolean
+          publicacao_id?: string
+          texto?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comentarios_autor_fkey"
+            columns: ["autor"]
+            isOneToOne: false
+            referencedRelation: "autores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comentarios_autor_fkey"
+            columns: ["autor"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comentarios_publicacao_id_fkey"
+            columns: ["publicacao_id"]
+            isOneToOne: false
+            referencedRelation: "publicacoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      comunidades: {
+        Row: {
+          criado_em: string
+          criador: string
+          descricao: string
+          id: string
+          membros_total: number
+          nome: string
+        }
+        ComputedFields: never
+        Insert: {
+          criado_em?: string
+          criador?: string
+          descricao?: string
+          id?: string
+          membros_total?: number
+          nome: string
+        }
+        Update: {
+          criado_em?: string
+          criador?: string
+          descricao?: string
+          id?: string
+          membros_total?: number
+          nome?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comunidades_criador_fkey"
+            columns: ["criador"]
+            isOneToOne: false
+            referencedRelation: "autores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comunidades_criador_fkey"
+            columns: ["criador"]
+            isOneToOne: false
             referencedRelation: "perfis"
             referencedColumns: ["id"]
           },
@@ -125,6 +232,98 @@ export type Database = {
             foreignKeyName: "definicoes_nuvem_utilizador_id_fkey"
             columns: ["utilizador_id"]
             isOneToOne: true
+            referencedRelation: "autores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "definicoes_nuvem_utilizador_id_fkey"
+            columns: ["utilizador_id"]
+            isOneToOne: true
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      denuncias: {
+        Row: {
+          criado_em: string
+          id: string
+          motivo: string
+          publicacao_id: string
+          utilizador: string
+        }
+        ComputedFields: never
+        Insert: {
+          criado_em?: string
+          id?: string
+          motivo?: string
+          publicacao_id: string
+          utilizador?: string
+        }
+        Update: {
+          criado_em?: string
+          id?: string
+          motivo?: string
+          publicacao_id?: string
+          utilizador?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "denuncias_publicacao_id_fkey"
+            columns: ["publicacao_id"]
+            isOneToOne: false
+            referencedRelation: "publicacoes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "denuncias_utilizador_fkey"
+            columns: ["utilizador"]
+            isOneToOne: false
+            referencedRelation: "autores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "denuncias_utilizador_fkey"
+            columns: ["utilizador"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      estrelas: {
+        Row: {
+          publicacao_id: string
+          utilizador: string
+        }
+        ComputedFields: never
+        Insert: {
+          publicacao_id: string
+          utilizador?: string
+        }
+        Update: {
+          publicacao_id?: string
+          utilizador?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "estrelas_publicacao_id_fkey"
+            columns: ["publicacao_id"]
+            isOneToOne: false
+            referencedRelation: "publicacoes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "estrelas_utilizador_fkey"
+            columns: ["utilizador"]
+            isOneToOne: false
+            referencedRelation: "autores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "estrelas_utilizador_fkey"
+            columns: ["utilizador"]
+            isOneToOne: false
             referencedRelation: "perfis"
             referencedColumns: ["id"]
           },
@@ -170,6 +369,54 @@ export type Database = {
             foreignKeyName: "ficheiros_nuvem_dono_fkey"
             columns: ["dono"]
             isOneToOne: false
+            referencedRelation: "autores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ficheiros_nuvem_dono_fkey"
+            columns: ["dono"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      guardados: {
+        Row: {
+          criado_em: string
+          publicacao_id: string
+          utilizador: string
+        }
+        ComputedFields: never
+        Insert: {
+          criado_em?: string
+          publicacao_id: string
+          utilizador?: string
+        }
+        Update: {
+          criado_em?: string
+          publicacao_id?: string
+          utilizador?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guardados_publicacao_id_fkey"
+            columns: ["publicacao_id"]
+            isOneToOne: false
+            referencedRelation: "publicacoes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "guardados_utilizador_fkey"
+            columns: ["utilizador"]
+            isOneToOne: false
+            referencedRelation: "autores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "guardados_utilizador_fkey"
+            columns: ["utilizador"]
+            isOneToOne: false
             referencedRelation: "perfis"
             referencedColumns: ["id"]
           },
@@ -206,6 +453,13 @@ export type Database = {
             foreignKeyName: "links_partilha_dono_fkey"
             columns: ["dono"]
             isOneToOne: false
+            referencedRelation: "autores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "links_partilha_dono_fkey"
+            columns: ["dono"]
+            isOneToOne: false
             referencedRelation: "perfis"
             referencedColumns: ["id"]
           },
@@ -214,6 +468,44 @@ export type Database = {
             columns: ["ficheiro_id"]
             isOneToOne: false
             referencedRelation: "ficheiros_nuvem"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      membros_comunidade: {
+        Row: {
+          comunidade_id: string
+          utilizador: string
+        }
+        ComputedFields: never
+        Insert: {
+          comunidade_id: string
+          utilizador?: string
+        }
+        Update: {
+          comunidade_id?: string
+          utilizador?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "membros_comunidade_comunidade_id_fkey"
+            columns: ["comunidade_id"]
+            isOneToOne: false
+            referencedRelation: "comunidades"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "membros_comunidade_utilizador_fkey"
+            columns: ["utilizador"]
+            isOneToOne: false
+            referencedRelation: "autores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "membros_comunidade_utilizador_fkey"
+            columns: ["utilizador"]
+            isOneToOne: false
+            referencedRelation: "perfis"
             referencedColumns: ["id"]
           },
         ]
@@ -243,9 +535,89 @@ export type Database = {
         }
         Relationships: []
       }
+      publicacoes: {
+        Row: {
+          autor: string
+          comentarios_total: number
+          comunidade_id: string | null
+          criado_em: string
+          estrelas_total: number
+          id: string
+          imagem_caminho: string | null
+          resolvida: boolean
+          texto: string
+          tipo: string
+          titulo: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          autor?: string
+          comentarios_total?: number
+          comunidade_id?: string | null
+          criado_em?: string
+          estrelas_total?: number
+          id?: string
+          imagem_caminho?: string | null
+          resolvida?: boolean
+          texto?: string
+          tipo: string
+          titulo?: string | null
+        }
+        Update: {
+          autor?: string
+          comentarios_total?: number
+          comunidade_id?: string | null
+          criado_em?: string
+          estrelas_total?: number
+          id?: string
+          imagem_caminho?: string | null
+          resolvida?: boolean
+          texto?: string
+          tipo?: string
+          titulo?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "publicacoes_autor_fkey"
+            columns: ["autor"]
+            isOneToOne: false
+            referencedRelation: "autores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "publicacoes_autor_fkey"
+            columns: ["autor"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "publicacoes_comunidade_id_fkey"
+            columns: ["comunidade_id"]
+            isOneToOne: false
+            referencedRelation: "comunidades"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
-      [_ in never]: never
+      autores: {
+        Row: {
+          id: string | null
+          nome: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string | null
+          nome?: string | null
+        }
+        Update: {
+          id?: string | null
+          nome?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       albuns_partilhados_comigo: {
@@ -263,8 +635,16 @@ export type Database = {
       }
       gerar_omnia_id: { Args: Record<PropertyKey, never>; Returns: string }
       limite_nuvem: { Args: Record<PropertyKey, never>; Returns: number }
+      marcar_melhor_resposta: {
+        Args: { comentario: string }
+        Returns: undefined
+      }
       meus_albuns: { Args: Record<PropertyKey, never>; Returns: string[] }
       meus_ficheiros: { Args: Record<PropertyKey, never>; Returns: string[] }
+      minhas_comunidades: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       procurar_por_omnia_id: {
         Args: { p_omnia_id: string }
         Returns: {

@@ -1,0 +1,1 @@
+revoke execute on function public.contar_estrelas(), public.contar_comentarios(), public.contar_membros(), public.criador_entra() from authenticated;

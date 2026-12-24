@@ -1,11 +1,14 @@
+import { Image } from "expo-image";
 import { router } from "expo-router";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { SymbolView } from "expo-symbols";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Platform, Pressable, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
+import Svg, { Circle, Path } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useAvatar } from "@/lib/avatar";
 import { tick } from "@/lib/haptics";
 import { tempo } from "@/lib/motion";
 import { useAppColorScheme, useThemeColors } from "@/lib/theme";
@@ -13,35 +16,64 @@ import { useToastClearance } from "@/lib/toast-clearance";
 
 import type { TabAction } from "./tab-action-shared";
 
-const BAR_HEIGHT = 72;
+const BAR_HEIGHT = 64;
 const BAR_GAP = 14;
 const SIDE_GAP = 14;
 
 const PILL_RADIUS = (BAR_HEIGHT - 12) / 2;
 
-/** One tab: its icon and label come forward when selected and dip under the finger. */
+// Drawn here so each icon has two looks, as in Instagram: an outline, and solid when its tab is the open one.
+const ICONS: Record<string, string> = {
+  index: "M3 10.6 12 3l9 7.6V20a1 1 0 0 1-1 1h-4.5v-6.2h-7V21H4a1 1 0 0 1-1-1z",
+  ficheiros: "M3 6.5A2.5 2.5 0 0 1 5.5 4H9l2.2 2.4H18.5A2.5 2.5 0 0 1 21 8.9v9.6a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 18.5z",
+  nuvem: "M7.2 18.5h9.6a4.1 4.1 0 0 0 .7-8.1A6.1 6.1 0 0 0 5.9 9.7 4.4 4.4 0 0 0 7.2 18.5z",
+};
+
+/** The icon of a tab. The last one, the profile, is the person's own photo in a circle, ringed when open. */
+function TabGlyph({ name, focused, color }: { name: string; focused: boolean; color: string }) {
+  const photo = useAvatar();
+  if (name === "perfil") {
+    return (
+      <View style={{ width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderColor: focused ? color : "transparent", alignItems: "center", justifyContent: "center" }}>
+        {photo ? (
+          <Image source={{ uri: photo }} contentFit="cover" style={{ width: 26, height: 26, borderRadius: 13 }} />
+        ) : (
+          <Svg width={26} height={26} viewBox="0 0 24 24">
+            {focused ? <Circle cx={12} cy={12} r={12} fill={color} opacity={0.18} /> : null}
+            <Circle cx={12} cy={9} r={3.6} fill={focused ? color : "none"} stroke={color} strokeWidth={1.8} />
+            <Path d="M5 20c1.2-3.6 4-5.2 7-5.2s5.8 1.6 7 5.2" fill={focused ? color : "none"} stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+          </Svg>
+        )}
+      </View>
+    );
+  }
+  return (
+    <Svg width={28} height={28} viewBox="0 0 24 24">
+      <Path d={ICONS[name] ?? ICONS["index"]} fill={focused ? color : "none"} stroke={color} strokeWidth={1.9} strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+/** One tab: its icon (no text) comes forward when selected and dips under the finger. */
 function TabItem({
   focused,
-  label,
   accessibilityLabel,
   onPress,
   children,
 }: {
   focused: boolean;
-  label: string;
   accessibilityLabel: string;
   onPress: () => void;
   children: ReactNode;
 }) {
-  const colors = useThemeColors();
   const selected = useSharedValue(focused ? 1 : 0);
   const pressed = useSharedValue(0);
   useEffect(() => {
     selected.value = withSpring(focused ? 1 : 0, { dampingRatio: 1, duration: tempo.card });
   }, [focused, selected]);
   const content = useAnimatedStyle(() => ({
-    opacity: 0.55 + 0.45 * selected.value,
-    transform: [{ scale: (1 + 0.08 * selected.value) * (1 - 0.06 * pressed.value) }],
+    opacity: 0.7 + 0.3 * selected.value,
+    transform: [{ scale: (1 + 0.1 * selected.value) * (1 - 0.08 * pressed.value) }],
   }));
   return (
     <Pressable
@@ -57,12 +89,7 @@ function TabItem({
       }}
       style={{ flex: 1, paddingHorizontal: 2, borderRadius: PILL_RADIUS, alignItems: "center", justifyContent: "center" }}
     >
-      <Animated.View style={[{ alignItems: "center", justifyContent: "center", gap: 4 }, content]}>
-        {children}
-        <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: "700", color: colors.foreground }}>
-          {label}
-        </Text>
-      </Animated.View>
+      <Animated.View style={[{ alignItems: "center", justifyContent: "center" }, content]}>{children}</Animated.View>
     </Pressable>
   );
 }
@@ -73,8 +100,8 @@ export function useTabBarClearance(): number {
 }
 
 /**
- * Omnia's tab bar: a white capsule floating over the content, full width, with icon above label.
- * The selected tab sits on a soft grey pill. Used on Android and in Quick view (web).
+ * Omnia's tab bar, in the way of Instagram's: a white capsule floating over the content, full width, with icons
+ * only. The open tab's icon turns solid and sits on a soft grey pill; the last tab is the person's own photo. Used on Android and in Quick view (web).
  */
 export function FloatingTabBar({
   state,
@@ -208,12 +235,11 @@ export function FloatingTabBar({
                   <TabItem
                     key={route.key}
                     focused={focused}
-                    label={label}
                     accessibilityLabel={options.tabBarAccessibilityLabel ?? label}
                     onPress={onPress}
                   >
                     <View>
-                      {options.tabBarIcon?.({ focused, color: colors.foreground, size: 26 })}
+                      <TabGlyph name={route.name} focused={focused} color={colors.foreground} />
                       {badge != null ? (
                         <View
                           style={{

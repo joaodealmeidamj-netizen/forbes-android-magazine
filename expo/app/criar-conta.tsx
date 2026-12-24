@@ -1,7 +1,9 @@
+import { Image } from "expo-image";
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useState } from "react";
-import { BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, Text, View } from "react-native";
+import Animated, { FadeInLeft, FadeInRight, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming, ZoomIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Field } from "@/components/AccountFields";
@@ -18,15 +20,27 @@ const strengthText = ["", "Fraca", "Razoável", "Boa", "Forte"];
 const strengthColor = ["#d4d4d8", "#d64545", "#f0a020", "#3aa76d", "#17915a"];
 const genders = ["Feminino", "Masculino", "Prefiro não dizer"];
 
-/** The steps, in the order they are asked. */
-const steps = [
-  { title: "Qual é o teu nome?", hint: "Usa o nome pelo qual as pessoas te conhecem." },
-  { title: "Qual é a tua data de nascimento?", hint: "Pedimos para a Omnia ser segura para a tua idade. Não aparece no teu perfil." },
-  { title: "Qual é o teu género?", hint: "Opcional. Podes passar este passo." },
-  { title: "Qual é o teu número de telefone?", hint: "Entras na Omnia com este número e a tua senha." },
-  { title: "Cria uma senha", hint: "Mistura letras grandes e pequenas, números e símbolos." },
-  { title: "Confirma e cria a conta", hint: "" },
-] as const;
+const STEPS = 6;
+const reduce = ReduceMotion.System;
+
+/** What each question says. After the name, it speaks to the person by it. */
+function question(step: number, first: string): { title: string; hint: string } {
+  const name = first.trim();
+  switch (step) {
+    case 0:
+      return { title: "Como te chamas?", hint: "Usa o nome pelo qual as pessoas te conhecem." };
+    case 1:
+      return { title: name ? `${name}, quando nasceste?` : "Quando nasceste?", hint: "Não aparece no teu perfil. Serve para a Omnia ser segura para a tua idade." };
+    case 2:
+      return { title: "Como te identificas?", hint: "Podes avançar sem escolher." };
+    case 3:
+      return { title: "Qual é o teu número?", hint: "É com ele e com a tua senha que entras na Omnia." };
+    case 4:
+      return { title: "Cria uma senha", hint: "Só tu a sabes. Com pelo menos 6 caracteres já podes avançar." };
+    default:
+      return { title: name ? `${name}, está tudo certo?` : "Está tudo certo?", hint: "" };
+  }
+}
 
 /** 923456789 shown as 923 456 789. */
 const grouped = (digits: string) => digits.replace(/(\d{3})(?=\d)/g, "$1 ").trim();
@@ -40,6 +54,8 @@ export default function CriarContaScreen() {
   const { myId } = useCloud();
   const onboarding = useOnboarding();
   const [step, setStep] = useState(0);
+  const [forward, setForward] = useState(true);
+  const progress = useSharedValue(1 / STEPS);
   const [first, setFirst] = useState("");
   const [last, setLast] = useState("");
   const [day, setDay] = useState("");
@@ -56,8 +72,23 @@ export default function CriarContaScreen() {
   const blue = dark ? "#74b0ff" : "#1d6fe0";
   const onBlue = dark ? "#0d0d0d" : "#ffffff";
   const strength = passwordStrength(password);
+  const rules = [
+    { ok: password.length >= 8, text: "8 ou mais caracteres" },
+    { ok: /[a-z]/.test(password) && /[A-Z]/.test(password), text: "Letras grandes e pequenas" },
+    { ok: /\d/.test(password), text: "Um número" },
+    { ok: /[^A-Za-z0-9]/.test(password), text: "Um símbolo" },
+  ];
   const fullName = `${first.trim()} ${last.trim()}`;
   const born = checkBirth(day, month, year);
+  const q = question(step, first);
+  const bar = useAnimatedStyle(() => ({ width: `${progress.value * 100}%` }));
+  useEffect(() => {
+    progress.value = withTiming((step + 1) / STEPS, { duration: 260 });
+  }, [step, progress]);
+  const go = (to: number) => {
+    setForward(to > step);
+    setStep(to);
+  };
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/perfil"));
   // Coming from the welcome steps, finishing the account also finishes them.
@@ -70,7 +101,7 @@ export default function CriarContaScreen() {
   const previous = () => {
     setProblem("");
     if (step === 0) return back();
-    setStep(step - 1);
+    go(step - 1);
   };
 
   // The phone's back button goes one question back, not out of the whole sign-up.
@@ -80,6 +111,7 @@ export default function CriarContaScreen() {
       if (busy) return true;
       if (step === 0) return false;
       setProblem("");
+      setForward(false);
       setStep(step - 1);
       return true;
     });
@@ -117,7 +149,7 @@ export default function CriarContaScreen() {
     const wrong = mistake();
     setProblem(wrong);
     if (wrong) return;
-    if (step < steps.length - 1) setStep(step + 1);
+    if (step < STEPS - 1) go(step + 1);
     else void submit();
   };
 
@@ -135,30 +167,30 @@ export default function CriarContaScreen() {
     </Pressable>
   );
 
-  const line = (label: string, value: string) => (
-    <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space.inset, minHeight: 32, alignItems: "center" }}>
-      <Text style={{ fontSize: 14, color: c.muted }}>{label}</Text>
-      <Text numberOfLines={1} style={{ flex: 1, textAlign: "right", fontSize: 15, fontWeight: "600", color: c.text }}>{value}</Text>
-    </View>
-  );
-
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.page }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + space.stack, paddingBottom: insets.bottom + space.group, paddingHorizontal: space.margin }}>
         {created ? (
           <View style={{ flex: 1, justifyContent: "center" }}>
-            <View style={{ alignItems: "center" }}>
-              <SymbolView name={glyph("checkmark.circle.fill", "check_circle")} size={88} tintColor="#17915a" />
-              <Text accessibilityRole="header" style={{ fontSize: 28, fontWeight: "700", color: c.text, marginTop: space.margin }}>Conta criada</Text>
-              <Text style={{ fontSize: 15, color: c.muted, textAlign: "center", marginTop: space.stack }}>Bem-vindo à Omnia, {first.trim()}.</Text>
-            </View>
-            <View style={{ backgroundColor: c.card, borderRadius: 22, padding: space.inset, marginTop: space.group, alignItems: "center" }}>
-              <Text style={{ fontSize: 13, color: c.muted }}>A tua Omnia ID</Text>
-              <Text selectable style={{ fontSize: 26, fontWeight: "700", letterSpacing: 1, color: c.text, marginTop: 4 }}>{myId}</Text>
-              <Text style={{ fontSize: 13, color: c.muted, textAlign: "center", marginTop: space.stack }}>Entras com o teu número de telefone e a senha. Dá esta ID a quem te quiser enviar ficheiros.</Text>
-            </View>
-            {button("Criar o código da nuvem", async () => void (await unlockCloud("Cria o código que protege a tua nuvem.")))}
-            {button("Concluir", done, { quiet: true })}
+            <Text accessibilityRole="header" style={{ fontSize: 30, fontWeight: "700", letterSpacing: -0.5, color: c.text }}>Bem-vindo, {first.trim()}.</Text>
+            <Text style={{ fontSize: 16, color: c.muted, marginTop: space.stack }}>A tua conta está criada. Esta é a tua Omnia ID.</Text>
+
+            {/* The one thing to remember: the person's own card, with the symbol, the name and the ID. */}
+            <Animated.View entering={ZoomIn.duration(420).reduceMotion(reduce)} style={{ backgroundColor: "#1d6fe0", borderRadius: 26, padding: space.margin, marginTop: space.group, minHeight: 210, justifyContent: "space-between" }}>
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                <Image source={require("../assets/omnia-symbol.png")} contentFit="contain" tintColor="#ffffff" style={{ width: 40, height: 43 }} />
+                <Text style={{ fontSize: 15, fontWeight: "600", color: "#ffffffcc" }}>Omnia ID</Text>
+              </View>
+              <View>
+                <Text selectable style={{ fontSize: 34, fontWeight: "700", letterSpacing: 2, color: "#ffffff" }}>{myId}</Text>
+                <Text numberOfLines={1} style={{ fontSize: 16, color: "#ffffffcc", marginTop: 6 }}>{fullName}</Text>
+              </View>
+            </Animated.View>
+
+            <Text style={{ fontSize: 14, color: c.muted, marginTop: space.inset }}>Entras com o teu número e a senha. Dá a ID a quem te quiser enviar ficheiros.</Text>
+            {button("Partilhar a minha ID", () => void Share.share({ message: `A minha Omnia ID é ${myId}. Envia-me ficheiros pela Omnia.` }).catch(() => {}), { quiet: true })}
+            {button("Criar o código da nuvem", async () => void (await unlockCloud("Cria o código que protege a tua nuvem.")), { quiet: true })}
+            {button("Entrar na Omnia", done)}
           </View>
         ) : (
           <View style={{ flex: 1 }}>
@@ -166,16 +198,14 @@ export default function CriarContaScreen() {
               <Pressable accessibilityRole="button" accessibilityLabel={step === 0 ? "Voltar" : "Pergunta anterior"} onPress={previous} hitSlop={12} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", marginLeft: -8 }}>
                 <SymbolView name={glyph("chevron.left", "arrow_back")} size={26} tintColor={c.text} />
               </Pressable>
-              <View accessibilityRole="progressbar" accessibilityLabel={`Passo ${step + 1} de ${steps.length}`} style={{ flex: 1, flexDirection: "row", gap: 4 }}>
-                {steps.map((s, i) => (
-                  <View key={s.title} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= step ? blue : c.search }} />
-                ))}
+              <View accessibilityRole="progressbar" accessibilityLabel={`Pergunta ${step + 1} de ${STEPS}`} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: c.search, overflow: "hidden" }}>
+                <Animated.View style={[{ height: 4, borderRadius: 2, backgroundColor: blue }, bar]} />
               </View>
-              <Text style={{ minWidth: 30, textAlign: "right", fontSize: 13, color: c.muted }}>{step + 1}/{steps.length}</Text>
             </View>
 
-            <Text accessibilityRole="header" style={{ fontSize: 28, fontWeight: "700", color: c.text, marginTop: space.group }}>{steps[step].title}</Text>
-            {steps[step].hint ? <Text style={{ fontSize: 15, color: c.muted, marginTop: space.stack }}>{steps[step].hint}</Text> : null}
+            <Animated.View key={step} entering={(forward ? FadeInRight : FadeInLeft).duration(220).reduceMotion(reduce)}>
+            <Text accessibilityRole="header" style={{ fontSize: 30, fontWeight: "700", letterSpacing: -0.5, color: c.text, marginTop: space.group }}>{q.title}</Text>
+            {q.hint ? <Text style={{ fontSize: 16, color: c.muted, marginTop: space.stack }}>{q.hint}</Text> : null}
 
             {step === 0 ? (
               <View>
@@ -238,25 +268,34 @@ export default function CriarContaScreen() {
             {step === 4 ? (
               <View>
                 <Field label="Senha" secret value={password} onChangeText={(t) => { setPassword(t); setProblem(""); }} placeholder="Mínimo 6 caracteres" autoComplete="new-password" autoFocus onSubmitEditing={next} />
-                {password ? (
-                  <View style={{ marginTop: space.stack }}>
-                    <View style={{ flexDirection: "row", gap: 6 }}>
-                      {[1, 2, 3, 4].map((n) => (
-                        <View key={n} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: n <= strength ? strengthColor[strength] : c.search }} />
-                      ))}
-                    </View>
-                    <Text style={{ fontSize: 13, color: c.muted, marginTop: 6 }}>Senha {strengthText[strength].toLowerCase()}.</Text>
+                <View style={{ marginTop: space.inset, gap: 10 }}>
+                  <View style={{ flexDirection: "row", gap: 6 }}>
+                    {[1, 2, 3, 4].map((n) => (
+                      <View key={n} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: password && n <= strength ? strengthColor[strength] : c.search }} />
+                    ))}
                   </View>
-                ) : null}
+                  <Text style={{ fontSize: 14, fontWeight: "600", color: password ? c.text : c.muted }}>{password ? `Senha ${strengthText[strength].toLowerCase()}` : "Escreve a tua senha"}</Text>
+                  {rules.map((r) => (
+                    <View key={r.text} style={{ flexDirection: "row", alignItems: "center", gap: space.item }}>
+                      <SymbolView name={r.ok ? glyph("checkmark.circle.fill", "check_circle") : glyph("circle", "radio_button_unchecked")} size={20} tintColor={r.ok ? "#17915a" : c.muted} />
+                      <Text style={{ fontSize: 14, color: r.ok ? c.text : c.muted }}>{r.text}</Text>
+                    </View>
+                  ))}
+                </View>
               </View>
             ) : null}
 
             {step === 5 ? (
               <View>
-                <View style={{ backgroundColor: c.card, borderRadius: 22, paddingHorizontal: space.inset, paddingVertical: space.item, marginTop: space.inset }}>
-                  {line("Nome", fullName)}
-                  {line("Idade", born.age === null ? "" : `${born.age} anos`)}
-                  {line("Telefone", `+244 ${grouped(phoneDigits(phone))}`)}
+                <View style={{ flexDirection: "row", alignItems: "center", gap: space.inset, backgroundColor: c.card, borderRadius: 22, padding: space.inset, marginTop: space.inset }}>
+                  <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: blue, alignItems: "center", justifyContent: "center" }}>
+                    <Text style={{ fontSize: 26, fontWeight: "700", color: onBlue }}>{first.trim().charAt(0).toUpperCase()}</Text>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text numberOfLines={1} style={{ fontSize: 20, fontWeight: "700", color: c.text }}>{fullName}</Text>
+                    <Text numberOfLines={1} style={{ fontSize: 15, color: c.muted, marginTop: 2 }}>+244 {grouped(phoneDigits(phone))}</Text>
+                    <Text numberOfLines={1} style={{ fontSize: 15, color: c.muted }}>{born.age === null ? "" : `${born.age} anos`}</Text>
+                  </View>
                 </View>
                 <Pressable
                   accessibilityRole="checkbox"
@@ -280,9 +319,11 @@ export default function CriarContaScreen() {
               </View>
             ) : null}
 
+            </Animated.View>
+
             <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, color: "#d64545", marginTop: space.inset, minHeight: 20 }}>{problem}</Text>
             <View style={{ flex: 1 }} />
-            {button(busy ? "A criar…" : step === steps.length - 1 ? "Criar conta" : "Seguinte", next, { disabled: busy })}
+            {button(busy ? "A criar…" : step === STEPS - 1 ? "Criar conta" : step === 2 && !gender ? "Saltar" : "Seguinte", next, { disabled: busy })}
             {step === 0 ? (
               <Pressable accessibilityRole="button" onPress={() => router.replace("/entrar")} style={{ alignItems: "center", minHeight: 48, justifyContent: "center", marginTop: space.stack }}>
                 <Text style={{ fontSize: 15, color: c.muted }}>

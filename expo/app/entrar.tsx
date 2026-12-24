@@ -65,7 +65,7 @@ export default function EntrarScreen() {
         <Text accessibilityRole="header" style={{ fontSize: 30, fontWeight: "700", color: c.text, marginTop: space.inset }}>Entrar na Omnia</Text>
         <Text style={{ fontSize: 15, color: c.muted, marginTop: space.stack }}>Usa o teu número de telefone ou a tua Omnia ID, com a senha.</Text>
 
-        <Field label="Número de telefone ou Omnia ID" value={who} onChangeText={setWho} placeholder="9XX XXX XXX ou OMN-XXXXXX" autoComplete="username" />
+        <Field label="Número de telefone ou Omnia ID" value={who} onChangeText={setWho} placeholder="9XX XXX XXX ou OMN1234567" autoComplete="username" />
         <Field label="Senha" secret value={password} onChangeText={setPassword} placeholder="A tua senha" autoComplete="current-password" onSubmitEditing={submit} />
 
         {error ? (

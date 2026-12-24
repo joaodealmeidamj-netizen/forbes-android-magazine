@@ -1,3 +1,4 @@
+import { checkBirth } from "./birth";
 import { supabase } from "./supabase";
 
 // Omnia Cloud accounts: phone number + password. The server signs people in by email, so the
@@ -27,16 +28,31 @@ export async function createCloudAccount(input: {
   phone: string;
   password: string;
   omniaId?: string;
+  /** 2001-04-09. Saved with the account; under 13 is refused here and, once the server checks it, there too. */
+  birthDate?: string;
+  gender?: string;
 }): Promise<CloudResult<{ userId: string }>> {
   const phone = normalizePhone(input.phone);
   if (!phone) return fail("Número de telefone inválido.");
   if (!input.name.trim()) return fail("Escreve o teu nome.");
   if (input.password.length < 6) return fail("A senha precisa de pelo menos 6 caracteres.");
+  if (input.birthDate) {
+    const [year, month, day] = input.birthDate.split("-");
+    const born = checkBirth(day, month, year);
+    if (born.error) return fail(born.error);
+  }
 
   const { data, error } = await supabase.auth.signUp({
     email: phoneToEmail(phone),
     password: input.password,
-    options: { data: { nome: input.name.trim(), ...(input.omniaId ? { omnia_id: input.omniaId } : {}) } },
+    options: {
+      data: {
+        nome: input.name.trim(),
+        ...(input.omniaId ? { omnia_id: input.omniaId } : {}),
+        ...(input.birthDate ? { data_nascimento: input.birthDate } : {}),
+        ...(input.gender ? { genero: input.gender } : {}),
+      },
+    },
   });
   if (error) {
     return /already registered|already exists/i.test(error.message)

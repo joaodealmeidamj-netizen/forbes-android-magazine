@@ -49,11 +49,11 @@ export default function SharedScreen() {
       title: "Enviar conteúdo",
       text: problem ?? "Escreve o ID de quem vai receber. Pede-o à pessoa: está em Nuvem, Ficheiros partilhados.",
       input: {
-        placeholder: "ID, por exemplo OMN-7K2P9Q",
+        placeholder: "ID, por exemplo OMN4829105",
         label: "Continuar",
         onSubmit: (text) => {
           const to = parseId(text);
-          if (!to) return askId("Esse ID não parece certo. Tem 6 letras ou números a seguir a OMN-.");
+          if (!to) return askId("Esse ID não parece certo. É OMN e a seguir só números, por exemplo OMN4829105.");
           if (to === myId) return askId("Esse é o teu próprio ID. Escreve o de outra pessoa.");
           askWhat(to);
         },

@@ -2,6 +2,10 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as FileSystem from "expo-file-system/legacy";
 import { useSyncExternalStore } from "react";
 
+import { makeId, parseId, sameId } from "./omniaId";
+
+export { parseId, sameId };
+
 import { notify } from "./alerts";
 import * as api from "./api.gen";
 import { BackendUnavailableError } from "./lovable-api";
@@ -32,14 +36,6 @@ export const isCloudPath = (path: string | null | undefined) => Boolean(path) &&
 export const cloudDir = `${FileSystem.documentDirectory ?? ""}cloud/`;
 
 const KEY = "omnia.cloud";
-const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-
-/** Looks like OMN-7K2P9Q: no 0, 1, I or O, which are easy to mix up when read aloud. */
-function makeId(): string {
-  let code = "";
-  for (let i = 0; i < 6; i++) code += ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
-  return `OMN-${code}`;
-}
 
 let state: Cloud = { folders: [], files: [], sent: [], myId: makeId() };
 const listeners = new Set<() => void>();
@@ -188,12 +184,6 @@ export function sendContent(to: string, what: string) {
 }
 
 export const cancelShare = (id: string) => set({ ...state, sent: state.sent.filter((s) => s.id !== id) });
-
-/** Normalises what was typed ("omn 7k2p9q" becomes "OMN-7K2P9Q") and says whether it has the shape of an ID. */
-export function parseId(text: string): string | null {
-  const code = text.toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^OMN/, "");
-  return /^[A-Z0-9]{6}$/.test(code) ? `OMN-${code}` : null;
-}
 
 const months = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 export const shortDate = (time: number) => `${new Date(time).getDate()} ${months[new Date(time).getMonth()]}`;

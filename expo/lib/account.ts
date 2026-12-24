@@ -5,7 +5,7 @@ import { useSyncExternalStore } from "react";
 import { Platform } from "react-native";
 
 import { getMyProfile, setMyName } from "./api.gen";
-import { clearCloudAccount, refreshCloud, setMyId } from "./cloud";
+import { clearCloudAccount, refreshCloud, sameId, setMyId } from "./cloud";
 import { createCloudAccount, signInToCloud, signOutOfCloud } from "./contaNuvem";
 import { supabase } from "./supabase";
 
@@ -13,7 +13,7 @@ import { supabase } from "./supabase";
 // This phone keeps the session, a copy of the profile (name, number, Omnia ID) to show without waiting for the
 // network, and the cloud code, only as a salted hash, never as typed.
 
-export type Account = { name: string; phone: string; createdAt: number; omniaId?: string };
+export type Account = { name: string; phone: string; createdAt: number; omniaId?: string; birthDate?: string; gender?: string };
 type Secret = { salt: string; hash: string };
 
 type State = { loaded: boolean; account: Account | null; signedIn: boolean; hasCloudCode: boolean };
@@ -64,7 +64,9 @@ function loadProfile(): Promise<void> {
   loading ??= (async () => {
     try {
       const profile = await getMyProfile();
-      const account: Account = { name: profile.name, phone: phoneDigits(profile.phone), createdAt: Date.parse(profile.createdAt), omniaId: profile.omniaId };
+      // The server does not hand back the date of birth or the gender yet: the copy on the phone keeps what was typed.
+      const before = state.account;
+      const account: Account = { name: profile.name, phone: phoneDigits(profile.phone), createdAt: Date.parse(profile.createdAt), omniaId: profile.omniaId, birthDate: before?.birthDate, gender: before?.gender };
       await write(ACCOUNT_KEY, JSON.stringify(account));
       set({ account });
       setMyId(profile.omniaId);
@@ -162,10 +164,10 @@ export function passwordStrength(password: string): number {
 }
 
 /** Creates the account on the server and signs in. Throws with the reason, in plain words, when it cannot. */
-export async function createAccount(name: string, phone: string, password: string): Promise<void> {
-  const made = await createCloudAccount({ name, phone: phoneDigits(phone), password });
+export async function createAccount(name: string, phone: string, password: string, more: { birthDate?: string; gender?: string } = {}): Promise<void> {
+  const made = await createCloudAccount({ name, phone: phoneDigits(phone), password, ...more });
   if (!made.ok) throw new Error(made.error);
-  set({ signedIn: true, account: { name: name.trim(), phone: phoneDigits(phone), createdAt: Date.now() } });
+  set({ signedIn: true, account: { name: name.trim(), phone: phoneDigits(phone), createdAt: Date.now(), ...more } });
   await loadProfile();
 }
 
@@ -189,7 +191,7 @@ export async function signIn(who: string, password: string, _omniaId?: string): 
   const text = who.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
   let phone: string;
   if (/^OMN/.test(text)) {
-    if (!state.account?.omniaId || `OMN-${text.replace(/^OMN/, "")}` !== state.account.omniaId) return "unknown-id";
+    if (!state.account?.omniaId || !sameId(text, state.account.omniaId)) return "unknown-id";
     phone = state.account.phone;
   } else {
     if (!validPhone(who)) return "unknown";

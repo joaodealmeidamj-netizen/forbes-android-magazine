@@ -5,6 +5,7 @@ import { Modal, Pressable, ScrollView, Text, useWindowDimensions, View, type Ges
 
 import { RecentFiles } from "@/components/RecentFiles";
 import { StorageSection } from "@/components/StorageSection";
+import { pickAvatar } from "@/lib/avatar";
 import { importDocuments, recentFiles, useDevice } from "@/lib/device";
 import { type Glyph, glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
@@ -26,6 +27,7 @@ const ownActions: Item[] = [
 const mainActions: Item[] = [
   { label: "Nova pasta", icon: glyph("folder.badge.plus", "create_new_folder") },
   { label: "Importar ficheiro", icon: glyph("square.and.arrow.down", "upload_file") },
+  { label: "Foto de perfil", icon: glyph("person.crop.circle", "account_circle") },
   { label: "Unidades externas", icon: glyph("sdcard", "sd_card") },
   { label: "Eliminados", icon: glyph("trash", "delete") },
 ];
@@ -118,6 +120,11 @@ export default function FicheirosScreen({ external = false }: { external?: boole
   const round = { width: 46, height: 46, borderRadius: 23, backgroundColor: c.search, alignItems: "center", justifyContent: "center" } as const;
   const card = { backgroundColor: c.card, borderRadius: 22, padding: space.inset, marginTop: space.item } as const;
 
+  const choosePhoto = () =>
+    pickAvatar()
+      .then((done) => done && showPanel({ icon: glyph("person.crop.circle", "account_circle"), title: "Foto de perfil mudada", text: "A tua foto de perfil já está atualizada." }))
+      .catch((e) => showPanel({ icon: glyph("exclamationmark.triangle", "warning"), title: "Não foi possível mudar a foto", text: e instanceof Error && /JPEG/.test(e.message) ? e.message : "Tenta outra vez com outra imagem." }));
+
   const newFolder = () =>
     showPanel({
       icon: glyph("folder.badge.plus", "create_new_folder"),
@@ -170,6 +177,7 @@ export default function FicheirosScreen({ external = false }: { external?: boole
     if (label === "Nova pasta") return newFolder();
     if (label === "Eliminados") return deleted();
     if (label === "Importar ficheiro") return importFile();
+    if (label === "Foto de perfil") return void choosePhoto();
     if (label === "Unidades externas") return router.push("/unidades");
     if (!own) return;
     if (label === "Eliminar") {

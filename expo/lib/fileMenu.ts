@@ -1,4 +1,5 @@
 import { withFx } from "./actionFx";
+import { setAvatarFromFile } from "./avatar";
 import { type CloudFolder } from "./cloud";
 import { clock, fileExtension, refreshLibrary, shortDate, sizeText } from "./device";
 import { glyph } from "./folders";
@@ -27,7 +28,9 @@ const icons = {
   edit: glyph("square.and.pencil", "edit_square"),
   trash: glyph("trash", "delete"),
   file: glyph("doc.fill", "insert_drive_file"),
+  photo: glyph("person.crop.circle", "account_circle"),
 };
+const isImage = (file: MenuFile) => (file.mime ?? "").startsWith("image/") || /\.(jpe?g|png|webp|heic|gif|bmp)$/i.test(file.name);
 const fail = (title: string, e: unknown) => showPanel({ icon: icons.info, title, text: friendly(e) });
 
 function details(file: MenuFile) {
@@ -64,6 +67,17 @@ export function showFileMenu(file: MenuFile, openLabel: string, open: () => void
                   fail("Não foi possível partilhar", e);
                 }
               },
+            },
+          ]
+        : []),
+      ...(real && isImage(file)
+        ? [
+            {
+              label: "Usar como foto de perfil",
+              onPress: () =>
+                setAvatarFromFile(file.path!, file.mime)
+                  .then(() => showPanel({ icon: icons.photo, title: "Foto de perfil mudada", text: "Esta imagem é agora a tua foto de perfil." }))
+                  .catch((e) => fail("Não foi possível mudar a foto de perfil", e instanceof Error && /JPEG/.test(e.message) ? e : "Tenta outra vez com outra imagem.")),
             },
           ]
         : []),

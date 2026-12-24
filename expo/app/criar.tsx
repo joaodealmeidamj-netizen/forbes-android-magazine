@@ -1,4 +1,4 @@
-import * as DocumentPicker from "expo-document-picker";
+import * as ImagePicker from "expo-image-picker";
 import * as FileSystem from "expo-file-system/legacy";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
@@ -50,12 +50,12 @@ export default function CreateScreen() {
 
   const pick = async () => {
     setProblem(null);
-    const result = await DocumentPicker.getDocumentAsync({ type: [...MIMES], copyToCacheDirectory: true, multiple: false }).catch(() => null);
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 1, allowsMultipleSelection: false }).catch(() => null);
     const asset = result && !result.canceled ? result.assets[0] : null;
     if (!asset) return;
     const mime = MIMES.find((m) => m === asset.mimeType);
     if (!mime) return setProblem("Escolhe uma imagem JPEG, PNG ou WebP.");
-    const size = asset.size ?? (await FileSystem.getInfoAsync(asset.uri).then((i) => (i.exists ? i.size : 0)).catch(() => 0));
+    const size = asset.fileSize ?? (await FileSystem.getInfoAsync(asset.uri).then((i) => (i.exists ? i.size : 0)).catch(() => 0));
     if (size > 5 * 1024 * 1024) return setProblem("A imagem pode ter no máximo 5 MB.");
     setImage({ uri: asset.uri, mime, size: size || 1 });
   };

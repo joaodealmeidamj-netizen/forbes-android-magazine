@@ -51,6 +51,13 @@
       ],
       "expo-video",
       [
+        "./plugins/omnia-splash-branding",
+        {
+          "light": "./assets/splash-branding-light.png",
+          "dark": "./assets/splash-branding-dark.png"
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "image": "./assets/splash-light.png",

@@ -7,7 +7,6 @@ import Animated, {
   Easing,
   useAnimatedStyle,
   useSharedValue,
-  withDelay,
   withRepeat,
   withSpring,
   withTiming,
@@ -25,13 +24,11 @@ import { tempo } from "@/lib/motion";
 export function LaunchScreen({ ready }: { ready: boolean }) {
   const c = useSurface();
   const insets = useSafeAreaInsets();
-  const company = useSharedValue(0);
-  const [gone, setGone] = useState(false);
+    const [gone, setGone] = useState(false);
   const breath = useSharedValue(0);
   const leaving = useSharedValue(0);
 
   useEffect(() => {
-    company.value = withDelay(300, withTiming(1, { duration: 600, easing: Easing.out(Easing.quad) }));
     breath.value = withRepeat(
       withTiming(1, { duration: 1600, easing: Easing.inOut(Easing.quad) }),
       -1,
@@ -39,9 +36,8 @@ export function LaunchScreen({ ready }: { ready: boolean }) {
     );
     return () => {
       cancelAnimation(breath);
-      cancelAnimation(company);
     };
-  }, [breath, company]);
+  }, [breath]);
 
   useEffect(() => {
     if (!ready) return;
@@ -54,8 +50,6 @@ export function LaunchScreen({ ready }: { ready: boolean }) {
   const symbol = useAnimatedStyle(() => ({
     transform: [{ scale: 1 + 0.06 * breath.value + 0.25 * leaving.value }],
   }));
-
-  const name = useAnimatedStyle(() => ({ opacity: company.value }));
 
   if (gone) return null;
   return (
@@ -77,7 +71,7 @@ export function LaunchScreen({ ready }: { ready: boolean }) {
           />
         </Animated.View>
         {/* "from" and the company, small, at the bottom. */}
-        <Animated.View style={[{ position: "absolute", left: 0, right: 0, bottom: insets.bottom + 48, alignItems: "center", gap: 6 }, name]}>
+        <Animated.View style={[{ position: "absolute", left: 0, right: 0, bottom: insets.bottom + 48, alignItems: "center", gap: 6 }]}>
           <Text style={{ fontSize: 15, color: c.muted }}>from</Text>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <Image source={require("../assets/suwish-mark.png")} contentFit="contain" style={{ width: 30, height: 29 }} />

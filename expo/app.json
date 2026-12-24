@@ -7,7 +7,11 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "scheme": "p3a7269d790b1499981c4e2dafa9583a9",
-    "platforms": ["ios", "android", "web"],
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
     "ios": {
       "supportsTablet": false,
       "requireFullScreen": true,
@@ -37,7 +41,11 @@
           "photosPermission": "A Omnia precisa de aceder às tuas fotografias, vídeos e músicas para os mostrar nas pastas.",
           "savePhotosPermission": false,
           "isAccessMediaLocationEnabled": false,
-          "granularPermissions": ["photo", "video", "audio"]
+          "granularPermissions": [
+            "photo",
+            "video",
+            "audio"
+          ]
         }
       ],
       "expo-document-picker",
@@ -51,12 +59,12 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/splash-light.png",
+          "image": "./assets/splash-blue.png",
           "imageWidth": 96,
           "resizeMode": "contain",
           "backgroundColor": "#f5f6f8",
           "dark": {
-            "image": "./assets/splash-dark.png",
+            "image": "./assets/splash-blue.png",
             "backgroundColor": "#0d0d0d"
           }
         }

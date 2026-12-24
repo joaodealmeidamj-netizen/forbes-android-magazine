@@ -23,12 +23,6 @@
     },
     "plugins": [
       "./plugins/lovable-android-min-sdk",
-      [
-        "expo-local-authentication",
-        {
-          "faceIDPermission": "A Omnia usa o Face ID para confirmar que és tu antes de guardar na nuvem."
-        }
-      ],
       "expo-router",
       "expo-asset",
       "expo-status-bar",
@@ -59,31 +53,19 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/splash-blue.png",
+          "image": "./assets/splash-light.png",
           "imageWidth": 96,
           "resizeMode": "contain",
           "backgroundColor": "#f5f6f8",
           "dark": {
-            "image": "./assets/splash-blue.png",
+            "image": "./assets/splash-dark.png",
             "backgroundColor": "#0d0d0d"
           }
-        }
-      ],
-      [
-        "expo-notifications",
-        {
-          "icon": "./assets/notification-icon.png",
-          "color": "#1d6fe0"
         }
       ]
     ],
     "android": {
-      "package": "app.p3a7269d790b1499981c4e2dafa9583a9",
-      "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "monochromeImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
-      }
+      "package": "app.p3a7269d790b1499981c4e2dafa9583a9"
     }
   }
 }

@@ -272,6 +272,14 @@ export default function PerfilScreen() {
         </Pressable>
       ) : null}
       <Text style={{ fontSize: 12, color: c.muted, textAlign: "center" }}>Omnia · A tua vida digital, num só lugar.</Text>
+      {/* The company, as on the opening screen. */}
+      <View accessible accessibilityLabel="from SUWISH" style={{ alignItems: "center", gap: 6, marginTop: space.group }}>
+        <Text style={{ fontSize: 13, color: c.muted }}>from</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <Image source={require("../../assets/suwish-mark.png")} contentFit="contain" style={{ width: 26, height: 25 }} />
+          <Image source={require("../../assets/suwish-name.png")} contentFit="contain" tintColor={c.text} style={{ width: 102, height: 16 }} />
+        </View>
+      </View>
     </ScrollView>
   );
 }

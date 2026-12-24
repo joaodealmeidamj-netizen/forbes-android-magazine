@@ -1,7 +1,7 @@
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useState } from "react";
-import { Modal, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { BackHandler, Modal, Platform, Pressable, Text, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -11,8 +11,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 
-import { FolderFiles, type Order } from "@/components/FolderFiles";
-import { filterCount, useDevice } from "@/lib/device";
+import { FolderFiles, type FolderView, type Order } from "@/components/FolderFiles";
 import { findFolder, type Glyph, glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
@@ -74,9 +73,9 @@ export default function FolderScreen() {
   const folder = findFolder(id);
   const insets = useSafeAreaInsets();
   const c = useSurface();
-  const device = useDevice();
-  const [filterId, setFilterId] = useState<string | undefined>(undefined);
-  const [grid, setGrid] = useState(false);
+  const [view, setView] = useState<FolderView>({ mode: "home" });
+  // Photos and videos open as a gallery (squares); music and documents as a list.
+  const [grid, setGrid] = useState(id === "fotografias" || id === "videos");
   const [menu, setMenu] = useState(false);
   const [order, setOrder] = useState<Order>("recentes");
   const reduceMotion = useReduceMotion();
@@ -89,25 +88,26 @@ export default function FolderScreen() {
     opacity: Math.min(1, shown.value * 2.5),
     transform: [{ translateX: (1 - shown.value) * SLIDE }],
   }));
+  // Inside "all" or an album, back returns to the start of the page; from the start it leaves the page.
   const leave = () => {
+    if (view.mode !== "home") return setView({ mode: "home" });
     if (!slides) return goBack();
     shown.value = withTiming(0, { duration: 140 }, () => {
       scheduleOnRN(goBack);
     });
   };
 
+  useEffect(() => {
+    if (view.mode === "home") return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      setView({ mode: "home" });
+      return true;
+    });
+    return () => sub.remove();
+  }, [view.mode]);
+
   // An unknown folder goes back to the app's opening.
   if (!folder) return <Redirect href="/" />;
-
-  // Only the filters that hold real files are offered: no "Álbuns" or "Capturas de ecrã" when the phone has none.
-  // A filter that would list exactly what "all" already lists is no use either (only music: "Tudo" and "Música").
-  const total = filterCount(device, folder.id, folder.filters[0].id);
-  const filters = folder.filters.filter((f, i) => {
-    if (i === 0) return true;
-    const count = filterCount(device, folder.id, f.id);
-    return count > 0 && count < total;
-  });
-  const filter = filters.find((f) => f.id === filterId) ?? filters[0];
 
   return (
     <View style={{ flex: 1, backgroundColor: c.card }}>
@@ -115,42 +115,19 @@ export default function FolderScreen() {
         <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: space.stack, minHeight: 64 }}>
           <RoundButton icon={icons.back} label="Voltar" onPress={leave} />
           <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, marginLeft: space.stack, fontSize: 22, fontWeight: "600", color: c.text }}>
-            {folder.name}
+            {view.mode === "album" ? view.name : folder.name}
           </Text>
           <RoundButton icon={icons.search} label="Pesquisar" onPress={() => router.push("/pesquisa")} />
-          <RoundButton icon={grid ? icons.list : icons.grid} label={grid ? "Ver em lista" : "Ver em grelha"} onPress={() => setGrid(!grid)} />
+          {view.mode !== "home" && (folder.id === "fotografias" || folder.id === "videos") ? <RoundButton icon={grid ? icons.list : icons.grid} label={grid ? "Ver em lista" : "Ver em grelha"} onPress={() => setGrid(!grid)} /> : null}
           <RoundButton icon={icons.more} label="Mais opções" onPress={() => setMenu(true)} />
-        </View>
-
-        <View style={{ borderBottomWidth: 1, borderBottomColor: c.search, display: filters.length > 1 ? "flex" : "none" }}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={{ paddingHorizontal: space.stack }}>
-            {filters.map((f) => {
-              const selected = f.id === filter.id;
-              return (
-                <Pressable
-                  key={f.id}
-                  accessibilityRole="tab"
-                  accessibilityLabel={f.label}
-                  accessibilityState={{ selected }}
-                  onPress={() => {
-                    tick();
-                    setFilterId(f.id);
-                  }}
-                  style={{ minHeight: 52, paddingHorizontal: space.inset, justifyContent: "center" }}
-                >
-                  <Text style={{ fontSize: 15, fontWeight: "600", color: selected ? folder.color : c.muted }}>{f.label}</Text>
-                  {selected ? <View style={{ position: "absolute", bottom: 0, left: space.inset, right: space.inset, height: 3, borderTopLeftRadius: 3, borderTopRightRadius: 3, backgroundColor: folder.color }} /> : null}
-                </Pressable>
-              );
-            })}
-          </ScrollView>
         </View>
 
         <FolderFiles
           folderId={folder.id}
           color={folder.color}
-          emptyTitle={filter.emptyTitle}
-          filterId={filter.id}
+          emptyTitle={folder.filters[0].emptyTitle}
+          view={view}
+          onView={setView}
           grid={grid}
           order={order}
           bottom={insets.bottom}

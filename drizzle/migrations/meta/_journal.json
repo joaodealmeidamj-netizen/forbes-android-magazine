@@ -43,6 +43,13 @@
       "when": 1798016285211,
       "tag": "0005_omnia_rede_social_funcoes_internas",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798114160131,
+      "tag": "0006_omnia_rede_social_anonimo_bloqueios",
+      "breakpoints": true
     }
   ]
 }

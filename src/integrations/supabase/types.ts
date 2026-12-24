@@ -117,8 +117,57 @@ export type Database = {
           },
         ]
       }
+      bloqueios: {
+        Row: {
+          bloqueado: string
+          bloqueador: string
+          criado_em: string
+        }
+        ComputedFields: never
+        Insert: {
+          bloqueado: string
+          bloqueador: string
+          criado_em?: string
+        }
+        Update: {
+          bloqueado?: string
+          bloqueador?: string
+          criado_em?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bloqueios_bloqueado_fkey"
+            columns: ["bloqueado"]
+            isOneToOne: false
+            referencedRelation: "autores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bloqueios_bloqueado_fkey"
+            columns: ["bloqueado"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bloqueios_bloqueador_fkey"
+            columns: ["bloqueador"]
+            isOneToOne: false
+            referencedRelation: "autores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bloqueios_bloqueador_fkey"
+            columns: ["bloqueador"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       comentarios: {
         Row: {
+          anonimo: boolean
           autor: string
           criado_em: string
           id: string
@@ -128,6 +177,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          anonimo?: boolean
           autor?: string
           criado_em?: string
           id?: string
@@ -136,6 +186,7 @@ export type Database = {
           texto: string
         }
         Update: {
+          anonimo?: boolean
           autor?: string
           criado_em?: string
           id?: string
@@ -246,28 +297,38 @@ export type Database = {
       }
       denuncias: {
         Row: {
+          comentario_id: string | null
           criado_em: string
           id: string
           motivo: string
-          publicacao_id: string
+          publicacao_id: string | null
           utilizador: string
         }
         ComputedFields: never
         Insert: {
+          comentario_id?: string | null
           criado_em?: string
           id?: string
           motivo?: string
-          publicacao_id: string
+          publicacao_id?: string | null
           utilizador?: string
         }
         Update: {
+          comentario_id?: string | null
           criado_em?: string
           id?: string
           motivo?: string
-          publicacao_id?: string
+          publicacao_id?: string | null
           utilizador?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "denuncias_comentario_id_fkey"
+            columns: ["comentario_id"]
+            isOneToOne: false
+            referencedRelation: "comentarios"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "denuncias_publicacao_id_fkey"
             columns: ["publicacao_id"]
@@ -512,6 +573,7 @@ export type Database = {
       }
       perfis: {
         Row: {
+          avatar_caminho: string | null
           criado_em: string
           id: string
           nome: string
@@ -520,6 +582,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          avatar_caminho?: string | null
           criado_em?: string
           id: string
           nome: string
@@ -527,6 +590,7 @@ export type Database = {
           telefone: string
         }
         Update: {
+          avatar_caminho?: string | null
           criado_em?: string
           id?: string
           nome?: string
@@ -537,6 +601,7 @@ export type Database = {
       }
       publicacoes: {
         Row: {
+          anonimo: boolean
           autor: string
           comentarios_total: number
           comunidade_id: string | null
@@ -551,6 +616,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          anonimo?: boolean
           autor?: string
           comentarios_total?: number
           comunidade_id?: string | null
@@ -564,6 +630,7 @@ export type Database = {
           titulo?: string | null
         }
         Update: {
+          anonimo?: boolean
           autor?: string
           comentarios_total?: number
           comunidade_id?: string | null

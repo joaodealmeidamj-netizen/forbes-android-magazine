@@ -3,7 +3,7 @@ import { z } from "zod/v4";
 
 import { apiError, apiGet, apiHandlers, apiPost } from "@/lib/api-route";
 import { Post, POST_COLUMNS, PostType, TYPE_TO_DB } from "@/lib/api-schemas/rede";
-import { loadPost, PAGE_SIZE, toPosts } from "@/lib/rede.server";
+import { loadPost, PAGE_SIZE, postIdsBy, toPosts } from "@/lib/rede.server";
 
 export const Route = createFileRoute("/api/public/rede/publicacoes")({
   server: {
@@ -23,7 +23,11 @@ export const Route = createFileRoute("/api/public/rede/publicacoes")({
           let query = supabase.from("publicacoes").select(POST_COLUMNS).order("criado_em", { ascending: false }).order("id").limit(PAGE_SIZE + 1);
           if (input.questionsOnly) query = query.eq("tipo", "pergunta");
           if (input.communityId) query = query.eq("comunidade_id", input.communityId);
-          if (input.mineOnly) query = query.eq("autor", userId);
+          if (input.mineOnly) {
+            // Accounts cannot filter by author, so the server finds the caller's posts first.
+            const mine = await postIdsBy(userId, input.before, PAGE_SIZE + 1);
+            query = query.in("id", mine.length ? mine : ["00000000-0000-0000-0000-000000000000"]);
+          }
           if (input.before) query = query.lt("criado_em", input.before);
           if (input.savedOnly) {
             const { data: saved, error: savedError } = await supabase.from("guardados").select("publicacao_id").eq("utilizador", userId).order("criado_em", { ascending: false }).limit(200);

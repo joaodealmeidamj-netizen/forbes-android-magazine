@@ -11,8 +11,9 @@ export const Route = createFileRoute("/api/public/rede/comentarios/$id")({
         summary: "Deletes one of the caller's comments.",
         input: z.object({ id: z.uuid() }),
         output: z.object({ id: z.uuid() }),
-        handler: async ({ input, supabase, userId }) => {
-          const { data, error } = await supabase.from("comentarios").delete().eq("id", input.id).eq("autor", userId).select("id");
+        handler: async ({ input, supabase }) => {
+          // Row-level security lets this delete only the caller's own comment.
+          const { data, error } = await supabase.from("comentarios").delete().eq("id", input.id).select("id");
           if (error) throw error;
           if (data.length === 0) throw apiError(404, "Comentário não encontrado");
           return { id: input.id };

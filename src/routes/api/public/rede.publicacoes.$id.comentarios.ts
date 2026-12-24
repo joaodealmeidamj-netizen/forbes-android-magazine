@@ -2,20 +2,20 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
 import { apiGet, apiHandlers, apiPost } from "@/lib/api-route";
-import { Comment, iso } from "@/lib/api-schemas/rede";
-import { authorNames } from "@/lib/rede.server";
+import { Comment, iso, shownAuthor } from "@/lib/api-schemas/rede";
+import { authorNames, writersOf } from "@/lib/rede.server";
 
-const COLUMNS = "id, publicacao_id, autor, texto, melhor_resposta, criado_em";
-type Row = { id: string; publicacao_id: string; autor: string; texto: string; melhor_resposta: boolean; criado_em: string };
+const COLUMNS = "id, publicacao_id, texto, melhor_resposta, criado_em, anonimo";
+type Row = { id: string; publicacao_id: string; texto: string; melhor_resposta: boolean; criado_em: string; anonimo: boolean };
 
-const toComment = (row: Row, authors: Map<string, string>, userId: string) => ({
+const toComment = (row: Row, writer: string | undefined, authors: Map<string, string>, userId: string) => ({
   id: row.id,
   postId: row.publicacao_id,
   text: row.texto,
   best: row.melhor_resposta,
   createdAt: iso(row.criado_em),
-  author: { id: row.autor, name: authors.get(row.autor) ?? "Utilizador" },
-  mine: row.autor === userId,
+  author: shownAuthor(row.anonimo, writer, authors.get(writer ?? "")),
+  mine: writer === userId,
 });
 
 export const Route = createFileRoute("/api/public/rede/publicacoes/$id/comentarios")({
@@ -35,8 +35,9 @@ export const Route = createFileRoute("/api/public/rede/publicacoes/$id/comentari
             .order("criado_em", { ascending: true })
             .limit(500);
           if (error) throw error;
-          const authors = await authorNames(supabase, [...new Set(data.map((r) => r.autor))]);
-          return { comments: data.map((row) => toComment(row, authors, userId)) };
+          const writers = await writersOf("comentarios", data.map((r) => r.id));
+          const authors = await authorNames([...new Set(writers.values())]);
+          return { comments: data.map((row) => toComment(row, writers.get(row.id), authors, userId)) };
         },
       }),
       apiPost({
@@ -47,8 +48,8 @@ export const Route = createFileRoute("/api/public/rede/publicacoes/$id/comentari
         handler: async ({ input, supabase, userId }) => {
           const { data, error } = await supabase.from("comentarios").insert({ publicacao_id: input.id, texto: input.text }).select(COLUMNS).single();
           if (error) throw error;
-          const authors = await authorNames(supabase, [data.autor]);
-          return toComment(data, authors, userId);
+          const authors = await authorNames([userId]);
+          return toComment(data, userId, authors, userId);
         },
       }),
     ),

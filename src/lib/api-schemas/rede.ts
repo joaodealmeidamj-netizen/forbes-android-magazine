@@ -50,11 +50,10 @@ export const CommunityName = z
   .regex(/^[a-z0-9-]{3,30}$/, "O nome tem de ter 3 a 30 letras minúsculas, números ou hífen.");
 
 export const POST_COLUMNS =
-  "id, autor, tipo, titulo, texto, imagem_caminho, comunidade_id, resolvida, estrelas_total, comentarios_total, criado_em";
+  "id, tipo, titulo, texto, imagem_caminho, comunidade_id, resolvida, estrelas_total, comentarios_total, criado_em, anonimo";
 
 export type PostRow = {
   id: string;
-  autor: string;
   tipo: string;
   titulo: string | null;
   texto: string;
@@ -64,7 +63,15 @@ export type PostRow = {
   estrelas_total: number;
   comentarios_total: number;
   criado_em: string;
+  anonimo: boolean;
 };
+
+/** Who an anonymous post or comment is shown as: never the real person. */
+export const ANONYMOUS = { id: "00000000-0000-0000-0000-000000000000", name: "Anónimo" } as const;
+
+/** The author the phone gets: the real one, or nobody when the writer chose to be anonymous. */
+export const shownAuthor = (anonymous: boolean, id: string | undefined, name: string | undefined) =>
+  anonymous || !id ? ANONYMOUS : { id, name: name ?? "Utilizador" };
 
 /** Postgres writes "2026-01-01T10:00:00.123456+00:00"; the phone gets a plain ISO date. */
 export const iso = (value: string) => new Date(value).toISOString();

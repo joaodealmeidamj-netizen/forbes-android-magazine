@@ -144,6 +144,7 @@ function App({ scheme, onboarded }: { scheme: "light" | "dark"; onboarded: boole
                       <Stack.Screen name="gmail" />
                       <Stack.Screen name="amigos" />
                       <Stack.Screen name="unidades" />
+                      <Stack.Screen name="nova-publicacao" options={{ animation: Platform.OS === "android" ? "slide_from_bottom" : "default" }} />
                       <Stack.Screen name="criar" options={{ animation: Platform.OS === "android" ? "slide_from_bottom" : "default" }} />
                       <Stack.Screen name="guardados" options={{ animation: Platform.OS === "android" ? "slide_from_right" : "default" }} />
                       <Stack.Screen name="publicacao/[id]" options={{ animation: Platform.OS === "android" ? "slide_from_right" : "default" }} />

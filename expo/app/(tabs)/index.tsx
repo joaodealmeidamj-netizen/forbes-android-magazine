@@ -90,7 +90,7 @@ export default function HomeScreen() {
         accessibilityLabel="Criar"
         onPress={() => {
           tick();
-          if (needsAccount("publicar")) router.push("/criar");
+          if (needsAccount("publicar")) router.push("/nova-publicacao");
         }}
         style={{ position: "absolute", right: space.margin, bottom: insets.bottom + 12, width: 56, height: 56, borderRadius: 28, backgroundColor: BLUE, alignItems: "center", justifyContent: "center", elevation: 6, shadowColor: BLUE, shadowOpacity: 0.4, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } }}
       >

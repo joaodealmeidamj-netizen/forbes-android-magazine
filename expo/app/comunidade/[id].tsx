@@ -15,7 +15,7 @@ export default function CommunityScreen() {
       <ScreenTop
         title={`/${name ?? "comunidade"}`}
         right={
-          <Pressable accessibilityRole="button" onPress={() => needsAccount("publicar") && router.push({ pathname: "/criar", params: { community: id, communityName: name } })} style={{ backgroundColor: "#4b5be0", borderRadius: 18, minHeight: 40, paddingHorizontal: space.inset, alignItems: "center", justifyContent: "center" }}>
+          <Pressable accessibilityRole="button" onPress={() => needsAccount("publicar") && router.push({ pathname: "/nova-publicacao", params: { community: id, communityName: name } })} style={{ backgroundColor: "#4b5be0", borderRadius: 18, minHeight: 40, paddingHorizontal: space.inset, alignItems: "center", justifyContent: "center" }}>
             <Text style={{ fontSize: 14, fontWeight: "700", color: "#ffffff" }}>Publicar</Text>
           </Pressable>
         }

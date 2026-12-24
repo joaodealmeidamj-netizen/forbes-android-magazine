@@ -29,8 +29,8 @@ type Picked = { uri: string; mime: Mime; size: number };
 export default function CreateScreen() {
   const c = useSurface();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ community?: string; communityName?: string }>();
-  const [kind, setKind] = useState<Kind>("photo");
+  const params = useLocalSearchParams<{ community?: string; communityName?: string; kind?: string }>();
+  const [kind, setKind] = useState<Kind>(KINDS.find((k) => k.id === params.kind)?.id ?? "photo");
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const [image, setImage] = useState<Picked | null>(null);

@@ -23,6 +23,7 @@ export default function TabsLayout() {
       {/* Kept in the project, but no longer in the tab bar. */}
       <Tabs.Screen name="listas" options={{ href: null }} />
       <Tabs.Screen name="salvos" options={{ href: null }} />
+      <Tabs.Screen name="buscar" options={{ href: null }} />
     </Tabs>
   );
 }

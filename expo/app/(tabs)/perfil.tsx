@@ -214,12 +214,7 @@ export default function PerfilScreen() {
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={{ paddingTop: insets.top + space.stack, paddingBottom: insets.bottom + space.group, paddingHorizontal: space.margin }}
     >
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-        <Text accessibilityRole="header" style={{ fontSize: 24, fontWeight: "700", color: c.text }}>Perfil</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Definições" onPress={explain("definicoes")} hitSlop={12}>
-          <SymbolView name={glyph("gearshape", "settings")} size={26} tintColor={c.text} />
-        </Pressable>
-      </View>
+      <Text accessibilityRole="header" style={{ fontSize: 24, fontWeight: "700", color: c.text }}>Perfil</Text>
 
       {/* Who is using the app: avatar and name on the left, one small button on the right. */}
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.inset, marginTop: space.group }}>

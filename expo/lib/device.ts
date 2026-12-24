@@ -5,6 +5,7 @@ import * as MediaLibrary from "expo-media-library/legacy";
 import { useSyncExternalStore } from "react";
 
 import { notify, plural } from "./alerts";
+import { holdLock } from "./appLock";
 import { AppState, Platform } from "react-native";
 
 import { type LibraryItem, type LibraryKind, mediaLibrary } from "./storage";
@@ -186,6 +187,7 @@ export const refreshLibrary = loadMedia;
 /** Asks Android for access to photos, videos and music; returns whether it was given. */
 export async function requestAccess(): Promise<boolean> {
   if (Platform.OS === "web") return false;
+  holdLock();
   try {
     const answer = await MediaLibrary.requestPermissionsAsync(false, ["photo", "video", "audio"]);
     set({ access: answer.granted ? "granted" : "denied" });
@@ -228,6 +230,7 @@ if (Platform.OS !== "web") {
 /** Lets the person pick documents and keeps a copy of each inside the app; returns how many were added. */
 export async function importDocuments(): Promise<number> {
   if (Platform.OS === "web" || mediaLibrary) return 0;
+  holdLock();
   const result = await DocumentPicker.getDocumentAsync({ multiple: true, copyToCacheDirectory: true, type: "*/*" });
   if (result.canceled) return 0;
   const folder = new Directory(Paths.document, "documentos");

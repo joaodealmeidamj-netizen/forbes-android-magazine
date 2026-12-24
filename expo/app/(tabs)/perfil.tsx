@@ -9,6 +9,7 @@ import * as api from "@/lib/api.gen";
 import { errorText } from "@/lib/social";
 import { pickAvatar, removeAvatar, useAvatar } from "@/lib/avatar";
 import { useUnreadCount } from "@/lib/alerts";
+import { useAppLock } from "@/lib/appLock";
 import { useCloud } from "@/lib/cloud";
 import { useDevice } from "@/lib/device";
 import { type Glyph, glyph, useSurface } from "@/lib/folders";
@@ -21,7 +22,7 @@ import { space } from "@/lib/theme";
 const PURPLE = "#7a78dc";
 const RED = "#d64545";
 
-type Row = { title: string; subtitle?: string; icon: Glyph; href?: "/privacidade" | "/politica" | "/nuvem" | "/ficheiros" | "/notificacoes"; info?: InfoId; act?: "blocked" };
+type Row = { title: string; subtitle?: string; icon: Glyph; href?: "/bloqueio" | "/privacidade" | "/politica" | "/nuvem" | "/ficheiros" | "/notificacoes"; info?: InfoId; act?: "blocked" };
 
 const services: Row[] = [
   { title: "Omnia Cloud", subtitle: "Sincronização e cópias de segurança", icon: glyph("cloud", "cloud"), href: "/nuvem" },
@@ -31,6 +32,7 @@ const services: Row[] = [
 const settings: Row[] = [
   { title: "Notificações", icon: glyph("bell", "notifications"), href: "/notificacoes" },
   { title: "Pessoas bloqueadas", icon: glyph("hand.raised", "block"), act: "blocked" },
+  { title: "Bloqueio da app", icon: glyph("lock", "lock"), href: "/bloqueio" },
   { title: "Privacidade e segurança", icon: glyph("checkmark.shield", "verified_user"), href: "/privacidade" },
   { title: "Idioma e região", icon: glyph("globe", "language"), info: "idioma" },
   { title: "Ajuda e suporte", icon: glyph("questionmark.circle", "help"), info: "ajuda" },
@@ -119,6 +121,7 @@ export default function PerfilScreen() {
     showInfo(id);
   };
   const unread = useUnreadCount();
+  const lock = useAppLock();
   const { account, signedIn } = useAccount();
   const avatar = useAvatar();
   const choosePhoto = () =>
@@ -180,7 +183,7 @@ export default function PerfilScreen() {
   };
   const card = { backgroundColor: c.card, borderRadius: 22, marginTop: space.inset } as const;
 
-  const subtitleOf = (row: Row) => (row.href === "/notificacoes" && unread ? `${unread} por ler` : row.subtitle);
+  const subtitleOf = (row: Row) => (row.href === "/notificacoes" && unread ? `${unread} por ler` : row.href === "/bloqueio" ? (lock.enabled ? "Ligado" : "Desligado") : row.subtitle);
 
   const group = (rows: Row[], color: string) => (
     <View style={{ ...card, paddingVertical: space.stack }}>

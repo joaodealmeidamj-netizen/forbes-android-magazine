@@ -27,9 +27,9 @@ const ROUNDS = 300;
 
 // Secure storage is not available on the web preview, where plain storage stands in.
 const secure = Platform.OS !== "web";
-const read = (key: string) => (secure ? SecureStore.getItemAsync(key) : AsyncStorage.getItem(key));
-const write = (key: string, value: string) => (secure ? SecureStore.setItemAsync(key, value) : AsyncStorage.setItem(key, value));
-const erase = (key: string) => (secure ? SecureStore.deleteItemAsync(key) : AsyncStorage.removeItem(key));
+export const read = (key: string) => (secure ? SecureStore.getItemAsync(key) : AsyncStorage.getItem(key));
+export const write = (key: string, value: string) => (secure ? SecureStore.setItemAsync(key, value) : AsyncStorage.setItem(key, value));
+export const erase = (key: string) => (secure ? SecureStore.deleteItemAsync(key) : AsyncStorage.removeItem(key));
 
 let state: State = { loaded: false, account: null, signedIn: false, hasCloudCode: false };
 const listeners = new Set<() => void>();
@@ -108,12 +108,12 @@ async function digest(salt: string, secret: string): Promise<string> {
   return value;
 }
 
-async function seal(secret: string): Promise<Secret> {
+export async function seal(secret: string): Promise<Secret> {
   const salt = Array.from(await Crypto.getRandomBytesAsync(16), (b) => b.toString(16).padStart(2, "0")).join("");
   return { salt, hash: await digest(salt, secret) };
 }
 
-async function matches(key: string, secret: string): Promise<boolean> {
+export async function matches(key: string, secret: string): Promise<boolean> {
   const raw = await read(key);
   if (!raw) return false;
   const saved = JSON.parse(raw) as Secret;
@@ -134,7 +134,7 @@ export function lockedFor(scope: string): number {
 /** Tries left before the wait. */
 export const triesLeft = (scope: string) => MAX_TRIES - (tries.get(scope)?.wrong ?? 0);
 
-async function guarded(scope: string, test: () => Promise<boolean>): Promise<Check> {
+export async function guarded(scope: string, test: () => Promise<boolean>): Promise<Check> {
   if (lockedFor(scope)) return "locked";
   if (await test()) {
     tries.delete(scope);

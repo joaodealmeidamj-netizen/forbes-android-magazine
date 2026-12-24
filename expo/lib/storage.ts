@@ -1,3 +1,4 @@
+import { holdLock } from "./appLock";
 import { requireOptionalNativeModule } from "expo";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
@@ -291,7 +292,10 @@ export const deleteEntries = (paths: string[]) => need().delete(paths);
 
 /** Opens a file in whichever app the person picks. Throws when no app opens its type. */
 export const openWithApp = (path: string, mime: string | null) => need().openFile(path, mime);
-export const shareWithApps = (paths: string[], mime: string | null = null) => need().shareFiles(paths, mime);
+export const shareWithApps = (paths: string[], mime: string | null = null) => {
+  holdLock();
+  return need().shareFiles(paths, mime);
+};
 
 /** A new folder at the root of the internal storage, the same place the phone's file manager starts at. */
 export async function createInInternalStorage(name: string): Promise<string> {

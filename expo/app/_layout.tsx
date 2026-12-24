@@ -27,6 +27,7 @@ import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
 import { useOnboarding } from "../lib/onboarding";
 import { navigationThemes, useAppColorScheme } from "../lib/theme";
 import { PanelHost } from "../components/PanelHost";
+import { LockScreen } from "../components/LockScreen";
 import { PasscodeHost } from "../components/PasscodeHost";
 import { ActionFxHost } from "../components/ActionFxHost";
 import { TransferHost } from "../components/TransferHost";
@@ -141,6 +142,7 @@ function App({ scheme, onboarded }: { scheme: "light" | "dark"; onboarded: boole
                       <Stack.Screen name="limpeza" />
                       <Stack.Screen name="transferidos" />
                       <Stack.Screen name="notificacoes" />
+                      <Stack.Screen name="bloqueio" />
                       <Stack.Screen name="gmail" />
                       <Stack.Screen name="amigos" />
                       <Stack.Screen name="unidades" />
@@ -179,6 +181,7 @@ function App({ scheme, onboarded }: { scheme: "light" | "dark"; onboarded: boole
                 </ExpandHost>
                 <PanelHost />
                 <PasscodeHost />
+                <LockScreen />
                 <TransferHost />
                 <ActionFxHost />
                 <ToastHost />

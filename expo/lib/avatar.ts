@@ -4,6 +4,7 @@ import * as ImagePicker from "expo-image-picker";
 import { useSyncExternalStore } from "react";
 
 import { isSignedIn } from "./account";
+import { holdLock } from "./appLock";
 import * as api from "./api.gen";
 
 // The profile photo is kept on this phone: a copy of the chosen picture inside the app, so it stays even if the
@@ -63,6 +64,7 @@ async function applyAvatar(source: { uri: string; mime?: string | null; size?: n
 
 /** Opens the gallery, lets the person crop the picture to a square and keeps it as the profile photo. False when they cancelled. */
 export async function pickAvatar(): Promise<boolean> {
+  holdLock();
   const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.9, allowsMultipleSelection: false });
   const asset = result.canceled ? null : result.assets[0];
   if (!asset) return false;

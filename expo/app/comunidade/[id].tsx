@@ -21,7 +21,7 @@ export default function CommunityScreen() {
         }
       />
       {description ? <Text style={{ fontSize: 14, color: c.muted, paddingHorizontal: space.margin, paddingBottom: space.stack }}>{description}</Text> : null}
-      <Feed filter={{ communityId: id }} tabBar={false} empty="Ainda não há publicações nesta comunidade. Para publicares aqui, entra primeiro nela no Fórum." />
+      <Feed filter={{ communityId: id, ranked: true }} tabBar={false} empty="Ainda não há publicações nesta comunidade. Para publicares aqui, entra primeiro nela no Fórum." />
     </View>
   );
 }

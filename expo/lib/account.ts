@@ -4,7 +4,7 @@ import * as SecureStore from "expo-secure-store";
 import { useSyncExternalStore } from "react";
 import { Platform } from "react-native";
 
-import { getMyProfile } from "./api.gen";
+import { getMyProfile, setMyName } from "./api.gen";
 import { clearCloudAccount, refreshCloud, setMyId } from "./cloud";
 import { createCloudAccount, signInToCloud, signOutOfCloud } from "./contaNuvem";
 import { supabase } from "./supabase";
@@ -47,6 +47,15 @@ export function useAccount(): State {
     () => state,
     () => state,
   );
+}
+
+/** Changes the name shown on the person's posts and comments, on the server and in the copy kept on the phone. */
+export async function setDisplayName(name: string): Promise<void> {
+  const profile = await setMyName({ name });
+  if (!state.account) return;
+  const account: Account = { ...state.account, name: profile.name };
+  await write(ACCOUNT_KEY, JSON.stringify(account));
+  set({ account });
 }
 
 /** Reads the profile from the server, keeps a copy on the phone and loads the account's cloud files. */

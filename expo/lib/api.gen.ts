@@ -38,6 +38,7 @@ function _knownEnums(value: unknown, shape: EnumShape): unknown {
 export interface AddCommentInput {
   id: string;
   text: string;
+  anonymous?: boolean;
 }
 export interface AddCommentOutput {
   id: string;
@@ -48,13 +49,52 @@ export interface AddCommentOutput {
   author: {
     id: string;
     name: string;
+    avatarUrl: string | null;
   };
   mine: boolean;
+  anonymous: boolean;
 }
-/** Comments on a post (answers, when the post is a question). */
+/** Comments on a post (answers, when the post is a question). `anonymous` hides the name from everyone, on articles and questions only; the server still knows who commented. */
 export function addComment(input: AddCommentInput): Promise<AddCommentOutput> {
   const { id, ...rest } = input;
   return api.post<AddCommentOutput>(`/api/public/rede/publicacoes/${encodeURIComponent(String(id))}/comentarios`, rest);
+}
+
+export interface BlockCommentAuthorInput {
+  id: string;
+}
+export interface BlockCommentAuthorOutput {
+  ok: boolean;
+}
+/** Blocks the person who wrote a comment, anonymous or not, without telling the phone who it is. Their posts and comments stop showing to the caller. */
+export function blockCommentAuthor(input: BlockCommentAuthorInput): Promise<BlockCommentAuthorOutput> {
+  const { id, ...rest } = input;
+  return api.post<BlockCommentAuthorOutput>(`/api/public/rede/comentarios/${encodeURIComponent(String(id))}/bloquear`, rest);
+}
+
+export interface BlockPostAuthorInput {
+  id: string;
+}
+export interface BlockPostAuthorOutput {
+  ok: boolean;
+}
+/** Blocks the person who wrote a post, anonymous or not, without telling the phone who it is. Their posts and comments stop showing to the caller. */
+export function blockPostAuthor(input: BlockPostAuthorInput): Promise<BlockPostAuthorOutput> {
+  const { id, ...rest } = input;
+  return api.post<BlockPostAuthorOutput>(`/api/public/rede/publicacoes/${encodeURIComponent(String(id))}/bloquear`, rest);
+}
+
+export interface CreateAvatarUploadInput {
+  mime: "image/jpeg" | "image/png" | "image/webp";
+  size: number;
+}
+export interface CreateAvatarUploadOutput {
+  path: string;
+  url: string;
+}
+/** Answers where to send the bytes of a profile photo (JPEG, PNG or WebP, up to 5 MB) before choosing it with setMyAvatar. */
+export function createAvatarUpload(input: CreateAvatarUploadInput): Promise<CreateAvatarUploadOutput> {
+  return api.post<CreateAvatarUploadOutput>(`/api/public/perfil/avatar`, input);
 }
 
 export interface CreateCloudUploadInput {
@@ -92,6 +132,7 @@ export interface CreatePostInput {
   text?: string;
   imagePath?: string;
   communityId?: string;
+  anonymous?: boolean;
 }
 export interface CreatePostOutput {
   id: string;
@@ -110,12 +151,14 @@ export interface CreatePostOutput {
   author: {
     id: string;
     name: string;
+    avatarUrl: string | null;
   };
   starred: boolean;
   saved: boolean;
   mine: boolean;
+  anonymous: boolean;
 }
-/** Publishes a photo, an article or a question. A photo needs `imagePath` from createPostImage; articles and questions need a title. */
+/** Publishes a photo, an article or a question. A photo needs `imagePath` from createPostImage; articles and questions need a title. `anonymous` hides the name from everyone (articles and questions only); the server still knows who published. */
 export function createPost(input: CreatePostInput): Promise<CreatePostOutput> {
   return api.post<CreatePostOutput>(`/api/public/rede/publicacoes`, input).then((data) => _knownEnums(data, {"props":{"type":{"enum":["photo","article","question"]}}}) as CreatePostOutput);
 }
@@ -200,6 +243,14 @@ export function finishCloudUpload(input: FinishCloudUploadInput): Promise<Finish
   return api.post<FinishCloudUploadOutput>(`/api/public/nuvem/ficheiros/concluir`, input);
 }
 
+export interface GetBlockedCountOutput {
+  count: number;
+}
+/** How many people the caller blocked. Their names are not shown: the Omnia has no profiles, and some of them are anonymous. */
+export function getBlockedCount(): Promise<GetBlockedCountOutput> {
+  return api.get<GetBlockedCountOutput>(`/api/public/rede/bloqueios`);
+}
+
 export interface GetCloudFileUrlInput {
   id: string;
 }
@@ -256,11 +307,13 @@ export interface ListCommentsOutput {
     author: {
       id: string;
       name: string;
+      avatarUrl: string | null;
     };
     mine: boolean;
+    anonymous: boolean;
   }[];
 }
-/** The comments of one post: the chosen best answer first, then oldest to newest. */
+/** The comments of one post: the chosen best answer first, then oldest to newest. Comments by people the caller blocked are left out. */
 export function listComments(input: ListCommentsInput): Promise<ListCommentsOutput> {
   const { id, ...rest } = input;
   return api.get<ListCommentsOutput>(`/api/public/rede/publicacoes/${encodeURIComponent(String(id))}/comentarios` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
@@ -286,6 +339,8 @@ export interface ListPostsInput {
   savedOnly?: boolean;
   mineOnly?: boolean;
   before?: string;
+  ranked?: boolean;
+  offset?: number;
 }
 export interface ListPostsOutput {
   posts: {
@@ -305,14 +360,16 @@ export interface ListPostsOutput {
     author: {
       id: string;
       name: string;
+      avatarUrl: string | null;
     };
     starred: boolean;
     saved: boolean;
     mine: boolean;
+    anonymous: boolean;
   }[];
   next: string | null;
 }
-/** The feed, newest first. `questions` keeps only questions; `communityId`, `savedOnly` and `mineOnly` narrow it. `before` is the createdAt of the last post already shown. */
+/** The feed, newest first. `questionsOnly` keeps only questions; `communityId`, `savedOnly` and `mineOnly` narrow it. `before` is the createdAt of the last post already shown. With `ranked` the posts come in order of stars (a community's best first) and `offset` is the `next` of the page before. Posts by people the caller blocked are left out. */
 export function listPosts(input: ListPostsInput = {}): Promise<ListPostsOutput> {
   return api.get<ListPostsOutput>(`/api/public/rede/publicacoes` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"posts":{"items":{"props":{"type":{"enum":["photo","article","question"]}}}}}}) as ListPostsOutput);
 }
@@ -329,6 +386,14 @@ export function markBestAnswer(input: MarkBestAnswerInput): Promise<MarkBestAnsw
   return api.post<MarkBestAnswerOutput>(`/api/public/rede/comentarios/${encodeURIComponent(String(id))}`, rest);
 }
 
+export interface RemoveMyAvatarOutput {
+  ok: boolean;
+}
+/** Takes the caller's profile photo off the server; posts show the first letter of the name again. */
+export function removeMyAvatar(): Promise<RemoveMyAvatarOutput> {
+  return api.delete<RemoveMyAvatarOutput>(`/api/public/perfil/avatar`);
+}
+
 export interface RenameCloudFolderInput {
   from: string;
   to: string;
@@ -339,6 +404,19 @@ export interface RenameCloudFolderOutput {
 /** Moves every file of one folder of the account to another folder name. */
 export function renameCloudFolder(input: RenameCloudFolderInput): Promise<RenameCloudFolderOutput> {
   return api.patch<RenameCloudFolderOutput>(`/api/public/nuvem/pastas`, input);
+}
+
+export interface ReportCommentInput {
+  id: string;
+  reason?: string;
+}
+export interface ReportCommentOutput {
+  ok: boolean;
+}
+/** Reports a comment. The server keeps who reported and who wrote it, to deal with abuse; nobody else sees either. */
+export function reportComment(input: ReportCommentInput): Promise<ReportCommentOutput> {
+  const { id, ...rest } = input;
+  return api.post<ReportCommentOutput>(`/api/public/rede/comentarios/${encodeURIComponent(String(id))}/denuncia`, rest);
 }
 
 export interface ReportPostInput {
@@ -368,6 +446,32 @@ export function setCommunityMembership(input: SetCommunityMembershipInput): Prom
   return api.put<SetCommunityMembershipOutput>(`/api/public/rede/comunidades/${encodeURIComponent(String(id))}`, rest);
 }
 
+export interface SetMyAvatarInput {
+  path: string;
+}
+export interface SetMyAvatarOutput {
+  ok: boolean;
+}
+/** Makes an uploaded picture the photo shown on the caller's posts and comments, and removes the one before. */
+export function setMyAvatar(input: SetMyAvatarInput): Promise<SetMyAvatarOutput> {
+  return api.put<SetMyAvatarOutput>(`/api/public/perfil/avatar`, input);
+}
+
+export interface SetMyNameInput {
+  name: string;
+}
+export interface SetMyNameOutput {
+  id: string;
+  name: string;
+  phone: string;
+  omniaId: string;
+  createdAt: string;
+}
+/** Changes the name shown on the caller's posts and comments. It is plain text: no phone numbers, which stay private. */
+export function setMyName(input: SetMyNameInput): Promise<SetMyNameOutput> {
+  return api.put<SetMyNameOutput>(`/api/public/perfil/nome`, input);
+}
+
 export interface SetPostSavedInput {
   id: string;
   on: boolean;
@@ -393,4 +497,12 @@ export interface SetPostStarOutput {
 export function setPostStar(input: SetPostStarInput): Promise<SetPostStarOutput> {
   const { id, ...rest } = input;
   return api.put<SetPostStarOutput>(`/api/public/rede/publicacoes/${encodeURIComponent(String(id))}/estrela`, rest);
+}
+
+export interface UnblockAllOutput {
+  count: number;
+}
+/** Unblocks everyone the caller blocked. */
+export function unblockAll(): Promise<UnblockAllOutput> {
+  return api.delete<UnblockAllOutput>(`/api/public/rede/bloqueios`);
 }

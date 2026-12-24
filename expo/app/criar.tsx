@@ -4,7 +4,7 @@ import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ScreenTop } from "@/components/ScreenTop";
@@ -36,6 +36,7 @@ export default function CreateScreen() {
   const [image, setImage] = useState<Picked | null>(null);
   const [communities, setCommunities] = useState<Community[]>([]);
   const [community, setCommunity] = useState<string | null>(params.community ?? null);
+  const [anonymous, setAnonymous] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -60,6 +61,8 @@ export default function CreateScreen() {
   };
 
   const needsTitle = kind !== "photo";
+  // Anonymous is for forums and questions; a photo is always shown with its name.
+  const canBeAnonymous = kind !== "photo";
   const ready = !busy && (kind === "photo" ? image !== null : title.trim().length > 0);
 
   const publish = async () => {
@@ -78,7 +81,7 @@ export default function CreateScreen() {
         if (sent.status >= 300) throw new Error("upload");
         imagePath = ticket.path;
       }
-      await api.createPost({ type: kind, ...(needsTitle ? { title: title.trim() } : title.trim() ? { title: title.trim() } : {}), text: text.trim(), ...(imagePath ? { imagePath } : {}), ...(community ? { communityId: community } : {}) });
+      await api.createPost({ type: kind, ...(needsTitle ? { title: title.trim() } : title.trim() ? { title: title.trim() } : {}), text: text.trim(), ...(imagePath ? { imagePath } : {}), ...(community ? { communityId: community } : {}), anonymous: canBeAnonymous && anonymous });
       router.back();
     } catch (e) {
       setProblem(errorText(e));
@@ -137,6 +140,18 @@ export default function CreateScreen() {
                 </Pressable>
               ))}
             </View>
+          </View>
+        ) : null}
+
+        {canBeAnonymous ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space.item, backgroundColor: c.card, borderRadius: 16, padding: space.inset }}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 16, fontWeight: "600", color: c.text }}>Publicar como anónimo</Text>
+              <Text style={{ fontSize: 13, color: c.muted, marginTop: 2 }}>
+                {anonymous ? "Os outros veem “Anónimo”. A Omnia guarda quem publicou, só para tratar abusos." : "Os outros veem o nome que escolheste. O teu telefone e o teu ID Omnia nunca aparecem."}
+              </Text>
+            </View>
+            <Switch accessibilityLabel="Publicar como anónimo" value={anonymous} onValueChange={(v) => { tick(); setAnonymous(v); }} />
           </View>
         ) : null}
 

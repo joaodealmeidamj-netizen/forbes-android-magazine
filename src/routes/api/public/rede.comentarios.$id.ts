@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
 import { apiDelete, apiError, apiHandlers, apiPost } from "@/lib/api-route";
+import { admin, authorsOf } from "@/lib/rede.server";
 
 export const Route = createFileRoute("/api/public/rede/comentarios/$id")({
   server: {
@@ -11,9 +12,10 @@ export const Route = createFileRoute("/api/public/rede/comentarios/$id")({
         summary: "Deletes one of the caller's comments.",
         input: z.object({ id: z.uuid() }),
         output: z.object({ id: z.uuid() }),
-        handler: async ({ input, supabase }) => {
-          // Row-level security lets this delete only the caller's own comment.
-          const { data, error } = await supabase.from("comentarios").delete().eq("id", input.id).select("id");
+        handler: async ({ input, userId }) => {
+          // Only the server can tell whose comment it is.
+          if ((await authorsOf("comentarios", [input.id])).get(input.id) !== userId) throw apiError(404, "Comentário não encontrado");
+          const { data, error } = await (await admin()).from("comentarios").delete().eq("id", input.id).select("id");
           if (error) throw error;
           if (data.length === 0) throw apiError(404, "Comentário não encontrado");
           return { id: input.id };

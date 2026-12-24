@@ -7,7 +7,7 @@
       "method": "POST",
       "path": "/api/public/rede/publicacoes/$id/comentarios",
       "file": "src/routes/api/public/rede.publicacoes.$id.comentarios.ts",
-      "summary": "Comments on a post (answers, when the post is a question).",
+      "summary": "Comments on a post (answers, when the post is a question). `anonymous` hides the name from everyone, on articles and questions only; the server still knows who commented.",
       "public": false,
       "input": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -22,6 +22,10 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 2000
+          },
+          "anonymous": {
+            "default": false,
+            "type": "boolean"
           }
         },
         "required": [
@@ -64,15 +68,25 @@
               },
               "name": {
                 "type": "string"
+              },
+              "avatarUrl": {
+                "type": [
+                  "string",
+                  "null"
+                ]
               }
             },
             "required": [
               "id",
-              "name"
+              "name",
+              "avatarUrl"
             ],
             "additionalProperties": false
           },
           "mine": {
+            "type": "boolean"
+          },
+          "anonymous": {
             "type": "boolean"
           }
         },
@@ -83,7 +97,126 @@
           "best",
           "createdAt",
           "author",
-          "mine"
+          "mine",
+          "anonymous"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "blockCommentAuthor",
+      "method": "POST",
+      "path": "/api/public/rede/comentarios/$id/bloquear",
+      "file": "src/routes/api/public/rede.comentarios.$id.bloquear.ts",
+      "summary": "Blocks the person who wrote a comment, anonymous or not, without telling the phone who it is. Their posts and comments stop showing to the caller.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "blockPostAuthor",
+      "method": "POST",
+      "path": "/api/public/rede/publicacoes/$id/bloquear",
+      "file": "src/routes/api/public/rede.publicacoes.$id.bloquear.ts",
+      "summary": "Blocks the person who wrote a post, anonymous or not, without telling the phone who it is. Their posts and comments stop showing to the caller.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "createAvatarUpload",
+      "method": "POST",
+      "path": "/api/public/perfil/avatar",
+      "file": "src/routes/api/public/perfil.avatar.ts",
+      "summary": "Answers where to send the bytes of a profile photo (JPEG, PNG or WebP, up to 5 MB) before choosing it with setMyAvatar.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "mime": {
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ]
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "mime",
+          "size"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "url"
         ],
         "additionalProperties": false
       }
@@ -195,7 +328,7 @@
       "method": "POST",
       "path": "/api/public/rede/publicacoes",
       "file": "src/routes/api/public/rede.publicacoes.ts",
-      "summary": "Publishes a photo, an article or a question. A photo needs `imagePath` from createPostImage; articles and questions need a title.",
+      "summary": "Publishes a photo, an article or a question. A photo needs `imagePath` from createPostImage; articles and questions need a title. `anonymous` hides the name from everyone (articles and questions only); the server still knows who published.",
       "public": false,
       "input": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -227,6 +360,10 @@
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "anonymous": {
+            "default": false,
+            "type": "boolean"
           }
         },
         "required": [
@@ -314,11 +451,18 @@
               },
               "name": {
                 "type": "string"
+              },
+              "avatarUrl": {
+                "type": [
+                  "string",
+                  "null"
+                ]
               }
             },
             "required": [
               "id",
-              "name"
+              "name",
+              "avatarUrl"
             ],
             "additionalProperties": false
           },
@@ -329,6 +473,9 @@
             "type": "boolean"
           },
           "mine": {
+            "type": "boolean"
+          },
+          "anonymous": {
             "type": "boolean"
           }
         },
@@ -346,7 +493,8 @@
           "author",
           "starred",
           "saved",
-          "mine"
+          "mine",
+          "anonymous"
         ],
         "additionalProperties": false
       }
@@ -633,6 +781,28 @@
       }
     },
     {
+      "name": "getBlockedCount",
+      "method": "GET",
+      "path": "/api/public/rede/bloqueios",
+      "file": "src/routes/api/public/rede.bloqueios.ts",
+      "summary": "How many people the caller blocked. Their names are not shown: the Omnia has no profiles, and some of them are anonymous.",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "getCloudFileUrl",
       "method": "GET",
       "path": "/api/public/nuvem/ficheiros/$id",
@@ -791,7 +961,7 @@
       "method": "GET",
       "path": "/api/public/rede/publicacoes/$id/comentarios",
       "file": "src/routes/api/public/rede.publicacoes.$id.comentarios.ts",
-      "summary": "The comments of one post: the chosen best answer first, then oldest to newest.",
+      "summary": "The comments of one post: the chosen best answer first, then oldest to newest. Comments by people the caller blocked are left out.",
       "public": false,
       "input": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -847,15 +1017,25 @@
                     },
                     "name": {
                       "type": "string"
+                    },
+                    "avatarUrl": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
                     "id",
-                    "name"
+                    "name",
+                    "avatarUrl"
                   ],
                   "additionalProperties": false
                 },
                 "mine": {
+                  "type": "boolean"
+                },
+                "anonymous": {
                   "type": "boolean"
                 }
               },
@@ -866,7 +1046,8 @@
                 "best",
                 "createdAt",
                 "author",
-                "mine"
+                "mine",
+                "anonymous"
               ],
               "additionalProperties": false
             }
@@ -935,7 +1116,7 @@
       "method": "GET",
       "path": "/api/public/rede/publicacoes",
       "file": "src/routes/api/public/rede.publicacoes.ts",
-      "summary": "The feed, newest first. `questions` keeps only questions; `communityId`, `savedOnly` and `mineOnly` narrow it. `before` is the createdAt of the last post already shown.",
+      "summary": "The feed, newest first. `questionsOnly` keeps only questions; `communityId`, `savedOnly` and `mineOnly` narrow it. `before` is the createdAt of the last post already shown. With `ranked` the posts come in order of stars (a community's best first) and `offset` is the `next` of the page before. Posts by people the caller blocked are left out.",
       "public": false,
       "input": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -959,6 +1140,14 @@
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "ranked": {
+            "type": "boolean"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2000
           }
         }
       },
@@ -1048,11 +1237,18 @@
                     },
                     "name": {
                       "type": "string"
+                    },
+                    "avatarUrl": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
                     "id",
-                    "name"
+                    "name",
+                    "avatarUrl"
                   ],
                   "additionalProperties": false
                 },
@@ -1063,6 +1259,9 @@
                   "type": "boolean"
                 },
                 "mine": {
+                  "type": "boolean"
+                },
+                "anonymous": {
                   "type": "boolean"
                 }
               },
@@ -1080,7 +1279,8 @@
                 "author",
                 "starred",
                 "saved",
-                "mine"
+                "mine",
+                "anonymous"
               ],
               "additionalProperties": false
             }
@@ -1137,6 +1337,28 @@
       }
     },
     {
+      "name": "removeMyAvatar",
+      "method": "DELETE",
+      "path": "/api/public/perfil/avatar",
+      "file": "src/routes/api/public/perfil.avatar.ts",
+      "summary": "Takes the caller's profile photo off the server; posts show the first letter of the name again.",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "renameCloudFolder",
       "method": "PATCH",
       "path": "/api/public/nuvem/pastas",
@@ -1172,6 +1394,46 @@
         },
         "required": [
           "count"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "reportComment",
+      "method": "POST",
+      "path": "/api/public/rede/comentarios/$id/denuncia",
+      "file": "src/routes/api/public/rede.comentarios.$id.denuncia.ts",
+      "summary": "Reports a comment. The server keeps who reported and who wrote it, to deal with abuse; nobody else sees either.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "reason": {
+            "default": "",
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
         ],
         "additionalProperties": false
       }
@@ -1260,6 +1522,95 @@
       }
     },
     {
+      "name": "setMyAvatar",
+      "method": "PUT",
+      "path": "/api/public/perfil/avatar",
+      "file": "src/routes/api/public/perfil.avatar.ts",
+      "summary": "Makes an uploaded picture the photo shown on the caller's posts and comments, and removes the one before.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "path"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "setMyName",
+      "method": "PUT",
+      "path": "/api/public/perfil/nome",
+      "file": "src/routes/api/public/perfil.nome.ts",
+      "summary": "Changes the name shown on the caller's posts and comments. It is plain text: no phone numbers, which stay private.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "omniaId": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "phone",
+          "omniaId",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "setPostSaved",
       "method": "PUT",
       "path": "/api/public/rede/publicacoes/$id/guardar",
@@ -1340,6 +1691,28 @@
         ],
         "additionalProperties": false
       }
+    },
+    {
+      "name": "unblockAll",
+      "method": "DELETE",
+      "path": "/api/public/rede/bloqueios",
+      "file": "src/routes/api/public/rede.bloqueios.ts",
+      "summary": "Unblocks everyone the caller blocked.",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "additionalProperties": false
+      }
     }
   ],
   "sources": {
@@ -1348,25 +1721,31 @@
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
     "src/lib/api-schemas/nuvem.ts": "sha256:5358d347d0c346421fea2eca4f23997888a3b554ca2e340b943b0ecfaffffeae",
-    "src/lib/api-schemas/rede.ts": "sha256:3878c2e34356cea314bf8cacb9ae692264080c1ef93ca4d8aabaa7d195182ffe",
+    "src/lib/api-schemas/rede.ts": "sha256:42959c981c1c26414a9ec5eee55b1abe133f183d7b195203c2f75f154703494e",
     "src/lib/nuvem.server.ts": "sha256:ded2b1385a044283777ab1fd0c4748eb3821538126b8014348fb91b1e56fe2c4",
-    "src/lib/rede.server.ts": "sha256:94166b9a82ceed58bf99a2aa3c023981e071c0e7a8c0bb39889e0a3a22f5e466",
+    "src/lib/rede.server.ts": "sha256:4a8626ebead5310b7757ed8a6334ceb9c99bf97c724884b545b7594602b61203",
     "src/lib/supabase-auth-api.server.ts": "sha256:c86f204e028cd834405e3e73045f139f12f423650c89774eb2a4857ccac9904e",
     "src/routes/api/public/nuvem.ficheiros.$id.ts": "sha256:25686fb6cf8690604d2d0afa9151585271ee81b13c21d581677868ff5f598903",
     "src/routes/api/public/nuvem.ficheiros.concluir.ts": "sha256:d668433ec7a67a963a31d79b965a857118abfeec2f25eb171a600e7784489a96",
     "src/routes/api/public/nuvem.ficheiros.ts": "sha256:436716d99d02bff8f225a641567795bf72dee25d41bcbac3eb7d8fb40c7c6f48",
     "src/routes/api/public/nuvem.pastas.ts": "sha256:51918b068f62aa53d6c0543a1afb574062027f7b55cba69ac2aa142cdcff42bb",
+    "src/routes/api/public/perfil.avatar.ts": "sha256:4bf9e487aeb9fe606789b20d8af9ceca37b976eb8416553babe078b11054f718",
+    "src/routes/api/public/perfil.nome.ts": "sha256:bd14769238498f4022dd704e12b1fdaf965d6bcd84720be286854cb9bd98f34e",
     "src/routes/api/public/perfil.ts": "sha256:dfef5eb39abeb6e1548ef9d87d2cf1b0881e6b9622bf767d4419406aee21344e",
-    "src/routes/api/public/rede.comentarios.$id.ts": "sha256:eb9123c4fdf73b6a5c6e9ff8145b53fd5e443d6ba273136cffb38a1dc496bdbb",
+    "src/routes/api/public/rede.bloqueios.ts": "sha256:26ca2cadd13b91efea8777f45a507226ee61a88c5c99d1fdd3c572514280efda",
+    "src/routes/api/public/rede.comentarios.$id.bloquear.ts": "sha256:bf659d8a3758609e2cc45d3ed348bd4e5aa0e8c88a7092cd04697a0d23e0c095",
+    "src/routes/api/public/rede.comentarios.$id.denuncia.ts": "sha256:9ed653a678ddde5bfefc150678243029e701cbd997d5d4d860b1274e8dd85e19",
+    "src/routes/api/public/rede.comentarios.$id.ts": "sha256:8807c4c9251354c97167458d4df5fe40c7e772ef488f2e2625eb937aecc09e16",
     "src/routes/api/public/rede.comunidades.$id.ts": "sha256:292d4793dc064f3dd0d0cf10721a20c6d3aac734b90fbcd1826dc90f4d3d1718",
     "src/routes/api/public/rede.comunidades.ts": "sha256:b5446d86f9c31ead48bdae72dedbde2eb2985f70dfb9cc9a15ccf1e9f510e32c",
     "src/routes/api/public/rede.imagem.ts": "sha256:cf5c741134665b22bd7579a07eadca2143a18bbc2e70c4d1a4671e0a06e25766",
-    "src/routes/api/public/rede.publicacoes.$id.comentarios.ts": "sha256:801a1115eca9ec3a68415e8acdc8a90a526e79057600731711011da3201bb56a",
+    "src/routes/api/public/rede.publicacoes.$id.bloquear.ts": "sha256:14c777968f7463970fdc982e097bcd798ac5118f4c595bfd85bf7b0a81fe8353",
+    "src/routes/api/public/rede.publicacoes.$id.comentarios.ts": "sha256:5c371dc510db087cce9d0b43397fadf023314d40b5520dbcb791d33b0cd5cbb7",
     "src/routes/api/public/rede.publicacoes.$id.denuncia.ts": "sha256:309be075362988c4eca4c5e2a54d3f9f043abf4d689069e0ca3dabf4357d349f",
     "src/routes/api/public/rede.publicacoes.$id.estrela.ts": "sha256:9bc82c350470797deec0720df2a3ad2873ff895682c6002283fad53104d69b72",
     "src/routes/api/public/rede.publicacoes.$id.guardar.ts": "sha256:abdd7aea1229464db8c6d4821b8df184e949534d0c8d9a294d025586b70f43b2",
-    "src/routes/api/public/rede.publicacoes.$id.ts": "sha256:94f31fc81e5291ffd2801c5b4e05718733592612f492ad817cd459982591995d",
-    "src/routes/api/public/rede.publicacoes.ts": "sha256:8534cb7d3aea46294d407ac759777273494abfc5bed6e6ff4ce847fb72596766",
+    "src/routes/api/public/rede.publicacoes.$id.ts": "sha256:c56fd1f3a5ccb783ec6356907ed03a29ed93fc8a93a4dc630cafbc21a5439b62",
+    "src/routes/api/public/rede.publicacoes.ts": "sha256:5921c8f4b6d6caa25c8715edc51b0ba2ec2d5ce00efae7173cd74559610e9c70",
     "src/routes/api/public/version.ts": "sha256:a0e9680baf0700f6716d068920d21c470034b70aa4461ab38f1d02f25bf5c49b"
   }
 }

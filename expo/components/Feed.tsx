@@ -1,6 +1,6 @@
 import { useFocusEffect, router } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { type ReactElement, useCallback, useRef, useState } from "react";
+import { type ReactElement, useCallback, useEffect, useRef, useState } from "react";
 import { FlatList, Pressable, RefreshControl, Text, View } from "react-native";
 
 import { Loading } from "@/components/Loading";
@@ -8,11 +8,11 @@ import { PostCard } from "@/components/PostCard";
 import { useAccount } from "@/lib/account";
 import * as api from "@/lib/api.gen";
 import { glyph, useSurface } from "@/lib/folders";
-import { errorText, type Post, rememberPosts } from "@/lib/social";
+import { errorText, onBlocked, type Post, rememberPosts } from "@/lib/social";
 import { useTabInsets } from "@/lib/tabInsets";
 import { space } from "@/lib/theme";
 
-export type FeedFilter = { questionsOnly?: boolean; communityId?: string; savedOnly?: boolean; mineOnly?: boolean };
+export type FeedFilter = { questionsOnly?: boolean; communityId?: string; savedOnly?: boolean; mineOnly?: boolean; /** Best first, by stars, instead of newest first: how a community lifts good posts. */ ranked?: boolean };
 
 /** A list of posts from the server, newest first, that loads more as you reach the end and refreshes when pulled. */
 export function Feed({ filter, header, empty, tabBar = true }: { filter: FeedFilter; header?: ReactElement; empty: string; tabBar?: boolean }) {
@@ -33,7 +33,8 @@ export function Feed({ filter, header, empty, tabBar = true }: { filter: FeedFil
       if (busy.current) return;
       busy.current = true;
       try {
-        const page = await api.listPosts({ ...filter, ...(reset || !next ? {} : { before: next }) });
+        const more = reset || !next ? {} : filter.ranked ? { offset: Number(next) } : { before: next };
+        const page = await api.listPosts({ ...filter, ...more });
         rememberPosts(page.posts);
         setList((old) => (reset || !old ? page.posts : [...old, ...page.posts.filter((p) => !old.some((o) => o.id === p.id))]));
         setNext(page.next);
@@ -49,6 +50,9 @@ export function Feed({ filter, header, empty, tabBar = true }: { filter: FeedFil
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [key, next],
   );
+
+  // Someone was blocked: the list is read again, now without that person.
+  useEffect(() => onBlocked(() => void load(true)), [load]);
 
   // Back on this page (after publishing or commenting) the list is read again, quietly.
   useFocusEffect(

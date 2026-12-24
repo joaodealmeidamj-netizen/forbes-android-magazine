@@ -4,7 +4,9 @@ import { SymbolView } from "expo-symbols";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { Loading } from "@/components/Loading";
-import { signOut, useAccount } from "@/lib/account";
+import { setDisplayName, signOut, useAccount } from "@/lib/account";
+import * as api from "@/lib/api.gen";
+import { errorText } from "@/lib/social";
 import { pickAvatar, removeAvatar, useAvatar } from "@/lib/avatar";
 import { useUnreadCount } from "@/lib/alerts";
 import { useCloud } from "@/lib/cloud";
@@ -19,7 +21,7 @@ import { space } from "@/lib/theme";
 const PURPLE = "#7a78dc";
 const RED = "#d64545";
 
-type Row = { title: string; subtitle?: string; icon: Glyph; href?: "/privacidade" | "/politica" | "/nuvem" | "/ficheiros" | "/notificacoes"; info?: InfoId };
+type Row = { title: string; subtitle?: string; icon: Glyph; href?: "/privacidade" | "/politica" | "/nuvem" | "/ficheiros" | "/notificacoes"; info?: InfoId; act?: "blocked" };
 
 const services: Row[] = [
   { title: "Omnia Cloud", subtitle: "Sincronização e cópias de segurança", icon: glyph("cloud", "cloud"), href: "/nuvem" },
@@ -28,6 +30,7 @@ const services: Row[] = [
 
 const settings: Row[] = [
   { title: "Notificações", icon: glyph("bell", "notifications"), href: "/notificacoes" },
+  { title: "Pessoas bloqueadas", icon: glyph("hand.raised", "block"), act: "blocked" },
   { title: "Privacidade e segurança", icon: glyph("checkmark.shield", "verified_user"), href: "/privacidade" },
   { title: "Idioma e região", icon: glyph("globe", "language"), info: "idioma" },
   { title: "Ajuda e suporte", icon: glyph("questionmark.circle", "help"), info: "ajuda" },
@@ -122,13 +125,41 @@ export default function PerfilScreen() {
     pickAvatar().catch(() =>
       showPanel({ icon: glyph("exclamationmark.triangle", "warning"), title: "Não foi possível mudar a fotografia", text: "Tenta outra vez com outra imagem." }),
     );
+  const changeName = () =>
+    showPanel({
+      icon: glyph("person", "person"),
+      title: "Nome nas publicações",
+      text: "É o nome que os outros leem nas tuas publicações e comentários. É só texto: ninguém lhe toca para ver um perfil, e o teu telefone e o teu ID Omnia nunca aparecem.",
+      input: {
+        initial: account?.name,
+        placeholder: "O teu nome",
+        label: "Guardar",
+        onSubmit: (name) =>
+          void setDisplayName(name).catch((e) => showPanel({ icon: glyph("exclamationmark.triangle", "warning"), title: "Não foi possível mudar o nome", text: errorText(e) })),
+      },
+    });
+  const manageBlocked = () => {
+    tick();
+    api
+      .getBlockedCount()
+      .then(({ count }) =>
+        showPanel({
+          icon: glyph("hand.raised", "block"),
+          title: "Pessoas bloqueadas",
+          text: count === 0 ? "Não bloqueaste ninguém." : `Bloqueaste ${count} ${count === 1 ? "pessoa" : "pessoas"}. Os nomes não se mostram: a Omnia não tem perfis e algumas pessoas são anónimas.`,
+          choices: count === 0 ? [] : [{ label: "Desbloquear todas", danger: true, onPress: () => void api.unblockAll().catch((e) => showPanel({ icon: glyph("exclamationmark.triangle", "warning"), title: "Não foi possível desbloquear", text: errorText(e) })) }],
+        }),
+      )
+      .catch((e) => showPanel({ icon: glyph("exclamationmark.triangle", "warning"), title: "Não foi possível ver", text: errorText(e) }));
+  };
   const editProfile = () => {
     tick();
     showPanel({
       icon: glyph("person", "person"),
-      title: "Fotografia de perfil",
-      text: "Escolhe uma imagem do telefone para ser a tua fotografia.",
+      title: "Perfil",
+      text: "A fotografia fica só no teu telefone. O nome é o que aparece nas tuas publicações.",
       choices: [
+        ...(signedIn ? [{ label: "Mudar o nome nas publicações", onPress: changeName }] : []),
         { label: avatar ? "Escolher outra fotografia" : "Escolher fotografia", onPress: () => void choosePhoto() },
         ...(avatar ? [{ label: "Remover fotografia", danger: true, onPress: () => void removeAvatar() }] : []),
       ],
@@ -159,6 +190,7 @@ export default function PerfilScreen() {
           accessibilityRole="button"
           accessibilityLabel={row.title}
           onPress={() => {
+            if (row.act === "blocked") return manageBlocked();
             if (!row.href) return row.info && explain(row.info)();
             tick();
             router.push(row.href);

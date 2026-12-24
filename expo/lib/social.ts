@@ -149,12 +149,77 @@ export function report(post: Post) {
   });
 }
 
+const blockedListeners = new Set<() => void>();
+/** Called when the person blocks someone, so the lists that are open can read again without that person. */
+export function onBlocked(listener: () => void) {
+  blockedListeners.add(listener);
+  return () => void blockedListeners.delete(listener);
+}
+
+function confirmBlock(run: () => Promise<unknown>, done?: () => void) {
+  if (!needsAccount("bloquear")) return;
+  showPanel({
+    icon: glyph("hand.raised", "block"),
+    title: "Bloquear esta pessoa?",
+    text: "Deixas de ver o que esta pessoa publica e comenta, mesmo que seja anónima. Ela não é avisada. Podes desbloquear em Perfil, Pessoas bloqueadas.",
+    choices: [
+      {
+        label: "Bloquear",
+        danger: true,
+        onPress: () =>
+          void run()
+            .then(() => {
+              blockedListeners.forEach((l) => l());
+              done?.();
+              showPanel({ icon: glyph("checkmark.circle", "check_circle"), title: "Pessoa bloqueada", text: "Já não vês o que ela escreve." });
+            })
+            .catch((e) => fail("Não foi possível bloquear", e)),
+      },
+    ],
+  });
+}
+
+/** Blocks whoever wrote the post; the phone never learns who that is. */
+export function blockPostAuthor(post: Post, done?: () => void) {
+  confirmBlock(() => api.blockPostAuthor({ id: post.id }), () => {
+    forgetPost(post.id);
+    done?.();
+  });
+}
+
+export function blockCommentAuthor(comment: PostComment, done?: () => void) {
+  confirmBlock(() => api.blockCommentAuthor({ id: comment.id }), done);
+}
+
+export function reportComment(comment: PostComment) {
+  if (!needsAccount("denunciar")) return;
+  showPanel({
+    icon: glyph("flag", "flag"),
+    title: "Denunciar comentário",
+    text: "Diz-nos o que está errado. Ninguém vê quem denunciou.",
+    input: {
+      placeholder: "Motivo (opcional)",
+      label: "Denunciar",
+      onSubmit: (reason) =>
+        void api
+          .reportComment({ id: comment.id, reason })
+          .then(() => showPanel({ icon: glyph("checkmark.circle", "check_circle"), title: "Obrigado", text: "Recebemos a tua denúncia." }))
+          .catch((e) => fail("Não foi possível denunciar", e)),
+    },
+  });
+}
+
 /** The three-dots menu of a post. */
 export function postMenu(post: Post, done?: () => void) {
   showPanel({
     icon: glyph("ellipsis", "more_horiz"),
     title: post.title ?? "Publicação",
-    text: `De ${post.author.name}`,
-    choices: post.mine ? [{ label: "Eliminar", danger: true, onPress: () => confirmDelete(post, done) }] : [{ label: "Denunciar", danger: true, onPress: () => report(post) }],
+    text: post.author.name,
+    choices: post.mine
+      ? [{ label: "Eliminar", danger: true, onPress: () => confirmDelete(post, done) }]
+      : [
+          { label: "Denunciar", danger: true, onPress: () => report(post) },
+          { label: "Bloquear esta pessoa", danger: true, onPress: () => blockPostAuthor(post, done) },
+        ],
   });
 }

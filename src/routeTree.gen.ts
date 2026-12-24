@@ -14,6 +14,9 @@ import { Route as ApiPublicPerfilRouteImport } from './routes/api/public/perfil'
 import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
 import { Route as ApiPublicNuvemFicheirosRouteImport } from './routes/api/public/nuvem.ficheiros'
 import { Route as ApiPublicNuvemPastasRouteImport } from './routes/api/public/nuvem.pastas'
+import { Route as ApiPublicPerfilAvatarRouteImport } from './routes/api/public/perfil.avatar'
+import { Route as ApiPublicPerfilNomeRouteImport } from './routes/api/public/perfil.nome'
+import { Route as ApiPublicRedeBloqueiosRouteImport } from './routes/api/public/rede.bloqueios'
 import { Route as ApiPublicRedeComunidadesRouteImport } from './routes/api/public/rede.comunidades'
 import { Route as ApiPublicRedeImagemRouteImport } from './routes/api/public/rede.imagem'
 import { Route as ApiPublicRedePublicacoesRouteImport } from './routes/api/public/rede.publicacoes'
@@ -22,6 +25,9 @@ import { Route as ApiPublicNuvemFicheirosConcluirRouteImport } from './routes/ap
 import { Route as ApiPublicRedeComentariosIdRouteImport } from './routes/api/public/rede.comentarios.$id'
 import { Route as ApiPublicRedeComunidadesIdRouteImport } from './routes/api/public/rede.comunidades.$id'
 import { Route as ApiPublicRedePublicacoesIdRouteImport } from './routes/api/public/rede.publicacoes.$id'
+import { Route as ApiPublicRedeComentariosIdBloquearRouteImport } from './routes/api/public/rede.comentarios.$id.bloquear'
+import { Route as ApiPublicRedeComentariosIdDenunciaRouteImport } from './routes/api/public/rede.comentarios.$id.denuncia'
+import { Route as ApiPublicRedePublicacoesIdBloquearRouteImport } from './routes/api/public/rede.publicacoes.$id.bloquear'
 import { Route as ApiPublicRedePublicacoesIdComentariosRouteImport } from './routes/api/public/rede.publicacoes.$id.comentarios'
 import { Route as ApiPublicRedePublicacoesIdDenunciaRouteImport } from './routes/api/public/rede.publicacoes.$id.denuncia'
 import { Route as ApiPublicRedePublicacoesIdEstrelaRouteImport } from './routes/api/public/rede.publicacoes.$id.estrela'
@@ -50,6 +56,21 @@ const ApiPublicNuvemFicheirosRoute = ApiPublicNuvemFicheirosRouteImport.update({
 const ApiPublicNuvemPastasRoute = ApiPublicNuvemPastasRouteImport.update({
   id: '/api/public/nuvem/pastas',
   path: '/api/public/nuvem/pastas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPerfilAvatarRoute = ApiPublicPerfilAvatarRouteImport.update({
+  id: '/avatar',
+  path: '/avatar',
+  getParentRoute: () => ApiPublicPerfilRoute,
+} as any)
+const ApiPublicPerfilNomeRoute = ApiPublicPerfilNomeRouteImport.update({
+  id: '/nome',
+  path: '/nome',
+  getParentRoute: () => ApiPublicPerfilRoute,
+} as any)
+const ApiPublicRedeBloqueiosRoute = ApiPublicRedeBloqueiosRouteImport.update({
+  id: '/api/public/rede/bloqueios',
+  path: '/api/public/rede/bloqueios',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicRedeComunidadesRoute =
@@ -99,6 +120,24 @@ const ApiPublicRedePublicacoesIdRoute =
     path: '/$id',
     getParentRoute: () => ApiPublicRedePublicacoesRoute,
   } as any)
+const ApiPublicRedeComentariosIdBloquearRoute =
+  ApiPublicRedeComentariosIdBloquearRouteImport.update({
+    id: '/bloquear',
+    path: '/bloquear',
+    getParentRoute: () => ApiPublicRedeComentariosIdRoute,
+  } as any)
+const ApiPublicRedeComentariosIdDenunciaRoute =
+  ApiPublicRedeComentariosIdDenunciaRouteImport.update({
+    id: '/denuncia',
+    path: '/denuncia',
+    getParentRoute: () => ApiPublicRedeComentariosIdRoute,
+  } as any)
+const ApiPublicRedePublicacoesIdBloquearRoute =
+  ApiPublicRedePublicacoesIdBloquearRouteImport.update({
+    id: '/bloquear',
+    path: '/bloquear',
+    getParentRoute: () => ApiPublicRedePublicacoesIdRoute,
+  } as any)
 const ApiPublicRedePublicacoesIdComentariosRoute =
   ApiPublicRedePublicacoesIdComentariosRouteImport.update({
     id: '/comentarios',
@@ -126,18 +165,24 @@ const ApiPublicRedePublicacoesIdGuardarRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/api/public/perfil': typeof ApiPublicPerfilRoute
+  '/api/public/perfil': typeof ApiPublicPerfilRouteWithChildren
   '/api/public/version': typeof ApiPublicVersionRoute
   '/api/public/nuvem/ficheiros': typeof ApiPublicNuvemFicheirosRouteWithChildren
   '/api/public/nuvem/pastas': typeof ApiPublicNuvemPastasRoute
+  '/api/public/perfil/avatar': typeof ApiPublicPerfilAvatarRoute
+  '/api/public/perfil/nome': typeof ApiPublicPerfilNomeRoute
+  '/api/public/rede/bloqueios': typeof ApiPublicRedeBloqueiosRoute
   '/api/public/rede/comunidades': typeof ApiPublicRedeComunidadesRouteWithChildren
   '/api/public/rede/imagem': typeof ApiPublicRedeImagemRoute
   '/api/public/rede/publicacoes': typeof ApiPublicRedePublicacoesRouteWithChildren
   '/api/public/nuvem/ficheiros/$id': typeof ApiPublicNuvemFicheirosIdRoute
   '/api/public/nuvem/ficheiros/concluir': typeof ApiPublicNuvemFicheirosConcluirRoute
-  '/api/public/rede/comentarios/$id': typeof ApiPublicRedeComentariosIdRoute
+  '/api/public/rede/comentarios/$id': typeof ApiPublicRedeComentariosIdRouteWithChildren
   '/api/public/rede/comunidades/$id': typeof ApiPublicRedeComunidadesIdRoute
   '/api/public/rede/publicacoes/$id': typeof ApiPublicRedePublicacoesIdRouteWithChildren
+  '/api/public/rede/comentarios/$id/bloquear': typeof ApiPublicRedeComentariosIdBloquearRoute
+  '/api/public/rede/comentarios/$id/denuncia': typeof ApiPublicRedeComentariosIdDenunciaRoute
+  '/api/public/rede/publicacoes/$id/bloquear': typeof ApiPublicRedePublicacoesIdBloquearRoute
   '/api/public/rede/publicacoes/$id/comentarios': typeof ApiPublicRedePublicacoesIdComentariosRoute
   '/api/public/rede/publicacoes/$id/denuncia': typeof ApiPublicRedePublicacoesIdDenunciaRoute
   '/api/public/rede/publicacoes/$id/estrela': typeof ApiPublicRedePublicacoesIdEstrelaRoute
@@ -145,18 +190,24 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/api/public/perfil': typeof ApiPublicPerfilRoute
+  '/api/public/perfil': typeof ApiPublicPerfilRouteWithChildren
   '/api/public/version': typeof ApiPublicVersionRoute
   '/api/public/nuvem/ficheiros': typeof ApiPublicNuvemFicheirosRouteWithChildren
   '/api/public/nuvem/pastas': typeof ApiPublicNuvemPastasRoute
+  '/api/public/perfil/avatar': typeof ApiPublicPerfilAvatarRoute
+  '/api/public/perfil/nome': typeof ApiPublicPerfilNomeRoute
+  '/api/public/rede/bloqueios': typeof ApiPublicRedeBloqueiosRoute
   '/api/public/rede/comunidades': typeof ApiPublicRedeComunidadesRouteWithChildren
   '/api/public/rede/imagem': typeof ApiPublicRedeImagemRoute
   '/api/public/rede/publicacoes': typeof ApiPublicRedePublicacoesRouteWithChildren
   '/api/public/nuvem/ficheiros/$id': typeof ApiPublicNuvemFicheirosIdRoute
   '/api/public/nuvem/ficheiros/concluir': typeof ApiPublicNuvemFicheirosConcluirRoute
-  '/api/public/rede/comentarios/$id': typeof ApiPublicRedeComentariosIdRoute
+  '/api/public/rede/comentarios/$id': typeof ApiPublicRedeComentariosIdRouteWithChildren
   '/api/public/rede/comunidades/$id': typeof ApiPublicRedeComunidadesIdRoute
   '/api/public/rede/publicacoes/$id': typeof ApiPublicRedePublicacoesIdRouteWithChildren
+  '/api/public/rede/comentarios/$id/bloquear': typeof ApiPublicRedeComentariosIdBloquearRoute
+  '/api/public/rede/comentarios/$id/denuncia': typeof ApiPublicRedeComentariosIdDenunciaRoute
+  '/api/public/rede/publicacoes/$id/bloquear': typeof ApiPublicRedePublicacoesIdBloquearRoute
   '/api/public/rede/publicacoes/$id/comentarios': typeof ApiPublicRedePublicacoesIdComentariosRoute
   '/api/public/rede/publicacoes/$id/denuncia': typeof ApiPublicRedePublicacoesIdDenunciaRoute
   '/api/public/rede/publicacoes/$id/estrela': typeof ApiPublicRedePublicacoesIdEstrelaRoute
@@ -165,18 +216,24 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/api/public/perfil': typeof ApiPublicPerfilRoute
+  '/api/public/perfil': typeof ApiPublicPerfilRouteWithChildren
   '/api/public/version': typeof ApiPublicVersionRoute
   '/api/public/nuvem/ficheiros': typeof ApiPublicNuvemFicheirosRouteWithChildren
   '/api/public/nuvem/pastas': typeof ApiPublicNuvemPastasRoute
+  '/api/public/perfil/avatar': typeof ApiPublicPerfilAvatarRoute
+  '/api/public/perfil/nome': typeof ApiPublicPerfilNomeRoute
+  '/api/public/rede/bloqueios': typeof ApiPublicRedeBloqueiosRoute
   '/api/public/rede/comunidades': typeof ApiPublicRedeComunidadesRouteWithChildren
   '/api/public/rede/imagem': typeof ApiPublicRedeImagemRoute
   '/api/public/rede/publicacoes': typeof ApiPublicRedePublicacoesRouteWithChildren
   '/api/public/nuvem/ficheiros/$id': typeof ApiPublicNuvemFicheirosIdRoute
   '/api/public/nuvem/ficheiros/concluir': typeof ApiPublicNuvemFicheirosConcluirRoute
-  '/api/public/rede/comentarios/$id': typeof ApiPublicRedeComentariosIdRoute
+  '/api/public/rede/comentarios/$id': typeof ApiPublicRedeComentariosIdRouteWithChildren
   '/api/public/rede/comunidades/$id': typeof ApiPublicRedeComunidadesIdRoute
   '/api/public/rede/publicacoes/$id': typeof ApiPublicRedePublicacoesIdRouteWithChildren
+  '/api/public/rede/comentarios/$id/bloquear': typeof ApiPublicRedeComentariosIdBloquearRoute
+  '/api/public/rede/comentarios/$id/denuncia': typeof ApiPublicRedeComentariosIdDenunciaRoute
+  '/api/public/rede/publicacoes/$id/bloquear': typeof ApiPublicRedePublicacoesIdBloquearRoute
   '/api/public/rede/publicacoes/$id/comentarios': typeof ApiPublicRedePublicacoesIdComentariosRoute
   '/api/public/rede/publicacoes/$id/denuncia': typeof ApiPublicRedePublicacoesIdDenunciaRoute
   '/api/public/rede/publicacoes/$id/estrela': typeof ApiPublicRedePublicacoesIdEstrelaRoute
@@ -190,6 +247,9 @@ export interface FileRouteTypes {
     | '/api/public/version'
     | '/api/public/nuvem/ficheiros'
     | '/api/public/nuvem/pastas'
+    | '/api/public/perfil/avatar'
+    | '/api/public/perfil/nome'
+    | '/api/public/rede/bloqueios'
     | '/api/public/rede/comunidades'
     | '/api/public/rede/imagem'
     | '/api/public/rede/publicacoes'
@@ -198,6 +258,9 @@ export interface FileRouteTypes {
     | '/api/public/rede/comentarios/$id'
     | '/api/public/rede/comunidades/$id'
     | '/api/public/rede/publicacoes/$id'
+    | '/api/public/rede/comentarios/$id/bloquear'
+    | '/api/public/rede/comentarios/$id/denuncia'
+    | '/api/public/rede/publicacoes/$id/bloquear'
     | '/api/public/rede/publicacoes/$id/comentarios'
     | '/api/public/rede/publicacoes/$id/denuncia'
     | '/api/public/rede/publicacoes/$id/estrela'
@@ -209,6 +272,9 @@ export interface FileRouteTypes {
     | '/api/public/version'
     | '/api/public/nuvem/ficheiros'
     | '/api/public/nuvem/pastas'
+    | '/api/public/perfil/avatar'
+    | '/api/public/perfil/nome'
+    | '/api/public/rede/bloqueios'
     | '/api/public/rede/comunidades'
     | '/api/public/rede/imagem'
     | '/api/public/rede/publicacoes'
@@ -217,6 +283,9 @@ export interface FileRouteTypes {
     | '/api/public/rede/comentarios/$id'
     | '/api/public/rede/comunidades/$id'
     | '/api/public/rede/publicacoes/$id'
+    | '/api/public/rede/comentarios/$id/bloquear'
+    | '/api/public/rede/comentarios/$id/denuncia'
+    | '/api/public/rede/publicacoes/$id/bloquear'
     | '/api/public/rede/publicacoes/$id/comentarios'
     | '/api/public/rede/publicacoes/$id/denuncia'
     | '/api/public/rede/publicacoes/$id/estrela'
@@ -228,6 +297,9 @@ export interface FileRouteTypes {
     | '/api/public/version'
     | '/api/public/nuvem/ficheiros'
     | '/api/public/nuvem/pastas'
+    | '/api/public/perfil/avatar'
+    | '/api/public/perfil/nome'
+    | '/api/public/rede/bloqueios'
     | '/api/public/rede/comunidades'
     | '/api/public/rede/imagem'
     | '/api/public/rede/publicacoes'
@@ -236,6 +308,9 @@ export interface FileRouteTypes {
     | '/api/public/rede/comentarios/$id'
     | '/api/public/rede/comunidades/$id'
     | '/api/public/rede/publicacoes/$id'
+    | '/api/public/rede/comentarios/$id/bloquear'
+    | '/api/public/rede/comentarios/$id/denuncia'
+    | '/api/public/rede/publicacoes/$id/bloquear'
     | '/api/public/rede/publicacoes/$id/comentarios'
     | '/api/public/rede/publicacoes/$id/denuncia'
     | '/api/public/rede/publicacoes/$id/estrela'
@@ -244,14 +319,15 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  ApiPublicPerfilRoute: typeof ApiPublicPerfilRoute
+  ApiPublicPerfilRoute: typeof ApiPublicPerfilRouteWithChildren
   ApiPublicVersionRoute: typeof ApiPublicVersionRoute
   ApiPublicNuvemFicheirosRoute: typeof ApiPublicNuvemFicheirosRouteWithChildren
   ApiPublicNuvemPastasRoute: typeof ApiPublicNuvemPastasRoute
+  ApiPublicRedeBloqueiosRoute: typeof ApiPublicRedeBloqueiosRoute
   ApiPublicRedeComunidadesRoute: typeof ApiPublicRedeComunidadesRouteWithChildren
   ApiPublicRedeImagemRoute: typeof ApiPublicRedeImagemRoute
   ApiPublicRedePublicacoesRoute: typeof ApiPublicRedePublicacoesRouteWithChildren
-  ApiPublicRedeComentariosIdRoute: typeof ApiPublicRedeComentariosIdRoute
+  ApiPublicRedeComentariosIdRoute: typeof ApiPublicRedeComentariosIdRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -289,6 +365,27 @@ declare module '@tanstack/react-router' {
       path: '/api/public/nuvem/pastas'
       fullPath: '/api/public/nuvem/pastas'
       preLoaderRoute: typeof ApiPublicNuvemPastasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/perfil/avatar': {
+      id: '/api/public/perfil/avatar'
+      path: '/avatar'
+      fullPath: '/api/public/perfil/avatar'
+      preLoaderRoute: typeof ApiPublicPerfilAvatarRouteImport
+      parentRoute: typeof ApiPublicPerfilRoute
+    }
+    '/api/public/perfil/nome': {
+      id: '/api/public/perfil/nome'
+      path: '/nome'
+      fullPath: '/api/public/perfil/nome'
+      preLoaderRoute: typeof ApiPublicPerfilNomeRouteImport
+      parentRoute: typeof ApiPublicPerfilRoute
+    }
+    '/api/public/rede/bloqueios': {
+      id: '/api/public/rede/bloqueios'
+      path: '/api/public/rede/bloqueios'
+      fullPath: '/api/public/rede/bloqueios'
+      preLoaderRoute: typeof ApiPublicRedeBloqueiosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/rede/comunidades': {
@@ -347,6 +444,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicRedePublicacoesIdRouteImport
       parentRoute: typeof ApiPublicRedePublicacoesRoute
     }
+    '/api/public/rede/comentarios/$id/bloquear': {
+      id: '/api/public/rede/comentarios/$id/bloquear'
+      path: '/bloquear'
+      fullPath: '/api/public/rede/comentarios/$id/bloquear'
+      preLoaderRoute: typeof ApiPublicRedeComentariosIdBloquearRouteImport
+      parentRoute: typeof ApiPublicRedeComentariosIdRoute
+    }
+    '/api/public/rede/comentarios/$id/denuncia': {
+      id: '/api/public/rede/comentarios/$id/denuncia'
+      path: '/denuncia'
+      fullPath: '/api/public/rede/comentarios/$id/denuncia'
+      preLoaderRoute: typeof ApiPublicRedeComentariosIdDenunciaRouteImport
+      parentRoute: typeof ApiPublicRedeComentariosIdRoute
+    }
+    '/api/public/rede/publicacoes/$id/bloquear': {
+      id: '/api/public/rede/publicacoes/$id/bloquear'
+      path: '/bloquear'
+      fullPath: '/api/public/rede/publicacoes/$id/bloquear'
+      preLoaderRoute: typeof ApiPublicRedePublicacoesIdBloquearRouteImport
+      parentRoute: typeof ApiPublicRedePublicacoesIdRoute
+    }
     '/api/public/rede/publicacoes/$id/comentarios': {
       id: '/api/public/rede/publicacoes/$id/comentarios'
       path: '/comentarios'
@@ -377,6 +495,20 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface ApiPublicPerfilRouteChildren {
+  ApiPublicPerfilAvatarRoute: typeof ApiPublicPerfilAvatarRoute
+  ApiPublicPerfilNomeRoute: typeof ApiPublicPerfilNomeRoute
+}
+
+const ApiPublicPerfilRouteChildren: ApiPublicPerfilRouteChildren = {
+  ApiPublicPerfilAvatarRoute: ApiPublicPerfilAvatarRoute,
+  ApiPublicPerfilNomeRoute: ApiPublicPerfilNomeRoute,
+}
+
+const ApiPublicPerfilRouteWithChildren = ApiPublicPerfilRoute._addFileChildren(
+  ApiPublicPerfilRouteChildren,
+)
 
 interface ApiPublicNuvemFicheirosRouteChildren {
   ApiPublicNuvemFicheirosIdRoute: typeof ApiPublicNuvemFicheirosIdRoute
@@ -409,6 +541,7 @@ const ApiPublicRedeComunidadesRouteWithChildren =
   )
 
 interface ApiPublicRedePublicacoesIdRouteChildren {
+  ApiPublicRedePublicacoesIdBloquearRoute: typeof ApiPublicRedePublicacoesIdBloquearRoute
   ApiPublicRedePublicacoesIdComentariosRoute: typeof ApiPublicRedePublicacoesIdComentariosRoute
   ApiPublicRedePublicacoesIdDenunciaRoute: typeof ApiPublicRedePublicacoesIdDenunciaRoute
   ApiPublicRedePublicacoesIdEstrelaRoute: typeof ApiPublicRedePublicacoesIdEstrelaRoute
@@ -417,6 +550,8 @@ interface ApiPublicRedePublicacoesIdRouteChildren {
 
 const ApiPublicRedePublicacoesIdRouteChildren: ApiPublicRedePublicacoesIdRouteChildren =
   {
+    ApiPublicRedePublicacoesIdBloquearRoute:
+      ApiPublicRedePublicacoesIdBloquearRoute,
     ApiPublicRedePublicacoesIdComentariosRoute:
       ApiPublicRedePublicacoesIdComentariosRoute,
     ApiPublicRedePublicacoesIdDenunciaRoute:
@@ -447,16 +582,35 @@ const ApiPublicRedePublicacoesRouteWithChildren =
     ApiPublicRedePublicacoesRouteChildren,
   )
 
+interface ApiPublicRedeComentariosIdRouteChildren {
+  ApiPublicRedeComentariosIdBloquearRoute: typeof ApiPublicRedeComentariosIdBloquearRoute
+  ApiPublicRedeComentariosIdDenunciaRoute: typeof ApiPublicRedeComentariosIdDenunciaRoute
+}
+
+const ApiPublicRedeComentariosIdRouteChildren: ApiPublicRedeComentariosIdRouteChildren =
+  {
+    ApiPublicRedeComentariosIdBloquearRoute:
+      ApiPublicRedeComentariosIdBloquearRoute,
+    ApiPublicRedeComentariosIdDenunciaRoute:
+      ApiPublicRedeComentariosIdDenunciaRoute,
+  }
+
+const ApiPublicRedeComentariosIdRouteWithChildren =
+  ApiPublicRedeComentariosIdRoute._addFileChildren(
+    ApiPublicRedeComentariosIdRouteChildren,
+  )
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  ApiPublicPerfilRoute: ApiPublicPerfilRoute,
+  ApiPublicPerfilRoute: ApiPublicPerfilRouteWithChildren,
   ApiPublicVersionRoute: ApiPublicVersionRoute,
   ApiPublicNuvemFicheirosRoute: ApiPublicNuvemFicheirosRouteWithChildren,
   ApiPublicNuvemPastasRoute: ApiPublicNuvemPastasRoute,
+  ApiPublicRedeBloqueiosRoute: ApiPublicRedeBloqueiosRoute,
   ApiPublicRedeComunidadesRoute: ApiPublicRedeComunidadesRouteWithChildren,
   ApiPublicRedeImagemRoute: ApiPublicRedeImagemRoute,
   ApiPublicRedePublicacoesRoute: ApiPublicRedePublicacoesRouteWithChildren,
-  ApiPublicRedeComentariosIdRoute: ApiPublicRedeComentariosIdRoute,
+  ApiPublicRedeComentariosIdRoute: ApiPublicRedeComentariosIdRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

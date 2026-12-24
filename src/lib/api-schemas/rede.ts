@@ -6,7 +6,13 @@ import { z } from "zod/v4";
 export const PostType = z.enum(["photo", "article", "question"]);
 export type PostType = z.infer<typeof PostType>;
 
-export const Author = z.object({ id: z.uuid(), name: z.string() });
+// `id` is not the person: it is a code made for this one post or comment, so nothing ties two posts to one person.
+// The Omnia has no profile pages: the name and the photo are only shown, never opened. A photo's address is a random
+// name, so it says nothing about the person either.
+export const Author = z.object({ id: z.uuid(), name: z.string(), avatarUrl: z.string().nullable() });
+
+/** What the phone shows in place of the name when someone publishes as anonymous. */
+export const ANONYMOUS_NAME = "Anónimo";
 
 export const Post = z.object({
   id: z.uuid(),
@@ -23,6 +29,7 @@ export const Post = z.object({
   starred: z.boolean(),
   saved: z.boolean(),
   mine: z.boolean(),
+  anonymous: z.boolean(),
 });
 
 export const Comment = z.object({
@@ -33,6 +40,7 @@ export const Comment = z.object({
   createdAt: z.iso.datetime({ offset: true }),
   author: Author,
   mine: z.boolean(),
+  anonymous: z.boolean(),
 });
 
 export const Community = z.object({
@@ -49,11 +57,13 @@ export const CommunityName = z
   .toLowerCase()
   .regex(/^[a-z0-9-]{3,30}$/, "O nome tem de ter 3 a 30 letras minúsculas, números ou hífen.");
 
+// `autor` is not here on purpose: the phone's database access cannot read who wrote a post. Only the server reads it.
 export const POST_COLUMNS =
   "id, tipo, titulo, texto, imagem_caminho, comunidade_id, resolvida, estrelas_total, comentarios_total, criado_em, anonimo";
 
 export type PostRow = {
   id: string;
+  anonimo: boolean;
   tipo: string;
   titulo: string | null;
   texto: string;
@@ -63,15 +73,7 @@ export type PostRow = {
   estrelas_total: number;
   comentarios_total: number;
   criado_em: string;
-  anonimo: boolean;
 };
-
-/** Who an anonymous post or comment is shown as: never the real person. */
-export const ANONYMOUS = { id: "00000000-0000-0000-0000-000000000000", name: "Anónimo" } as const;
-
-/** The author the phone gets: the real one, or nobody when the writer chose to be anonymous. */
-export const shownAuthor = (anonymous: boolean, id: string | undefined, name: string | undefined) =>
-  anonymous || !id ? ANONYMOUS : { id, name: name ?? "Utilizador" };
 
 /** Postgres writes "2026-01-01T10:00:00.123456+00:00"; the phone gets a plain ISO date. */
 export const iso = (value: string) => new Date(value).toISOString();

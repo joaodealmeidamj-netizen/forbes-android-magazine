@@ -3,10 +3,11 @@ import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { Pressable, Text, View } from "react-native";
 
+import { Avatar } from "@/components/Avatar";
 import { timeAgo } from "@/lib/alerts";
 import { glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
-import { type Post, postMenu, toggleSave, toggleStar, usePost } from "@/lib/social";
+import { blockPostAuthor, type Post, postMenu, report, toggleSave, toggleStar, usePost } from "@/lib/social";
 import { space } from "@/lib/theme";
 
 const STAR = "#f0a020";
@@ -19,13 +20,11 @@ const icons = {
   save: glyph("bookmark", "bookmark_border"),
   saveOn: glyph("bookmark.fill", "bookmark"),
   more: glyph("ellipsis", "more_horiz"),
+  flag: glyph("flag", "flag"),
+  block: glyph("hand.raised", "block"),
 };
 
 const LABEL = { photo: "Foto", article: "Artigo", question: "Pergunta" } as const;
-// A colour for each person, taken from their id so it never changes.
-const AVATARS = ["#4b5be0", "#e5484d", "#1a9e6e", "#f0a020", "#8275e0", "#2f86de", "#d9622b"];
-const avatarColor = (id: string) => AVATARS[[...id].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % AVATARS.length] as string;
-
 /** A post of the feed. `post` is what the list loaded; stars and saves are read live from the shared store. */
 export function PostCard({ post: loaded, detail = false, onGone }: { post: Post; detail?: boolean; onGone?: () => void }) {
   const c = useSurface();
@@ -42,11 +41,10 @@ export function PostCard({ post: loaded, detail = false, onGone }: { post: Post;
   return (
     <View style={{ backgroundColor: c.card, borderRadius: 22, padding: space.inset, marginBottom: space.item }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.item }}>
-        <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: avatarColor(post.author.id), alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ color: "#ffffff", fontSize: 16, fontWeight: "700" }}>{post.author.name.trim().charAt(0).toUpperCase() || "?"}</Text>
-        </View>
+        <Avatar name={post.author.name} url={post.author.avatarUrl} anonymous={post.anonymous} />
         <View style={{ flex: 1 }}>
-          <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: "600", color: c.text }}>{post.author.name}</Text>
+          {/* Only shown, never opened: the Omnia has no profile pages, so a name cannot be tapped. */}
+          <Text numberOfLines={1} selectable={false} style={{ fontSize: 15, fontWeight: "600", color: c.text }}>{post.author.name}</Text>
           <Text numberOfLines={1} style={{ fontSize: 12, color: c.muted, marginTop: 1 }}>
             {timeAgo(Date.parse(post.createdAt))}
             {post.community ? ` · /${post.community.name}` : ""}
@@ -86,6 +84,20 @@ export function PostCard({ post: loaded, detail = false, onGone }: { post: Post;
           <SymbolView name={post.saved ? icons.saveOn : icons.save} size={22} tintColor={post.saved ? BLUE : c.muted} />
         </Pressable>
       </View>
+
+      {/* Safety in plain sight: on every post that is not the reader's own. */}
+      {post.mine ? null : (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.margin, marginTop: space.item, paddingTop: space.item, borderTopWidth: 1, borderTopColor: c.search }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Denunciar esta publicação" onPress={() => { tick(); report(post); }} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <SymbolView name={icons.flag} size={16} tintColor={c.muted} />
+            <Text style={{ fontSize: 13, fontWeight: "600", color: c.muted }}>Denunciar</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Bloquear esta pessoa" onPress={() => { tick(); blockPostAuthor(post, onGone); }} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <SymbolView name={icons.block} size={16} tintColor={c.muted} />
+            <Text style={{ fontSize: 13, fontWeight: "600", color: c.muted }}>Bloquear esta pessoa</Text>
+          </Pressable>
+        </View>
+      )}
     </View>
   );
 }

@@ -2,7 +2,7 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { SymbolView } from "expo-symbols";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { Platform, Pressable, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import Svg, { Circle, Path } from "react-native-svg";
@@ -140,7 +140,11 @@ export function FloatingTabBar({
     return o.href !== null && o.tabBarItemStyle?.display !== "none";
   });
 
-  const focusedIndex = routes.findIndex((r) => r.key === state.routes[state.index]?.key);
+  // Abas sits in the same capsule, just before the last tab (Perfil): one slot more than there are routes.
+  const abasAt = Math.max(0, routes.length - 1);
+  const slots = routes.length + 1;
+  const routeIndex = routes.findIndex((r) => r.key === state.routes[state.index]?.key);
+  const focusedIndex = routeIndex < 0 ? -1 : routeIndex >= abasAt ? routeIndex + 1 : routeIndex;
   const [itemWidth, setItemWidth] = useState(0);
   const pillX = useSharedValue(0);
   const placedAt = useRef(0);
@@ -201,7 +205,7 @@ export function FloatingTabBar({
           >
             <View
               style={{ flex: 1, flexDirection: "row" }}
-              onLayout={(e) => setItemWidth(routes.length ? e.nativeEvent.layout.width / routes.length : 0)}
+              onLayout={(e) => setItemWidth(e.nativeEvent.layout.width / slots)}
             >
               {/* One selection pill for the whole bar: it slides to the tab that was tapped. */}
               {itemWidth > 0 && focusedIndex >= 0 ? (
@@ -221,7 +225,7 @@ export function FloatingTabBar({
                   ]}
                 />
               ) : null}
-              {routes.map((route) => {
+              {routes.map((route, routeAt) => {
                 const { options } = descriptors[route.key];
                 const focused = state.routes[state.index]?.key === route.key;
                 const label =
@@ -234,9 +238,26 @@ export function FloatingTabBar({
                     navigateToTab(route.key);
                   }
                 };
+                const abasItem =
+                  routeAt === abasAt ? (
+                    <TabItem
+                      key="abas"
+                      focused={false}
+                      accessibilityLabel={`Abas: ${tabs.length} ${tabs.length === 1 ? "aberta" : "abertas"}`}
+                      onPress={() => {
+                        tick();
+                        void openSwitcher();
+                      }}
+                    >
+                      <View style={{ width: 26, height: 26, borderRadius: 8, borderWidth: 2.2, borderColor: inAnonymous ? "#7a78dc" : colors.foreground, alignItems: "center", justifyContent: "center" }}>
+                        <Text style={{ fontSize: 12, fontWeight: "800", color: inAnonymous ? "#7a78dc" : colors.foreground }}>{tabs.length > 99 ? "99+" : tabs.length}</Text>
+                      </View>
+                    </TabItem>
+                  ) : null;
                 return (
+                  <Fragment key={route.key}>
+                    {abasItem}
                   <TabItem
-                    key={route.key}
                     focused={focused}
                     accessibilityLabel={options.tabBarAccessibilityLabel ?? label}
                     onPress={onPress}
@@ -263,24 +284,11 @@ export function FloatingTabBar({
                       ) : null}
                     </View>
                   </TabItem>
+                  </Fragment>
                 );
               })}
             </View>
           </View>
-          {/* Abas: the number of Omnias open; a tap shows them all. */}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Abas: ${tabs.length} ${tabs.length === 1 ? "aberta" : "abertas"}`}
-            onPress={() => {
-              tick();
-              void openSwitcher();
-            }}
-            style={[capsule, { width: BAR_HEIGHT, height: BAR_HEIGHT, borderRadius: BAR_HEIGHT / 2, alignItems: "center", justifyContent: "center" }]}
-          >
-            <View style={{ width: 28, height: 28, borderRadius: 8, borderWidth: 2.2, borderColor: inAnonymous ? "#7a78dc" : colors.foreground, alignItems: "center", justifyContent: "center" }}>
-              <Text style={{ fontSize: 13, fontWeight: "800", color: inAnonymous ? "#7a78dc" : colors.foreground }}>{tabs.length > 99 ? "99+" : tabs.length}</Text>
-            </View>
-          </Pressable>
           {action ? (
             <Pressable
               accessibilityRole="button"

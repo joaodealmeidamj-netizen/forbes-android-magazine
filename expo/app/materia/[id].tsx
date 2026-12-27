@@ -85,7 +85,7 @@ export default function StoryScreen() {
             icon: "square.and.arrow.up",
             label: "Compartilhar",
             onPress: () => {
-              Share.share({ message: `${story.title} — Omnia` }).catch(() => {});
+              Share.share({ message: `${story.title} — Starbook` }).catch(() => {});
             },
           },
         ]}
@@ -122,7 +122,7 @@ export default function StoryScreen() {
 
       <View style={readable} className="items-center gap-inline px-margin pt-pause">
         <Text className="text-primary" style={{ fontFamily: serif, fontSize: 28, lineHeight: 34 }}>
-          Omnia
+          Starbook
         </Text>
         <Text className="text-[13px] text-muted-foreground">Fim da matéria</Text>
       </View>

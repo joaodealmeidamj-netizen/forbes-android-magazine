@@ -34,7 +34,7 @@ export function checkBirth(day: string, month: string, year: string, today = new
   const y = Number(year);
   if (!realDate(d, m, y, today)) return { age: null, error: "Essa data não existe. Confirma o dia, o mês e o ano." };
   const age = ageOn(d, m, y, today);
-  if (age < MIN_AGE) return { age, error: `Tens de ter pelo menos ${MIN_AGE} anos para criar uma conta na Omnia.` };
+  if (age < MIN_AGE) return { age, error: `Tens de ter pelo menos ${MIN_AGE} anos para criar uma conta no Starbook.` };
   if (age > 120) return { age, error: "Confirma o ano de nascimento." };
   return { age, error: "" };
 }

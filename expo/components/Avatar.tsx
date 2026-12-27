@@ -11,7 +11,7 @@ const PERSON = glyph("person.fill", "person");
 const colorOf = (name: string) => COLORS[[...name].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % COLORS.length] as string;
 
 /**
- * The picture beside a name on a post or comment. It is only shown, never opened: the Omnia has no profile pages.
+ * The picture beside a name on a post or comment. It is only shown, never opened: the Starbook has no profile pages.
  * With a photo it shows the photo; without one, the first letter of the name; for an anonymous person, a plain grey person.
  */
 export function Avatar({ name, url, anonymous = false, size = 38 }: { name: string; url?: string | null; anonymous?: boolean; size?: number }) {

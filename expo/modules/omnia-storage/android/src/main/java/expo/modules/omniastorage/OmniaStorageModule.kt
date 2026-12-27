@@ -177,7 +177,7 @@ class OmniaStorageModule : Module() {
   private fun listDirectory(path: String): List<Map<String, Any?>> {
     val dir = File(path)
     if (!dir.isDirectory) throw StorageException("Esta pasta já não existe.")
-    val files = dir.listFiles() ?: throw StorageException("A Omnia não tem permissão para ler esta pasta.")
+    val files = dir.listFiles() ?: throw StorageException("O Starbook não tem permissão para ler esta pasta.")
     return files.map { entryOf(it) }
   }
 
@@ -220,7 +220,7 @@ class OmniaStorageModule : Module() {
     return MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)
   }
 
-  // Avisa a Omnia quando algo muda dentro da pasta, seja pela Omnia ou por outra aplicação.
+  // Avisa o Starbook quando algo muda dentro da pasta, seja pelo Starbook ou por outra aplicação.
   @Suppress("DEPRECATION")
   private fun startWatching(path: String) {
     stopWatching(path)
@@ -239,7 +239,7 @@ class OmniaStorageModule : Module() {
     observers.remove(path)?.stopWatching()
   }
 
-  // ---- Alterações ao armazenamento real: o gestor de ficheiros do telefone vê o mesmo que a Omnia. ----
+  // ---- Alterações ao armazenamento real: o gestor de ficheiros do telefone vê o mesmo que o Starbook. ----
 
   private fun canonical(file: File): String = try {
     file.canonicalPath
@@ -319,7 +319,7 @@ class OmniaStorageModule : Module() {
   private fun transfer(paths: List<String>, destination: String, move: Boolean): List<String> {
     val destDir = File(destination)
     if (!destDir.isDirectory) throw StorageException("A pasta de destino já não existe.")
-    if (!destDir.canWrite()) throw StorageException("A Omnia não pode escrever nesta pasta.")
+    if (!destDir.canWrite()) throw StorageException("O Starbook não pode escrever nesta pasta.")
     val destCanonical = canonical(destDir)
     val guarded = protectedRoots()
     val results = mutableListOf<String>()
@@ -565,7 +565,7 @@ class OmniaStorageModule : Module() {
     return tags
   }
 
-  // Miniatura real do ficheiro, guardada na cache da Omnia; null quando o ficheiro não tem imagem (por exemplo, música sem capa).
+  // Miniatura real do ficheiro, guardada na cache do Starbook; null quando o ficheiro não tem imagem (por exemplo, música sem capa).
   @Suppress("DEPRECATION")
   private fun thumbnail(uri: String, kind: String, key: String, size: Int): String? {
     val dir = File(context.cacheDir, "omnia-thumbs")
@@ -597,7 +597,7 @@ class OmniaStorageModule : Module() {
     }
   }
 
-  // Avisa a Omnia quando o MediaStore muda: uma fotografia nova, um vídeo descarregado, um ficheiro apagado ou movido.
+  // Avisa o Starbook quando o MediaStore muda: uma fotografia nova, um vídeo descarregado, um ficheiro apagado ou movido.
   private fun startLibraryWatch() {
     if (libraryObservers.isNotEmpty()) return
     val handler = Handler(Looper.getMainLooper())

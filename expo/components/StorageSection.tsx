@@ -40,7 +40,7 @@ export function StorageSection() {
         <View style={{ backgroundColor: c.page, borderRadius: 22, padding: space.inset, gap: space.stack }}>
           <Text style={{ fontSize: 17, fontWeight: "700", color: c.text }}>Acesso a todos os ficheiros</Text>
           <Text style={{ fontSize: 15, color: c.muted }}>
-            Para mostrar as pastas e os ficheiros reais do telefone, a Omnia precisa desta permissão. Vais ser levado às definições do Android.
+            Para mostrar as pastas e os ficheiros reais do telefone, o Starbook precisa desta permissão. Vais ser levado às definições do Android.
           </Text>
           <Pressable
             accessibilityRole="button"

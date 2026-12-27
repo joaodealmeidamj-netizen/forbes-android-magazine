@@ -149,10 +149,10 @@ export function FolderFiles({
   let empty: React.ReactElement;
   const needsAllFiles = folderId === "documentos" && mediaLibrary !== null;
   if (needsAllFiles && device.documentsAccess === "denied") {
-    empty = message("Para ver os documentos do telefone, a Omnia precisa do acesso a todos os ficheiros.", { label: "Permitir acesso", onPress: storage.request });
-  } else if (isMedia && device.access === "unknown") empty = message("Para ver os teus ficheiros, a Omnia precisa de acesso ao telefone.", { label: "Permitir acesso", onPress: requestAccess });
+    empty = message("Para ver os documentos do telefone, o Starbook precisa do acesso a todos os ficheiros.", { label: "Permitir acesso", onPress: storage.request });
+  } else if (isMedia && device.access === "unknown") empty = message("Para ver os teus ficheiros, o Starbook precisa de acesso ao telefone.", { label: "Permitir acesso", onPress: requestAccess });
   else if (isMedia && device.access === "denied") {
-    empty = message("O acesso aos ficheiros está desligado. Liga-o nas definições da Omnia.", { label: "Abrir definições", onPress: () => Linking.openSettings() });
+    empty = message("O acesso aos ficheiros está desligado. Liga-o nas definições do Starbook.", { label: "Abrir definições", onPress: () => Linking.openSettings() });
   } else if (isMedia && device.access === "unavailable") empty = message("Os ficheiros do telefone só se veem na aplicação instalada.");
   else if (device.loading) empty = <FileSkeleton count={8} label="A procurar ficheiros…" />;
   else empty = message(emptyTitle);

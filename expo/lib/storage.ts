@@ -122,7 +122,7 @@ function checkAccess(): StorageAccess {
   }
 }
 
-/** Whether Omnia may read the phone's storage. Checked again each time the app comes back from the system settings. */
+/** Whether Starbook may read the phone's storage. Checked again each time the app comes back from the system settings. */
 export function useStorageAccess() {
   const [access, setAccess] = useState<StorageAccess>(native ? "unknown" : "unavailable");
   const refresh = useCallback(() => setAccess(checkAccess()), []);

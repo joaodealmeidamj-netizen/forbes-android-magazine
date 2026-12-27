@@ -13,7 +13,7 @@ import { tick } from "@/lib/haptics";
 import { bytesText, friendly, type SearchKind, searchFiles, type StorageEntry, storageAvailable, useStorageAccess } from "@/lib/storage";
 import { space } from "@/lib/theme";
 
-/** Omnia's one search page: every search bar and button opens it. */
+/** Starbook's one search page: every search bar and button opens it. */
 const filters = [
   { title: "Categoria", options: ["Todas", "Documentos", "Fotografias", "Vídeos", "Música"] },
   { title: "Data", options: ["Qualquer data", "Hoje", "Últimos 7 dias", "Últimos 30 dias"] },

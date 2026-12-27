@@ -1,5 +1,5 @@
 // The accounts that have signed in on this phone, to switch between them. Pure, so it can be tested.
-// Only what is shown is kept (name, number, Omnia ID): never a password or a session.
+// Only what is shown is kept (name, number, Starbook ID): never a password or a session.
 
 export type KnownAccount = { phone: string; name: string; omniaId?: string; lastUsed: number };
 

@@ -7,7 +7,7 @@ import { glyph } from "./folders";
 import { BackendUnavailableError } from "./lovable-api";
 import { showPanel } from "./panel";
 
-// The Omnia social feed: posts and questions that people with an account publish. Everything shown comes from the
+// The Starbook social feed: posts and questions that people with an account publish. Everything shown comes from the
 // server; this file keeps the posts the phone has already loaded, so a post opened from the feed shows at once and
 // a star given on one page is seen on the others.
 
@@ -55,7 +55,7 @@ export function usePost(id: string): Post | undefined {
 export function errorText(error: unknown): string {
   if (error instanceof BackendUnavailableError) return "O servidor não está disponível nesta pré-visualização.";
   if (error instanceof api.ApiError) {
-    if (error.status === 401) return "Entra na tua conta Omnia para continuares.";
+    if (error.status === 401) return "Entra na tua conta Starbook para continuares.";
     if (error.status === 403) return "Não tens permissão para fazer isto.";
     if (error.status === 404) return "Isto já não existe.";
     if (error.status === 409) return "Já existe. Escolhe outro nome.";
@@ -70,8 +70,8 @@ export function needsAccount(action: string): boolean {
   if (isSignedIn()) return true;
   showPanel({
     icon: glyph("person.crop.circle.badge.plus", "person_add"),
-    title: "Cria uma conta Omnia",
-    text: `Para ${action}, precisas de uma conta Omnia. É grátis e só leva um minuto. Se já tens conta, entra.`,
+    title: "Cria uma conta Starbook",
+    text: `Para ${action}, precisas de uma conta Starbook. É grátis e só leva um minuto. Se já tens conta, entra.`,
     choices: [
       { label: "Criar conta", onPress: () => router.push("/criar-conta") },
       { label: "Já tenho conta. Entrar", onPress: () => router.push("/entrar") },

@@ -42,7 +42,7 @@ function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () 
   );
 }
 
-/** Início: what the people of Omnia publish. "Para ti" mixes photos, articles and questions; "Fórum" is questions and communities. */
+/** Início: what the people of Starbook publish. "Para ti" mixes photos, articles and questions; "Fórum" is questions and communities. */
 export default function HomeScreen() {
   const insets = useTabInsets();
   const colors = useThemeColors();

@@ -90,12 +90,12 @@ export function PostCard({ post: loaded, detail = false, onGone }: { post: Post;
   const share = () => {
     tick();
     const words = (post.title ?? post.text).trim();
-    void Share.share({ message: `${words.length > 140 ? `${words.slice(0, 137)}…` : words}\n\n${post.author.name} na Omnia` }).catch(() => {});
+    void Share.share({ message: `${words.length > 140 ? `${words.slice(0, 137)}…` : words}\n\n${post.author.name} no Starbook` }).catch(() => {});
   };
 
   return (
     <View style={{ flexDirection: "row", gap: space.item, paddingHorizontal: space.margin, paddingTop: space.item, paddingBottom: space.stack, borderBottomWidth: 1, borderBottomColor: c.search }}>
-      {/* Only shown, never opened: the Omnia has no profile pages, so a name or photo cannot be tapped. */}
+      {/* Only shown, never opened: the Starbook has no profile pages, so a name or photo cannot be tapped. */}
       <Avatar name={post.author.name} url={post.author.avatarUrl} anonymous={post.anonymous} size={44} />
 
       <View style={{ flex: 1, minWidth: 0 }}>

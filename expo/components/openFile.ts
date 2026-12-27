@@ -39,7 +39,7 @@ export function openFile(file: Opened): void {
             showPanel({ icon: glyph("doc.text.fill", "description"), title: "Não foi possível abrir", text: "Não há nenhuma aplicação no telefone que abra este tipo de ficheiro." }),
           ),
       },
-      { label: "Eliminar da Omnia", danger: true, onPress: () => removeDocument(file.id) },
+      { label: "Eliminar do Starbook", danger: true, onPress: () => removeDocument(file.id) },
     ],
   });
 }

@@ -3,7 +3,7 @@ import * as FileSystem from "expo-file-system/legacy";
 import { type ComponentRef, createRef, useSyncExternalStore } from "react";
 import { Platform, type View } from "react-native";
 
-// "Abas": several Omnias open at once, each keeping its own place. The app has one navigation, so each aba keeps a
+// "Abas": several Starbooks open at once, each keeping its own place. The app has one navigation, so each aba keeps a
 // copy of where it was (the screens and their order) and, when the person switches, that copy is put back. A picture
 // of the screen goes with it, for the card. What is typed and where a list was scrolled to are not kept.
 //

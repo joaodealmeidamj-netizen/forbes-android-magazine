@@ -99,12 +99,12 @@ export function LockScreen() {
       <View style={{ flex: 1, backgroundColor: c.page, paddingTop: insets.top + space.margin, paddingBottom: insets.bottom + space.inset, paddingHorizontal: space.margin }}>
         <View style={{ alignItems: "center" }}>
           <Image source={require("../assets/omnia-symbol.png")} contentFit="contain" tintColor={c.text} style={{ width: 56, height: 60 }} />
-          <Text accessibilityRole="header" style={{ fontSize: 24, fontWeight: "700", color: c.text, marginTop: space.inset, textAlign: "center" }}>{forgot ? "Esqueceste o código?" : "Omnia bloqueada"}</Text>
+          <Text accessibilityRole="header" style={{ fontSize: 24, fontWeight: "700", color: c.text, marginTop: space.inset, textAlign: "center" }}>{forgot ? "Esqueceste o código?" : "Starbook bloqueada"}</Text>
           <Text style={{ fontSize: 15, color: c.muted, marginTop: space.stack, textAlign: "center" }}>
             {forgot
               ? accountExists()
                 ? "Escreve a senha da tua conta para desligares o bloqueio. Depois podes criar outro código."
-                : "Sem conta Omnia não é possível recuperar o código. Cria uma conta antes de ligares o bloqueio da próxima vez."
+                : "Sem conta Starbook não é possível recuperar o código. Cria uma conta antes de ligares o bloqueio da próxima vez."
               : "Escreve o teu código para abrir."}
           </Text>
         </View>

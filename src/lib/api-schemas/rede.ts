@@ -1,13 +1,13 @@
 import { z } from "zod/v4";
 
-// What the phone receives about the Omnia social feed. Rows are mapped to these shapes in rede.server.ts,
+// What the phone receives about the Starbook social feed. Rows are mapped to these shapes in rede.server.ts,
 // so a column change never reaches an installed app.
 
 export const PostType = z.enum(["photo", "article", "question"]);
 export type PostType = z.infer<typeof PostType>;
 
 // `id` is not the person: it is a code made for this one post or comment, so nothing ties two posts to one person.
-// The Omnia has no profile pages: the name and the photo are only shown, never opened. A photo's address is a random
+// The Starbook has no profile pages: the name and the photo are only shown, never opened. A photo's address is a random
 // name, so it says nothing about the person either.
 export const Author = z.object({ id: z.uuid(), name: z.string(), avatarUrl: z.string().nullable() });
 

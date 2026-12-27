@@ -9,7 +9,7 @@ export const Route = createFileRoute("/api/public/rede/bloqueios")({
     handlers: apiHandlers(
       apiGet({
         name: "getBlockedCount",
-        summary: "How many people the caller blocked. Their names are not shown: the Omnia has no profiles, and some of them are anonymous.",
+        summary: "How many people the caller blocked. Their names are not shown: the Starbook has no profiles, and some of them are anonymous.",
         output: z.object({ count: z.number() }),
         handler: async ({ userId }) => ({ count: (await blockedBy(userId)).size }),
       }),

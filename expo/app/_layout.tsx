@@ -102,7 +102,7 @@ export default function RootLayout() {
   return (
     <View style={{ flex: 1 }}>
       {ready ? <App scheme={scheme} onboarded={onboarding.done} /> : null}
-      {/* Never a blank screen: Omnia's symbol holds the opening, then clears to the first page. */}
+      {/* Never a blank screen: Starbook's symbol holds the opening, then clears to the first page. */}
       <LaunchScreen ready={ready} />
     </View>
   );

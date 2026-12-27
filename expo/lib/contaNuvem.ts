@@ -1,7 +1,7 @@
 import { checkBirth } from "./birth";
 import { supabase } from "./supabase";
 
-// Omnia Cloud accounts: phone number + password. The server signs people in by email, so the
+// Starbook Cloud accounts: phone number + password. The server signs people in by email, so the
 // number becomes an internal address (244900000000@omnia.app) that never receives mail; the
 // name is saved in `perfis` by the server when the account is created.
 // lib/account.ts calls these; the profile itself is read through the getMyProfile operation.

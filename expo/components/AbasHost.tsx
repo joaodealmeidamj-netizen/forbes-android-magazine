@@ -131,8 +131,8 @@ function Switcher() {
                 <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: "700", color: c.text }}>Nova aba anónima</Text>
               </View>
               <Text style={{ fontSize: 15, color: c.text }}>O que publicares ou comentares aqui aparece como “Anónimo” para as outras pessoas.</Text>
-              <Text style={{ fontSize: 15, color: c.text }}>Esta aba não fica guardada: quando a fechares, ou a Omnia fechar, tudo o que era dela é apagado.</Text>
-              <Text style={{ fontSize: 15, color: c.muted }}>Não é anonimato total. A Omnia continua a saber que a tua conta faz os pedidos, e a operadora vê que estás na internet. Fotografias mostram sempre quem as publicou, por isso não se publicam numa aba anónima.</Text>
+              <Text style={{ fontSize: 15, color: c.text }}>Esta aba não fica guardada: quando a fechares, ou o Starbook fechar, tudo o que era dela é apagado.</Text>
+              <Text style={{ fontSize: 15, color: c.muted }}>Não é anonimato total. O Starbook continua a saber que a tua conta faz os pedidos, e a operadora vê que estás na internet. Fotografias mostram sempre quem as publicou, por isso não se publicam numa aba anónima.</Text>
               <Pressable
                 accessibilityRole="button"
                 onPress={() => {

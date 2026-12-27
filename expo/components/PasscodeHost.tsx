@@ -138,8 +138,8 @@ export function PasscodeHost() {
       ? request.reason
       : step === "forgot"
         ? accountExists()
-          ? "Escreve a senha da tua conta Omnia para criares um código novo."
-          : "Para recuperares o código precisas de uma conta Omnia, e ainda não tens uma. Cria uma conta no Perfil para poderes recuperá-lo."
+          ? "Escreve a senha da tua conta Starbook para criares um código novo."
+          : "Para recuperares o código precisas de uma conta Starbook, e ainda não tens uma. Cria uma conta no Perfil para poderes recuperá-lo."
         : `${CODE_LENGTH} números. Vai ser pedido sempre que guardares algo na nuvem.`;
 
   const textButton = (label: string, onPress: () => void, color: string = c.muted) => (

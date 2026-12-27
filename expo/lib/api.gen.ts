@@ -246,7 +246,7 @@ export function finishCloudUpload(input: FinishCloudUploadInput): Promise<Finish
 export interface GetBlockedCountOutput {
   count: number;
 }
-/** How many people the caller blocked. Their names are not shown: the Omnia has no profiles, and some of them are anonymous. */
+/** How many people the caller blocked. Their names are not shown: the Starbook has no profiles, and some of them are anonymous. */
 export function getBlockedCount(): Promise<GetBlockedCountOutput> {
   return api.get<GetBlockedCountOutput>(`/api/public/rede/bloqueios`);
 }
@@ -271,7 +271,7 @@ export interface GetMyProfileOutput {
   omniaId: string;
   createdAt: string;
 }
-/** The signed-in person's name, phone number and Omnia ID. */
+/** The signed-in person's name, phone number and Starbook ID. */
 export function getMyProfile(): Promise<GetMyProfileOutput> {
   return api.get<GetMyProfileOutput>(`/api/public/perfil`);
 }

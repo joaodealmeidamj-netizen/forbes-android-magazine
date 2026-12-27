@@ -14,7 +14,7 @@ import { space } from "@/lib/theme";
 const BLUE = "#4b5be0";
 const reduce = ReduceMotion.System;
 
-/** The first page: the Omnia, one button to start, and a way in for those who already have an account. */
+/** The first page: the Starbook, one button to start, and a way in for those who already have an account. */
 export default function WelcomeScreen() {
   const insets = useSafeAreaInsets();
   const c = useSurface();
@@ -26,8 +26,8 @@ export default function WelcomeScreen() {
       <ScrollView contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + space.group, paddingBottom: insets.bottom + space.inset, paddingHorizontal: space.margin }}>
         <View style={{ flexGrow: 1, alignItems: "center", justifyContent: "center", paddingBottom: space.group }}>
           <Animated.View entering={FadeIn.duration(500).reduceMotion(reduce)} style={{ alignItems: "center" }}>
-            <Image source={require("../assets/omnia-symbol.png")} contentFit="contain" tintColor={c.text} accessibilityLabel="Omnia" style={{ width: 104, height: 98 }} />
-            <Text accessibilityRole="header" style={{ fontFamily: serif, fontSize: 52, color: c.text, marginTop: space.margin }}>Omnia</Text>
+            <Image source={require("../assets/omnia-symbol.png")} contentFit="contain" tintColor={c.text} accessibilityLabel="Starbook" style={{ width: 104, height: 98 }} />
+            <Text accessibilityRole="header" style={{ fontFamily: serif, fontSize: 52, color: c.text, marginTop: space.margin }}>Starbook</Text>
           </Animated.View>
           <Animated.Text entering={FadeInDown.delay(250).duration(500).reduceMotion(reduce)} style={{ fontSize: 18, lineHeight: 26, color: c.muted, textAlign: "center", marginTop: space.item }}>
             Tudo o que importa,{"\n"}no teu telefone.

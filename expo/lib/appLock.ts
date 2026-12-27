@@ -5,13 +5,13 @@ import { AppState, Platform } from "react-native";
 import { checkPassword, erase, guarded, matches, seal, write } from "./account";
 import { confirmWithBiometric } from "./biometric";
 
-// The app lock: the Omnia asks for a code (or a fingerprint) when it opens, and when the person comes back after
+// The app lock: the Starbook asks for a code (or a fingerprint) when it opens, and when the person comes back after
 // being away for a while. The code is kept only as a salted hash, never as typed, like the cloud code.
 
 /** Seconds away before the lock closes again: 0 is as soon as the person leaves. */
 export type LockDelay = 0 | 60 | 300;
 export const DELAYS: { value: LockDelay; label: string }[] = [
-  { value: 0, label: "Logo que saia da Omnia" },
+  { value: 0, label: "Logo que saia do Starbook" },
   { value: 60, label: "Depois de 1 minuto" },
   { value: 300, label: "Depois de 5 minutos" },
 ];
@@ -63,7 +63,7 @@ let skipTrip = false;
 
 /**
  * Call just before opening something outside the app (the gallery, the share sheet, Android's own dialogs): coming
- * back from it is not "leaving the Omnia", so it must not lock. It counts only for the next few seconds, so a hold
+ * back from it is not "leaving the Starbook", so it must not lock. It counts only for the next few seconds, so a hold
  * that never led out of the app cannot swallow a real leave later.
  */
 export function holdLock() {
@@ -102,7 +102,7 @@ export const finishUnlock = () => set({ locked: false });
 export async function unlockWithFinger(): Promise<boolean> {
   if (!state.enabled || !state.finger) return false;
   holdLock();
-  return confirmWithBiometric("Abre a Omnia");
+  return confirmWithBiometric("Abre o Starbook");
 }
 
 /** Turns the lock on with a first code. */

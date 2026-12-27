@@ -248,7 +248,7 @@ export async function importDocuments(): Promise<number> {
     }
   }
   if (added.length) {
-    notify({ title: "Documentos importados", text: `${plural(added.length, "documento foi guardado", "documentos foram guardados")} na Omnia.`, category: "Ficheiros", kind: "import" });
+    notify({ title: "Documentos importados", text: `${plural(added.length, "documento foi guardado", "documentos foram guardados")} no Starbook.`, category: "Ficheiros", kind: "import" });
     const documents = [...added, ...state.documents];
     set({ documents });
     AsyncStorage.setItem(DOCS_KEY, JSON.stringify(documents)).catch(() => {});

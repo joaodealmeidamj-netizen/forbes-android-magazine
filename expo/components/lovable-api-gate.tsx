@@ -45,7 +45,7 @@ export function LovableApiGate({ children }: { children: ReactNode }) {
             style={[styles.notice, { backgroundColor: colors.card, paddingTop: insets.top + 12 }]}
           >
             <Text style={[styles.noticeText, { color: colors.foreground }]}>
-              Há uma versão mais recente da Omnia na loja de aplicações.
+              Há uma versão mais recente do Starbook na loja de aplicações.
             </Text>
             <Pressable
               accessibilityRole="button"
@@ -69,7 +69,7 @@ export function LovableApiGate({ children }: { children: ReactNode }) {
         Atualização necessária
       </Text>
       <Text style={[styles.body, { color: colors.mutedForeground }]}>
-        Esta versão da Omnia já não é suportada. Instala a versão mais recente a partir da loja de aplicações para continuares.
+        Esta versão do Starbook já não é suportada. Instala a versão mais recente a partir da loja de aplicações para continuares.
       </Text>
     </View>
   );

@@ -45,7 +45,7 @@ export async function authorsOf(table: "publicacoes" | "comentarios", ids: strin
 
 export type Shown = { name: string; avatarUrl: string | null };
 
-/** The name and photo people chose to show. Never the phone number or the Omnia ID. */
+/** The name and photo people chose to show. Never the phone number or the Starbook ID. */
 export async function displayNames(ids: string[]) {
   const map = new Map<string, Shown>();
   if (ids.length === 0) return map;

@@ -4,7 +4,7 @@ import { SymbolView } from "expo-symbols";
 import { FloatingTabBar } from "@/components/floating-tab-bar";
 import { tabs } from "@/lib/tabs";
 
-/** Android: Omnia's own floating tab bar (white capsule, icon above label, selected tab on a grey pill). */
+/** Android: Starbook's own floating tab bar (white capsule, icon above label, selected tab on a grey pill). */
 export default function TabsLayout() {
   return (
     <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <FloatingTabBar {...props} />}>

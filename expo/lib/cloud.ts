@@ -11,7 +11,7 @@ import * as api from "./api.gen";
 import { BackendUnavailableError } from "./lovable-api";
 import { usedBytes } from "./quota";
 
-// The files of the cloud live on the Omnia Cloud server, in the signed-in account (500 MB free each). This phone
+// The files of the cloud live on the Starbook Cloud server, in the signed-in account (500 MB free each). This phone
 // keeps a copy of the list, to show it at once, and the folders: a folder is the name its files carry on the server,
 // so an empty one exists only here. Sends between friends are still kept on this phone, waiting.
 
@@ -60,7 +60,7 @@ export function cloudErrorText(error: unknown): string {
   if (error instanceof BackendUnavailableError) return "A nuvem não está disponível nesta pré-visualização.";
   if (error instanceof api.ApiError) {
     if (error.status === 413) return "Sem espaço na nuvem: cada conta tem 500 MB grátis. Apaga ficheiros para libertar espaço.";
-    if (error.status === 401) return "Entra na tua conta Omnia para usares a nuvem.";
+    if (error.status === 401) return "Entra na tua conta Starbook para usares a nuvem.";
     if (error.status === 404) return "Esse ficheiro já não está na nuvem.";
   }
   return "Não foi possível ligar à nuvem. Verifica a internet e tenta de novo.";
@@ -102,7 +102,7 @@ export function clearCloudAccount() {
   set({ ...state, files: state.files.filter((f) => !f.path) });
 }
 
-/** The Omnia ID the server gave this account. */
+/** The Starbook ID the server gave this account. */
 export function setMyId(myId: string) {
   if (myId !== state.myId) set({ ...state, myId });
 }

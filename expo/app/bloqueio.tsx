@@ -43,7 +43,7 @@ export default function LockSettingsScreen() {
       showPanel({
         icon: glyph("touchid", "fingerprint"),
         title: "Bloqueio ligado",
-        text: "Queres abrir a Omnia também com a impressão digital? O código continua a funcionar.",
+        text: "Queres abrir o Starbook também com a impressão digital? O código continua a funcionar.",
         choices: [
           { label: "Usar impressão digital", onPress: () => void askFinger() },
           { label: "Só com o código", onPress: () => {} },
@@ -74,13 +74,13 @@ export default function LockSettingsScreen() {
     <View style={{ flex: 1, backgroundColor: c.page }}>
       <ScreenTop title="Bloqueio da app" />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.margin, paddingBottom: insets.bottom + space.group }}>
-        <Text style={{ fontSize: 15, color: c.muted }}>Com o bloqueio ligado, a Omnia pede o teu código ou a tua impressão digital sempre que a abres. Os teus ficheiros ficam protegidos de quem pegar no telefone.</Text>
+        <Text style={{ fontSize: 15, color: c.muted }}>Com o bloqueio ligado, o Starbook pede o teu código ou a tua impressão digital sempre que a abres. Os teus ficheiros ficam protegidos de quem pegar no telefone.</Text>
 
         <View style={card}>
           {row(
-            "Bloquear a Omnia",
+            "Bloquear o Starbook",
             lock.enabled ? "Ligado" : "Desligado",
-            <Switch accessibilityLabel="Bloquear a Omnia" value={lock.enabled} onValueChange={(on) => setSheet(on ? "on" : "off")} />,
+            <Switch accessibilityLabel="Bloquear o Starbook" value={lock.enabled} onValueChange={(on) => setSheet(on ? "on" : "off")} />,
             () => setSheet(lock.enabled ? "off" : "on"),
             true,
           )}
@@ -103,14 +103,14 @@ export default function LockSettingsScreen() {
               {DELAYS.map((d, i) =>
                 row(
                   d.label,
-                  d.value === 0 ? "Pede o código sempre que voltas à Omnia" : "Se voltares antes, não pede o código",
+                  d.value === 0 ? "Pede o código sempre que voltas ao Starbook" : "Se voltares antes, não pede o código",
                   <SymbolView name={lock.delay === d.value ? glyph("largecircle.fill.circle", "radio_button_checked") : glyph("circle", "radio_button_unchecked")} size={24} tintColor={lock.delay === d.value ? blue : c.muted} />,
                   () => setDelay(d.value),
                   i === 0,
                 ),
               )}
             </View>
-            <Text style={{ fontSize: 13, color: c.muted, marginTop: space.inset }}>Se te esqueceres do código, podes desligar o bloqueio com a senha da tua conta Omnia.</Text>
+            <Text style={{ fontSize: 13, color: c.muted, marginTop: space.inset }}>Se te esqueceres do código, podes desligar o bloqueio com a senha da tua conta Starbook.</Text>
           </>
         ) : null}
       </ScrollView>
@@ -124,5 +124,5 @@ export default function LockSettingsScreen() {
 }
 
 function CodeSheetCreate({ onDone, onClose }: { onDone: (code: string) => void; onClose: () => void }) {
-  return <CodeSheet flow="create" title="Cria um código" subtitle="Escolhe 6 números. Vão ser pedidos sempre que abrires a Omnia." onDone={onDone} onClose={onClose} />;
+  return <CodeSheet flow="create" title="Cria um código" subtitle="Escolhe 6 números. Vão ser pedidos sempre que abrires o Starbook." onDone={onDone} onClose={onClose} />;
 }

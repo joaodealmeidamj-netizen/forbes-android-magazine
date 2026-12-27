@@ -1,6 +1,6 @@
 import { z } from "zod/v4";
 
-// What the phone app receives about the Omnia Cloud. Rows are mapped to these shapes in the routes,
+// What the phone app receives about the Starbook Cloud. Rows are mapped to these shapes in the routes,
 // so a column change never reaches an installed app.
 
 export const Profile = z.object({

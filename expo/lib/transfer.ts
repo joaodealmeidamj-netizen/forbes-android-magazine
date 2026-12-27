@@ -12,8 +12,8 @@ import { showPanel } from "./panel";
 import { fits, freeBytes, spaceText } from "./quota";
 import { copyEntries, friendly, standardLocations, storageAvailable } from "./storage";
 
-// A transfer sends a real copy of the file to the signed-in account on the Omnia Cloud server; the original stays
-// where it was. Bringing it back downloads it into the phone's Downloads/Omnia.
+// A transfer sends a real copy of the file to the signed-in account on the Starbook Cloud server; the original stays
+// where it was. Bringing it back downloads it into the phone's Downloads/Starbook.
 
 export type Transfer = { title: string; to: string; direction: "up" | "down"; progress: number; done: boolean };
 
@@ -87,7 +87,7 @@ export function needsAccount(): boolean {
   showPanel({
     icon: icons.cloud,
     title: "Cria uma conta para usar a nuvem",
-    text: "Sem conta não podes guardar ficheiros na nuvem. Cria uma conta Omnia e ganhas 500 MB grátis. Se já tens conta, entra.",
+    text: "Sem conta não podes guardar ficheiros na nuvem. Cria uma conta Starbook e ganhas 500 MB grátis. Se já tens conta, entra.",
     choices: [
       { label: "Criar conta", onPress: () => router.push("/criar-conta") },
       { label: "Já tenho conta. Entrar", onPress: () => router.push("/entrar") },
@@ -150,16 +150,16 @@ export async function transferToCloud(file: { path: string; name: string; mime?:
   });
 }
 
-/** Brings a cloud file into the phone's Downloads/Omnia, where the phone's own file manager shows it. */
+/** Brings a cloud file into the phone's Downloads/Starbook, where the phone's own file manager shows it. */
 export function transferToPhone(file: CloudFile) {
   if (!storageAvailable) {
     showPanel({ icon: icons.cloud, title: "Só na aplicação Android", text: "Trazer ficheiros para o telefone funciona na aplicação Android instalada." });
     return;
   }
-  return run(file.name, "Downloads/Omnia", "down", async () => {
+  return run(file.name, "Downloads/Starbook", "down", async () => {
     const downloads = (await standardLocations()).find((l) => l.id === "downloads")?.path;
     if (!downloads) throw new Error("O telefone não tem uma pasta Downloads.");
-    const destination = `${downloads}/Omnia`;
+    const destination = `${downloads}/Starbook`;
     await FileSystem.makeDirectoryAsync(`file://${destination}`, { intermediates: true });
     await copyEntries([await localCopy(file)], destination);
   });

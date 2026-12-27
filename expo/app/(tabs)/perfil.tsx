@@ -58,7 +58,7 @@ const groups: { title: string; rows: Row[] }[] = [
     title: "Sobre",
     rows: [
       { title: "Ajuda e suporte", icon: glyph("questionmark.circle", "help"), info: "ajuda" },
-      { title: "Sobre a Omnia", icon: glyph("info.circle", "info"), href: "/politica" },
+      { title: "Sobre o Starbook", icon: glyph("info.circle", "info"), href: "/politica" },
     ],
   },
 ];
@@ -114,7 +114,7 @@ function StorageCard() {
           ? { color: "#e08a1e", text: "A ficar com pouco espaço." }
           : { color: "#1d6fe0", text: "Há bastante espaço livre." };
 
-  // What the Omnia can see, from the phone's real libraries.
+  // What the Starbook can see, from the phone's real libraries.
   const sum = (list: { size: number }[]) => list.reduce((total, f) => total + f.size, 0);
   const parts = [
     { name: "Fotografias", bytes: sum(device.photos), color: "#f0a020" },
@@ -186,7 +186,7 @@ export default function PerfilScreen() {
     showPanel({
       icon: glyph("person", "person"),
       title: "Nome nas publicações",
-      text: "É o nome que os outros leem nas tuas publicações e comentários. É só texto: ninguém lhe toca para ver um perfil, e o teu telefone e o teu ID Omnia nunca aparecem.",
+      text: "É o nome que os outros leem nas tuas publicações e comentários. É só texto: ninguém lhe toca para ver um perfil, e o teu telefone e o teu ID Starbook nunca aparecem.",
       input: {
         initial: account?.name,
         placeholder: "O teu nome",
@@ -203,7 +203,7 @@ export default function PerfilScreen() {
         showPanel({
           icon: glyph("hand.raised", "block"),
           title: "Pessoas bloqueadas",
-          text: count === 0 ? "Não bloqueaste ninguém." : `Bloqueaste ${count} ${count === 1 ? "pessoa" : "pessoas"}. Os nomes não se mostram: a Omnia não tem perfis e algumas pessoas são anónimas.`,
+          text: count === 0 ? "Não bloqueaste ninguém." : `Bloqueaste ${count} ${count === 1 ? "pessoa" : "pessoas"}. Os nomes não se mostram: o Starbook não tem perfis e algumas pessoas são anónimas.`,
           choices: count === 0 ? [] : [{ label: "Desbloquear todas", danger: true, onPress: () => void api.unblockAll().catch((e) => showPanel({ icon: glyph("exclamationmark.triangle", "warning"), title: "Não foi possível desbloquear", text: errorText(e) })) }],
         }),
       )
@@ -246,12 +246,12 @@ export default function PerfilScreen() {
     showPanel({
       icon: glyph("circle.lefthalf.filled", "contrast"),
       title: "Aparência",
-      text: "Escolhe como a Omnia se vê. A escolha fica guardada neste telefone.",
+      text: "Escolhe como o Starbook se vê. A escolha fica guardada neste telefone.",
       choices: APPEARANCES.map((a) => ({ label: a.value === appearance ? `${a.label} ✓` : a.label, onPress: () => setAppearance(a.value) })),
     });
   const shareProfile = () => {
     tick();
-    void Share.share({ message: `${account?.name ?? "Eu"} está na Omnia. Omnia ID: ${myId}` }).catch(() => {});
+    void Share.share({ message: `${account?.name ?? "Eu"} está no Starbook. Starbook ID: ${myId}` }).catch(() => {});
   };
   const leave = () => {
     tick();
@@ -401,7 +401,7 @@ export default function PerfilScreen() {
       </View>
 
       <Text numberOfLines={1} style={{ fontSize: 20, fontWeight: "700", color: c.text, marginTop: space.item }}>{signedIn && account ? account.name : "Olá"}</Text>
-      <Text numberOfLines={1} style={{ fontSize: 14, color: c.muted, marginTop: 2 }}>{signedIn ? `Omnia ID · ${myId}` : "Omnia ID · Não associado"}</Text>
+      <Text numberOfLines={1} style={{ fontSize: 14, color: c.muted, marginTop: 2 }}>{signedIn ? `Starbook ID · ${myId}` : "Starbook ID · Não associado"}</Text>
 
       {signedIn ? (
         <View style={{ flexDirection: "row", gap: space.stack, marginTop: space.item }}>
@@ -414,11 +414,11 @@ export default function PerfilScreen() {
         </View>
       ) : (
         <View style={{ marginTop: space.item, gap: space.stack }}>
-          <Text style={{ fontSize: 14, color: c.muted }}>Com uma conta Omnia podes publicar, comentar, dar estrelas, guardar publicações e entrar em comunidades.</Text>
+          <Text style={{ fontSize: 14, color: c.muted }}>Com uma conta Starbook podes publicar, comentar, dar estrelas, guardar publicações e entrar em comunidades.</Text>
           <View style={{ flexDirection: "row", gap: space.stack }}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Criar conta Omnia"
+              accessibilityLabel="Criar conta Starbook"
               onPress={() => {
                 tick();
                 router.push("/criar-conta");
@@ -429,7 +429,7 @@ export default function PerfilScreen() {
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Entrar na Omnia"
+              accessibilityLabel="Entrar no Starbook"
               onPress={() => {
                 tick();
                 router.push("/entrar");

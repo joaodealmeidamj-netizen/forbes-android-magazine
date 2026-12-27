@@ -7,7 +7,7 @@ import { type Glyph, glyph, useSurface } from "@/lib/folders";
 import { useTabInsets } from "@/lib/tabInsets";
 import { space } from "@/lib/theme";
 
-/** A page of the Nuvem section: back button, title, and one quiet empty state until the Omnia Cloud server exists. */
+/** A page of the Nuvem section: back button, title, and one quiet empty state until the Starbook Cloud server exists. */
 export function CloudPage({ title, text, icon, emptyTitle, emptyText, children }: { title: string; text: string; icon: Glyph; emptyTitle: string; emptyText: string; children?: ReactNode }) {
   const insets = useTabInsets();
   const c = useSurface();

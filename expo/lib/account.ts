@@ -10,8 +10,8 @@ import { clearCloudAccount, refreshCloud, sameId, setMyId } from "./cloud";
 import { createCloudAccount, signInToCloud, signOutOfCloud } from "./contaNuvem";
 import { supabase } from "./supabase";
 
-// The account lives on the Omnia Cloud server (Lovable Cloud): phone number + password, see lib/contaNuvem.ts.
-// This phone keeps the session, a copy of the profile (name, number, Omnia ID) to show without waiting for the
+// The account lives on the Starbook Cloud server (Lovable Cloud): phone number + password, see lib/contaNuvem.ts.
+// This phone keeps the session, a copy of the profile (name, number, Starbook ID) to show without waiting for the
 // network, and the cloud code, only as a salted hash, never as typed.
 
 export type Account = { name: string; phone: string; createdAt: number; omniaId?: string; birthDate?: string; gender?: string };
@@ -130,7 +130,7 @@ AppState.addEventListener("change", (next) => {
   if (next === "active" && state.loaded && state.signedIn) void loadProfile();
 });
 
-/** Whether someone is signed in to the Omnia Cloud on this phone. */
+/** Whether someone is signed in to the Starbook Cloud on this phone. */
 export const isSignedIn = () => state.signedIn;
 
 // ── Secrets ─────────────────────────────────────────────────
@@ -218,7 +218,7 @@ async function tryPassword(phone: string, password: string): Promise<Check | "of
 }
 
 /**
- * `who` is the phone number or the Omnia ID. The ID only works on a phone that already knows whose it is
+ * `who` is the phone number or the Starbook ID. The ID only works on a phone that already knows whose it is
  * (the last account used here): the server never tells a stranger which number an ID belongs to.
  */
 export async function signIn(who: string, password: string, _omniaId?: string): Promise<Check | "unknown" | "unknown-id" | "offline"> {
@@ -269,5 +269,5 @@ export const checkCloudCode = (code: string) => guarded("code", () => matches(CO
 /** Whether a cloud code was made already. */
 export const cloudCodeSet = () => state.hasCloudCode;
 
-/** Whether this phone knows an Omnia account (someone signed in here before). */
+/** Whether this phone knows an Starbook account (someone signed in here before). */
 export const accountExists = () => state.account !== null;

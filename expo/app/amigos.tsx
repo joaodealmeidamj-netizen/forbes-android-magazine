@@ -15,12 +15,12 @@ export default function FriendsScreen() {
   return (
     <CloudPage
       title="Amigos"
-      text="Procura as pessoas que já estão na Omnia Cloud."
+      text="Procura as pessoas que já estão no Starbook Cloud."
       icon={glyph("person.crop.circle.badge.plus", "person_search")}
       emptyTitle={typed ? "Pesquisa ainda indisponível" : "Ainda sem amigos"}
       emptyText={
         typed
-          ? "A pesquisa de amigos funciona quando a Omnia Cloud estiver ligada."
+          ? "A pesquisa de amigos funciona quando o Starbook Cloud estiver ligada."
           : "Escreve o nome ou o ID de um amigo para o procurares na nuvem."
       }
     >

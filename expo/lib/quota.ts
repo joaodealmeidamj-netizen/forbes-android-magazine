@@ -1,4 +1,4 @@
-// Every Omnia Cloud account has 500 MB free. The server enforces the same number
+// Every Starbook Cloud account has 500 MB free. The server enforces the same number
 // (public.limite_nuvem); this file is what the phone shows and checks before a transfer.
 
 /** The free space of one account, in bytes. */

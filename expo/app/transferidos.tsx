@@ -55,7 +55,7 @@ export default function TransferredScreen() {
     const mime = file.mime ?? "";
     const tipo = mime.startsWith("image/") ? "foto" : mime.startsWith("video/") ? "video" : mime.startsWith("audio/") ? "musica" : null;
     try {
-      // Photos, videos and songs of the cloud open in the Omnia's own readers, like the ones of the phone.
+      // Photos, videos and songs of the cloud open in the Starbook's own readers, like the ones of the phone.
       if (tipo) {
         const uri = await cloudFileUrl(file).catch((e) => {
           throw new Error(cloudErrorText(e));
@@ -200,8 +200,8 @@ export default function TransferredScreen() {
       {/* Where the files are. */}
       <Text style={{ fontSize: 13, color: c.muted, marginTop: space.margin }}>
         {signedIn
-          ? "Estes ficheiros ficam guardados na tua conta Omnia, com 500 MB grátis, e aparecem em qualquer telefone onde entrares."
-          : "Entra na tua conta Omnia, no Perfil, para guardares ficheiros na nuvem. Cada conta tem 500 MB grátis."}
+          ? "Estes ficheiros ficam guardados na tua conta Starbook, com 500 MB grátis, e aparecem em qualquer telefone onde entrares."
+          : "Entra na tua conta Starbook, no Perfil, para guardares ficheiros na nuvem. Cada conta tem 500 MB grátis."}
       </Text>
     </ScrollView>
   );

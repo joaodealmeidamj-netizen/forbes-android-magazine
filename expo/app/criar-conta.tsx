@@ -31,11 +31,11 @@ function question(step: number, first: string): { title: string; hint: string } 
     case 0:
       return { title: "Como te chamas?", hint: "Usa o nome pelo qual as pessoas te conhecem." };
     case 1:
-      return { title: name ? `${name}, quando nasceste?` : "Quando nasceste?", hint: "Não aparece no teu perfil. Serve para a Omnia ser segura para a tua idade." };
+      return { title: name ? `${name}, quando nasceste?` : "Quando nasceste?", hint: "Não aparece no teu perfil. Serve para o Starbook ser segura para a tua idade." };
     case 2:
       return { title: "Como te identificas?", hint: "Podes avançar sem escolher." };
     case 3:
-      return { title: "Qual é o teu número?", hint: "É com ele e com a tua senha que entras na Omnia." };
+      return { title: "Qual é o teu número?", hint: "É com ele e com a tua senha que entras no Starbook." };
     case 4:
       return { title: "Cria uma senha", hint: "Só tu a sabes. Com pelo menos 6 caracteres já podes avançar." };
     default:
@@ -47,7 +47,7 @@ function question(step: number, first: string): { title: string; hint: string } 
 const grouped = (digits: string) => digits.replace(/(\d{3})(?=\d)/g, "$1 ").trim();
 const digitsOnly = (text: string, max: number) => text.replace(/\D/g, "").slice(0, max);
 
-/** Creates the Omnia account on the server, one question at a time, and signs in. */
+/** Creates the Starbook account on the server, one question at a time, and signs in. */
 export default function CriarContaScreen() {
   const insets = useSafeAreaInsets();
   const c = useSurface();
@@ -175,13 +175,13 @@ export default function CriarContaScreen() {
         {created ? (
           <View style={{ flex: 1, justifyContent: "center" }}>
             <Text accessibilityRole="header" style={{ fontFamily: serif, fontSize: 34, color: c.text }}>Bem-vindo, {first.trim()}.</Text>
-            <Text style={{ fontSize: 16, color: c.muted, marginTop: space.stack }}>A tua conta está criada. Esta é a tua Omnia ID.</Text>
+            <Text style={{ fontSize: 16, color: c.muted, marginTop: space.stack }}>A tua conta está criada. Esta é a tua Starbook ID.</Text>
 
             {/* The one thing to remember: the person's own card, with the symbol, the name and the ID. */}
             <Animated.View entering={ZoomIn.duration(420).reduceMotion(reduce)} style={{ backgroundColor: "#3b3fe0", borderRadius: 26, padding: space.margin, marginTop: space.group, minHeight: 210, justifyContent: "space-between" }}>
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
                 <Image source={require("../assets/omnia-symbol.png")} contentFit="contain" tintColor="#ffffff" style={{ width: 40, height: 43 }} />
-                <Text style={{ fontSize: 15, fontWeight: "600", color: "#ffffffcc" }}>Omnia ID</Text>
+                <Text style={{ fontSize: 15, fontWeight: "600", color: "#ffffffcc" }}>Starbook ID</Text>
               </View>
               <View>
                 <Text selectable style={{ fontSize: 34, fontWeight: "700", letterSpacing: 2, color: "#ffffff" }}>{myId}</Text>
@@ -190,8 +190,8 @@ export default function CriarContaScreen() {
             </Animated.View>
 
             <Text style={{ fontSize: 14, color: c.muted, marginTop: space.inset }}>Entras com o teu número e a senha. Dá a ID a quem te quiser enviar ficheiros.</Text>
-            {button("Partilhar a minha ID", () => void Share.share({ message: `A minha Omnia ID é ${myId}. Envia-me ficheiros pela Omnia.` }).catch(() => {}), { quiet: true })}
-            {button(onboarding.done ? "Entrar na Omnia" : "Continuar", done)}
+            {button("Partilhar a minha ID", () => void Share.share({ message: `A minha Starbook ID é ${myId}. Envia-me ficheiros pelo Starbook.` }).catch(() => {}), { quiet: true })}
+            {button(onboarding.done ? "Entrar no Starbook" : "Continuar", done)}
           </View>
         ) : (
           <View style={{ flex: 1 }}>
@@ -244,7 +244,7 @@ export default function CriarContaScreen() {
                 {born.age !== null && !born.error ? (
                   <Text accessibilityLiveRegion="polite" style={{ fontSize: 16, fontWeight: "600", color: c.text, marginTop: space.inset }}>Tens {born.age} {born.age === 1 ? "ano" : "anos"}.</Text>
                 ) : null}
-                <Text style={{ fontSize: 13, color: c.muted, marginTop: space.inset }}>Porquê? A Omnia só é para quem tem {MIN_AGE} anos ou mais, e a idade ajuda a proteger a tua conta.</Text>
+                <Text style={{ fontSize: 13, color: c.muted, marginTop: space.inset }}>Porquê? O Starbook só é para quem tem {MIN_AGE} anos ou mais, e a idade ajuda a proteger a tua conta.</Text>
               </View>
             ) : null}
 

@@ -90,7 +90,7 @@ export default function NotificationsScreen() {
           <View style={{ backgroundColor: c.card, borderRadius: 22, padding: space.inset, marginTop: space.margin }}>
             <Text style={{ fontSize: 16, fontWeight: "700", color: c.text }}>Receber avisos no telefone</Text>
             <Text style={{ fontSize: 14, color: c.muted, marginTop: space.stack }}>
-              Sabe quando uma cópia ou transferência termina, mesmo com a Omnia fechada.
+              Sabe quando uma cópia ou transferência termina, mesmo com o Starbook fechado.
             </Text>
             <Pressable
               accessibilityRole="button"

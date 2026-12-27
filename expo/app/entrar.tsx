@@ -13,7 +13,7 @@ import { serif } from "@/lib/fonts";
 import { useOnboarding } from "@/lib/onboarding";
 import { space } from "@/lib/theme";
 
-/** Signs in with the phone number or the Omnia ID, and the password. */
+/** Signs in with the phone number or the Starbook ID, and the password. */
 export default function EntrarScreen() {
   const insets = useSafeAreaInsets();
   const c = useSurface();
@@ -32,7 +32,7 @@ export default function EntrarScreen() {
 
   const submit = async () => {
     if (busy) return;
-    if (!who.trim() || !password) return setError("Escreve o número ou a Omnia ID, e a senha.");
+    if (!who.trim() || !password) return setError("Escreve o número ou o Starbook ID, e a senha.");
     setBusy(true);
     setError("");
     try {
@@ -44,13 +44,13 @@ export default function EntrarScreen() {
       }
       setError(
         answer === "unknown"
-          ? "Escreve o número de telefone com 9 algarismos, a começar por 9, ou a tua Omnia ID."
+          ? "Escreve o número de telefone com 9 algarismos, a começar por 9, ou a tua Starbook ID."
           : answer === "unknown-id"
-            ? "Neste telefone ainda não entraste com essa Omnia ID. Entra com o número de telefone."
+            ? "Neste telefone ainda não entraste com essa Starbook ID. Entra com o número de telefone."
             : answer === "locked"
               ? `Demasiadas tentativas. Tenta de novo daqui a ${lockedFor("password")} segundos.`
               : answer === "offline"
-                ? "Não foi possível ligar à Omnia. Verifica a internet e tenta de novo."
+                ? "Não foi possível ligar ao Starbook. Verifica a internet e tenta de novo."
                 : "O número ou a senha não estão certos.",
       );
     } finally {
@@ -65,10 +65,10 @@ export default function EntrarScreen() {
           <SymbolView name={glyph("chevron.left", "arrow_back")} size={26} tintColor={c.text} />
         </Pressable>
 
-        <Text accessibilityRole="header" style={{ fontFamily: serif, fontSize: 34, color: c.text, marginTop: space.inset }}>Entrar na Omnia</Text>
-        <Text style={{ fontSize: 15, color: c.muted, marginTop: space.stack }}>Usa o teu número de telefone ou a tua Omnia ID, com a senha.</Text>
+        <Text accessibilityRole="header" style={{ fontFamily: serif, fontSize: 34, color: c.text, marginTop: space.inset }}>Entrar no Starbook</Text>
+        <Text style={{ fontSize: 15, color: c.muted, marginTop: space.stack }}>Usa o teu número de telefone ou a tua Starbook ID, com a senha.</Text>
 
-        <Field label="Número de telefone ou Omnia ID" value={who} onChangeText={setWho} placeholder="9XX XXX XXX ou OMN1234567" autoComplete="username" />
+        <Field label="Número de telefone ou Starbook ID" value={who} onChangeText={setWho} placeholder="9XX XXX XXX ou OMN1234567" autoComplete="username" />
         <Field label="Senha" secret value={password} onChangeText={setPassword} placeholder="A tua senha" autoComplete="current-password" autoFocus={Boolean(phone)} onSubmitEditing={submit} />
 
         {error ? (

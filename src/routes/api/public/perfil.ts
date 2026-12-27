@@ -8,7 +8,7 @@ export const Route = createFileRoute("/api/public/perfil")({
     handlers: apiHandlers(
       apiGet({
         name: "getMyProfile",
-        summary: "The signed-in person's name, phone number and Omnia ID.",
+        summary: "The signed-in person's name, phone number and Starbook ID.",
         output: Profile,
         handler: async ({ supabase, userId }) => {
           const { data, error } = await supabase.from("perfis").select("id, nome, telefone, omnia_id, criado_em").eq("id", userId).maybeSingle();

@@ -47,7 +47,7 @@ export default function PermissionScreen() {
       <Glow />
       <ScrollView contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + space.group, paddingBottom: insets.bottom + space.inset, paddingHorizontal: space.margin }}>
         <Text accessibilityRole="header" style={{ fontFamily: serif, fontSize: 34, lineHeight: 40, color: c.text }}>Dá acesso aos teus ficheiros</Text>
-        <Text style={{ fontSize: 16, lineHeight: 23, color: c.muted, marginTop: space.stack }}>A Omnia organiza o que já tens no telemóvel. Nada sai daqui sem tu quereres.</Text>
+        <Text style={{ fontSize: 16, lineHeight: 23, color: c.muted, marginTop: space.stack }}>O Starbook organiza o que já tens no telemóvel. Nada sai daqui sem tu quereres.</Text>
 
         <View style={{ marginTop: space.group, gap: space.margin }}>
           {reasons.map((r, i) => (

@@ -1,4 +1,4 @@
-// The Omnia ID: what it looks like, and reading one that somebody typed. Pure, so it can be tested.
+// The Starbook ID: what it looks like, and reading one that somebody typed. Pure, so it can be tested.
 
 /** Looks like OMN4829105: OMN and then only numbers. Only a stand-in until the server gives the account its own. */
 export function makeId(): string {

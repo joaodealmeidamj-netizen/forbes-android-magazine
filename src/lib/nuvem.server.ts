@@ -4,7 +4,7 @@ import type { Database } from "@/integrations/supabase/types";
 
 import { apiError } from "./api-route";
 
-// Server-side helpers of the Omnia Cloud operations. Every call runs as the signed-in person,
+// Server-side helpers of the Starbook Cloud operations. Every call runs as the signed-in person,
 // so row-level security decides what they reach.
 
 type Client = SupabaseClient<Database>;

@@ -101,7 +101,7 @@ export function useTabBarClearance(): number {
 }
 
 /**
- * Omnia's tab bar, in the way of Instagram's: a white capsule floating over the content, full width, with icons
+ * Starbook's tab bar, in the way of Instagram's: a white capsule floating over the content, full width, with icons
  * only. The open tab's icon turns solid and sits on a soft grey pill; the last tab is the person's own photo. Used on Android and in Quick view (web).
  */
 export function FloatingTabBar({

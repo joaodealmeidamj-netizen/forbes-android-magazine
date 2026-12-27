@@ -11,7 +11,7 @@ import { useTabInsets } from "@/lib/tabInsets";
 import { space, useAppColorScheme } from "@/lib/theme";
 import { useToast } from "@/components/ui/Toast";
 
-// Interface only: sends stay on this phone, marked as waiting, until the Omnia Cloud server exists.
+// Interface only: sends stay on this phone, marked as waiting, until the Starbook Cloud server exists.
 type Tab = "received" | "sent";
 
 const icons = {
@@ -40,7 +40,7 @@ export default function SharedScreen() {
   const [tab, setTab] = useState<Tab>("received");
   const card = { backgroundColor: c.card, borderRadius: 22 } as const;
 
-  const shareId = () => Share.share({ message: `O meu ID na Omnia Cloud: ${myId}` }).catch(() => {});
+  const shareId = () => Share.share({ message: `O meu ID no Starbook Cloud: ${myId}` }).catch(() => {});
 
   // Step 1 of sending: whose ID. A wrong one asks again, with the reason.
   const askId = (problem?: string) =>
@@ -82,7 +82,7 @@ export default function SharedScreen() {
     showPanel({
       icon: icons.outbox,
       title: item.what,
-      text: `Para ${item.to}. Vai ser entregue quando a Omnia Cloud estiver ligada.`,
+      text: `Para ${item.to}. Vai ser entregue quando o Starbook Cloud estiver ligada.`,
       choices: [{ label: "Cancelar envio", danger: true, onPress: () => cancelShare(item.id) }],
     });
 

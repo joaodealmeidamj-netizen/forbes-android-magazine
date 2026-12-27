@@ -13,7 +13,6 @@ import { useCloud } from "@/lib/cloud";
 import { glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
 import { finishOnboarding, useOnboarding } from "@/lib/onboarding";
-import { unlockCloud } from "@/lib/passcode";
 import { space, useAppColorScheme } from "@/lib/theme";
 
 const strengthText = ["", "Fraca", "Razoável", "Boa", "Forte"];
@@ -189,7 +188,6 @@ export default function CriarContaScreen() {
 
             <Text style={{ fontSize: 14, color: c.muted, marginTop: space.inset }}>Entras com o teu número e a senha. Dá a ID a quem te quiser enviar ficheiros.</Text>
             {button("Partilhar a minha ID", () => void Share.share({ message: `A minha Omnia ID é ${myId}. Envia-me ficheiros pela Omnia.` }).catch(() => {}), { quiet: true })}
-            {button("Criar o código da nuvem", async () => void (await unlockCloud("Cria o código que protege a tua nuvem.")), { quiet: true })}
             {button("Entrar na Omnia", done)}
           </View>
         ) : (

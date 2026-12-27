@@ -32,7 +32,7 @@ export default function UsageScreen() {
       <Option title="Continuar sem conta" text="Utiliza a Omnia no teu dispositivo." onPress={finishOnboarding} />
       <Option
         title="Criar Omnia ID"
-        text="Ativa a tua identidade Omnia e prepara a sincronização na nuvem."
+        text="Ativa a tua identidade Omnia para publicares e participares nas comunidades."
         onPress={() => router.push("/criar-conta")}
       />
       <Option title="Já tenho conta" text="Entra com o número de telefone ou a Omnia ID, e a senha." onPress={() => router.push("/entrar")} />

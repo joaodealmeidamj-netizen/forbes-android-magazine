@@ -24,6 +24,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="listas" options={{ href: null }} />
       <Tabs.Screen name="salvos" options={{ href: null }} />
       <Tabs.Screen name="buscar" options={{ href: null }} />
+      <Tabs.Screen name="nuvem" options={{ href: null }} />
     </Tabs>
   );
 }

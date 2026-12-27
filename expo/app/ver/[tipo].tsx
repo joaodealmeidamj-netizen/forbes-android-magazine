@@ -13,9 +13,8 @@ import { clock as clockText, fileExtension, type MediaFile, refreshLibrary, shor
 import { glyph } from "@/lib/folders";
 import { withFx } from "@/lib/actionFx";
 import { showPanel } from "@/lib/panel";
-import { isCloudPath, useCloud } from "@/lib/cloud";
+import { isCloudPath } from "@/lib/cloud";
 import { deleteEntries, friendly, mediaLibrary, shareWithApps } from "@/lib/storage";
-import { sendToCloud } from "@/lib/transfer";
 
 // Photos, music and video open the real file of the phone. Documents open in another app.
 // The reader is chosen by the file's type: /ver/foto, /ver/musica, /ver/video.
@@ -100,7 +99,6 @@ function deleteFile(path: string | null, name: string) {
 
 function PhotoReader({ uri, name, date }: { uri: string; name?: string; date?: string }) {
   const { photos } = useDevice();
-  const { folders } = useCloud();
   // Swiping goes through the phone's photos; a photo that is not in the library opens on its own.
   const items = useMemo<PhotoItem[]>(
     () => (photos.some((f) => f.uri === uri) ? photos.map((f) => ({ uri: f.uri, title: f.name, file: f })) : [{ uri, title: name ?? "" }]),
@@ -117,7 +115,6 @@ function PhotoReader({ uri, name, date }: { uri: string; name?: string; date?: s
       onBack={goBack}
       onDetails={(item) => showDetails(item.title, item.uri, item.file, date)}
       onShare={(item) => shareFile(pathOf(item.file, item.uri), item.file?.mime)}
-      onTransfer={(item) => sendToCloud({ path: pathOf(item.file, item.uri), name: item.title, mime: item.file?.mime }, folders)}
       onDelete={(item) => deleteFile(pathOf(item.file, item.uri), item.title)}
     />
   );
@@ -129,7 +126,6 @@ const stripExtension = (name?: string) => (name ? name.replace(/\.[^.]+$/, "") :
 
 function MusicReader({ uri, name }: { uri: string; name?: string }) {
   const { music } = useDevice();
-  const { folders } = useCloud();
   const file = useFile(uri, "audio");
   const player = useAudioPlayer({ uri }, { updateInterval: 500 });
   const status = useAudioPlayerStatus(player);
@@ -223,7 +219,6 @@ function MusicReader({ uri, name }: { uri: string; name?: string }) {
       choices: [
         { label: "Detalhes", onPress: () => showDetails(name ?? file?.name ?? title, uri, file) },
         { label: "Temporizador para adormecer", onPress: chooseSleep },
-        ...(own ? [{ label: "Transferir para a nuvem", onPress: () => sendToCloud({ path, name: name ?? file?.name ?? title, mime: file?.mime }, folders) }] : []),
         ...(own ? [{ label: "Partilhar", onPress: () => shareFile(path, file?.mime) }] : []),
         ...(own ? [{ label: "Eliminar", danger: true, onPress: () => deleteFile(path, name ?? file?.name ?? title) }] : []),
       ],
@@ -268,7 +263,6 @@ function MusicReader({ uri, name }: { uri: string; name?: string }) {
 
 function VideoReader({ uri, name }: { uri: string; name?: string }) {
   const file = useFile(uri, "videos");
-  const { folders } = useCloud();
   const title = name ?? file?.name ?? "";
   const path = pathOf(file, uri);
   const canAct = Boolean(path && mediaLibrary && !isCloudPath(path));
@@ -281,7 +275,6 @@ function VideoReader({ uri, name }: { uri: string; name?: string }) {
       onBack={goBack}
       onDetails={() => showDetails(title, uri, file)}
       onShare={canAct ? () => shareFile(path, file?.mime) : undefined}
-      onTransfer={canAct ? () => sendToCloud({ path, name: title, mime: file?.mime }, folders) : undefined}
       onDelete={canAct ? () => deleteFile(path, title) : undefined}
     />
   );

@@ -1,11 +1,9 @@
 import { withFx } from "./actionFx";
 import { setAvatarFromFile } from "./avatar";
-import { type CloudFolder } from "./cloud";
 import { clock, fileExtension, refreshLibrary, shortDate, sizeText } from "./device";
 import { glyph } from "./folders";
 import { showPanel } from "./panel";
 import { deleteEntries, friendly, mediaLibrary, renameEntry, shareWithApps } from "./storage";
-import { sendToCloud } from "./transfer";
 import { moveToTrash, TRASH_DAYS } from "./trash";
 
 export type MenuFile = {
@@ -48,7 +46,7 @@ function details(file: MenuFile) {
 }
 
 /** The options of one file of the phone. Only what really works: each one acts on the real file. */
-export function showFileMenu(file: MenuFile, openLabel: string, open: () => void, cloudFolders: CloudFolder[]) {
+export function showFileMenu(file: MenuFile, openLabel: string, open: () => void) {
   const real = Boolean(file.path && mediaLibrary);
   showPanel({
     icon: icons.file,
@@ -81,7 +79,6 @@ export function showFileMenu(file: MenuFile, openLabel: string, open: () => void
             },
           ]
         : []),
-      ...(real ? [{ label: "Transferir para a nuvem", onPress: () => sendToCloud({ path: file.path, name: file.name, mime: file.mime }, cloudFolders) }] : []),
       ...(real
         ? [
             {

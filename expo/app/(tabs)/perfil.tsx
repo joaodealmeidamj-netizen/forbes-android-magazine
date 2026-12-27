@@ -22,10 +22,9 @@ import { space } from "@/lib/theme";
 const PURPLE = "#7a78dc";
 const RED = "#d64545";
 
-type Row = { title: string; subtitle?: string; icon: Glyph; href?: "/bloqueio" | "/privacidade" | "/politica" | "/nuvem" | "/ficheiros" | "/notificacoes"; info?: InfoId; act?: "blocked" };
+type Row = { title: string; subtitle?: string; icon: Glyph; href?: "/bloqueio" | "/privacidade" | "/politica" | "/ficheiros" | "/notificacoes"; info?: InfoId; act?: "blocked" };
 
 const services: Row[] = [
-  { title: "Omnia Cloud", subtitle: "Sincronização e cópias de segurança", icon: glyph("cloud", "cloud"), href: "/nuvem" },
   { title: "Armazenamento", subtitle: "Gerir espaço e ficheiros", icon: glyph("externaldrive", "hard_drive"), href: "/ficheiros" },
 ];
 

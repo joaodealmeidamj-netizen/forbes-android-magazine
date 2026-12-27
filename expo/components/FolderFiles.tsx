@@ -3,7 +3,6 @@ import Animated from "react-native-reanimated";
 import { FlatList, Linking, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 
 import { rowFx } from "@/lib/rowFx";
-import { useCloud } from "@/lib/cloud";
 import { clock, documentSubtitle, importDocuments, type MediaFile, requestAccess, sizeText, subtitleOf, useDevice } from "@/lib/device";
 import { type FolderId, glyph, useSurface } from "@/lib/folders";
 import { showFileMenu } from "@/lib/fileMenu";
@@ -59,7 +58,6 @@ export function FolderFiles({
   const { width } = useWindowDimensions();
 
   const storage = useStorageAccess();
-  const { folders: cloudFolders } = useCloud();
 
   const allRows: Row[] = (() => {
     if (folderId === "documentos") {
@@ -126,7 +124,6 @@ export function FolderFiles({
       },
       openLabel,
       () => open(row),
-      cloudFolders,
     );
   };
 

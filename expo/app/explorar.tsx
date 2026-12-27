@@ -11,7 +11,6 @@ import { useToast } from "@/components/ui/Toast";
 import { shortDate, sizeText } from "@/lib/device";
 import { type Glyph, glyph, useSurface } from "@/lib/folders";
 import { Loading } from "@/components/Loading";
-import { useCloud } from "@/lib/cloud";
 import { tick } from "@/lib/haptics";
 import { type FxKind, withFx } from "@/lib/actionFx";
 import { rowFx } from "@/lib/rowFx";
@@ -32,7 +31,6 @@ import {
   useClipboard,
   useDirectory,
 } from "@/lib/storage";
-import { sendToCloud } from "@/lib/transfer";
 import { space } from "@/lib/theme";
 import { moveToTrash, TRASH_DAYS } from "@/lib/trash";
 
@@ -82,7 +80,6 @@ export default function ExplorarScreen() {
   const toast = useToast();
   const { entries, error, reload } = useDirectory(path);
   const clip = useClipboard();
-  const cloud = useCloud();
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
 
@@ -221,7 +218,6 @@ export default function ExplorarScreen() {
       choices: [
         { label: "Abrir", onPress: () => open(entry) },
         ...(entry.isDirectory ? [] : [{ label: "Partilhar", onPress: () => share([entry.path], entry.mime) }]),
-        ...(entry.isDirectory ? [] : [{ label: "Transferir para a nuvem", onPress: () => sendToCloud({ path: entry.path, name: entry.name, mime: entry.mime }, cloud.folders) }]),
         { label: "Copiar", onPress: () => pick("copy", [entry.path]) },
         { label: "Mover", onPress: () => pick("move", [entry.path]) },
         { label: "Mudar o nome", onPress: () => rename(entry) },

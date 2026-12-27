@@ -11,7 +11,6 @@ import { tick } from "@/lib/haptics";
 import { space, useAppColorScheme } from "@/lib/theme";
 
 import { CodeDots, Keypad } from "./Keypad";
-import { SuccessMark } from "./SuccessMark";
 
 /** Covers the whole app while it is locked, until the right code (or fingerprint) is given. */
 export function LockScreen() {
@@ -25,13 +24,12 @@ export function LockScreen() {
   const [message, setMessage] = useState("");
   const [wait, setWait] = useState(0);
   const [forgot, setForgot] = useState(false);
-  const [opened, setOpened] = useState(false);
   const [password, setPassword] = useState("");
   const busy = useRef(false);
 
   // Each time it locks, start clean; with a fingerprint turned on, ask for it at once and keep the keypad if refused.
   const finger = async () => {
-    if (await unlockWithFinger()) setOpened(true);
+    if (await unlockWithFinger()) finishUnlock();
   };
 
   useEffect(() => {
@@ -40,7 +38,6 @@ export function LockScreen() {
     setMessage("");
     setPassword("");
     setForgot(false);
-    setOpened(false);
     setWait(lockedFor("applock"));
     busy.current = false;
     if (!lock.finger) return;
@@ -64,7 +61,7 @@ export function LockScreen() {
     if (busy.current) return;
     busy.current = true;
     const answer = await unlock(code);
-    if (answer === "ok") return setOpened(true);
+    if (answer === "ok") return finishUnlock();
     setDigits("");
     busy.current = false;
     if (answer === "locked") {
@@ -95,17 +92,6 @@ export function LockScreen() {
       <Text style={{ fontSize: 16, fontWeight: "600", color }}>{label}</Text>
     </Pressable>
   );
-
-  // The code or the fingerprint was right: the ring turns, the tick draws, and then the app shows.
-  if (opened) {
-    return (
-      <Modal visible animationType="none" statusBarTranslucent onRequestClose={() => {}}>
-        <View style={{ flex: 1, backgroundColor: c.page, alignItems: "center", justifyContent: "center" }}>
-          <SuccessMark onDone={finishUnlock} />
-        </View>
-      </Modal>
-    );
-  }
 
   // The back button does nothing here: the way in is the code.
   return (

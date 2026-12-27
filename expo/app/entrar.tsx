@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
@@ -19,7 +19,9 @@ export default function EntrarScreen() {
   const c = useSurface();
   const { myId } = useCloud();
   const onboarding = useOnboarding();
-  const [who, setWho] = useState("");
+  // Coming from the account list, the number is already filled in.
+  const { phone } = useLocalSearchParams<{ phone?: string }>();
+  const [who, setWho] = useState(phone ?? "");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -67,7 +69,7 @@ export default function EntrarScreen() {
         <Text style={{ fontSize: 15, color: c.muted, marginTop: space.stack }}>Usa o teu número de telefone ou a tua Omnia ID, com a senha.</Text>
 
         <Field label="Número de telefone ou Omnia ID" value={who} onChangeText={setWho} placeholder="9XX XXX XXX ou OMN1234567" autoComplete="username" />
-        <Field label="Senha" secret value={password} onChangeText={setPassword} placeholder="A tua senha" autoComplete="current-password" onSubmitEditing={submit} />
+        <Field label="Senha" secret value={password} onChangeText={setPassword} placeholder="A tua senha" autoComplete="current-password" autoFocus={Boolean(phone)} onSubmitEditing={submit} />
 
         {error ? (
           <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, color: "#d64545", marginTop: space.inset }}>{error}</Text>

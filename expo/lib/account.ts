@@ -5,6 +5,7 @@ import { useSyncExternalStore } from "react";
 import { AppState, Platform } from "react-native";
 
 import { getMyProfile, setMyName } from "./api.gen";
+import { rememberAccount } from "./accounts";
 import { clearCloudAccount, refreshCloud, sameId, setMyId } from "./cloud";
 import { createCloudAccount, signInToCloud, signOutOfCloud } from "./contaNuvem";
 import { supabase } from "./supabase";
@@ -71,6 +72,7 @@ function loadProfile(): Promise<void> {
       const account: Account = { name: profile.name, phone: phoneDigits(profile.phone), createdAt: Date.parse(profile.createdAt), omniaId: profile.omniaId, birthDate: before?.birthDate, gender: before?.gender };
       await write(ACCOUNT_KEY, JSON.stringify(account));
       set({ account });
+      rememberAccount(account);
       setMyId(profile.omniaId);
       await refreshCloud();
     } catch {

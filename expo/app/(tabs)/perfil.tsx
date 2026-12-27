@@ -4,6 +4,7 @@ import { router, useFocusEffect } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useCallback, useState } from "react";
 import { Modal, Pressable, ScrollView, Share, Text, useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Loading } from "@/components/Loading";
 import { PostGrid, useMyPosts } from "@/components/ProfilePosts";
@@ -13,6 +14,8 @@ import { errorText } from "@/lib/social";
 import { pickAvatar, removeAvatar, useAvatar } from "@/lib/avatar";
 import { useUnreadCount } from "@/lib/alerts";
 import { APPEARANCES, setAppearance, useAppearance } from "@/lib/appearance";
+import { type KnownAccount, forgetAccount, useKnownAccounts } from "@/lib/accounts";
+import { maskedPhone } from "@/lib/accountList";
 import { useAppLock } from "@/lib/appLock";
 import { useCloud } from "@/lib/cloud";
 import { useDevice } from "@/lib/device";
@@ -23,14 +26,9 @@ import { bytesText, storageAvailable, useStorageUsage } from "@/lib/storage";
 import { useTabInsets } from "@/lib/tabInsets";
 import { space } from "@/lib/theme";
 
-const PURPLE = "#7a78dc";
 const RED = "#d64545";
 
 type Row = { title: string; subtitle?: string; icon: Glyph; href?: "/bloqueio" | "/privacidade" | "/politica" | "/ficheiros" | "/notificacoes" | "/guardados" | "/amigos"; info?: InfoId; act?: "blocked" | "appearance" };
-
-const services: Row[] = [
-  { title: "Armazenamento", subtitle: "Gerir espaço e ficheiros", icon: glyph("externaldrive", "hard_drive"), href: "/ficheiros" },
-];
 
 // The settings, in groups, so each thing is easy to find.
 const groups: { title: string; rows: Row[] }[] = [
@@ -64,6 +62,16 @@ const groups: { title: string; rows: Row[] }[] = [
     ],
   },
 ];
+
+/** A round picture for an account: the photo when there is one, otherwise the first letter of the name. */
+function AccountAvatar({ name, uri }: { name: string; uri?: string | null }) {
+  const c = useSurface();
+  return (
+    <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: "#3b3fe033", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+      {uri ? <Image source={{ uri }} style={{ width: 44, height: 44 }} contentFit="cover" /> : <Text style={{ fontSize: 18, fontWeight: "700", color: c.text }}>{(name.trim()[0] ?? "?").toUpperCase()}</Text>}
+    </View>
+  );
+}
 
 /** The real state of the phone's storage: used, free, and what it means. */
 function StorageCard() {
@@ -160,6 +168,7 @@ function StorageCard() {
 
 export default function PerfilScreen() {
   const insets = useTabInsets();
+  const safe = useSafeAreaInsets();
   const c = useSurface();
   const explain = (id: InfoId) => () => {
     tick();
@@ -216,7 +225,9 @@ export default function PerfilScreen() {
   const { myId } = useCloud();
   const appearance = useAppearance();
   const { width } = useWindowDimensions();
-  const [tab, setTab] = useState<"mine" | "saved" | "settings" | null>(null);
+  const [tab, setTab] = useState<"mine" | "saved" | "storage" | null>(null);
+  const [menu, setMenu] = useState(false);
+  const known = useKnownAccounts();
   const [viewing, setViewing] = useState(false);
   const mine = useMyPosts("mine");
   const saved = useMyPosts("saved");
@@ -229,7 +240,7 @@ export default function PerfilScreen() {
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [signedIn]),
   );
-  const current = tab ?? (signedIn ? "mine" : "settings");
+  const current = tab ?? (signedIn ? "mine" : "storage");
   const starsReceived = (mine.posts ?? []).reduce((total, p) => total + p.stars, 0);
   const chooseAppearance = () =>
     showPanel({
@@ -255,6 +266,13 @@ export default function PerfilScreen() {
     });
   };
   const card = { backgroundColor: c.card, borderRadius: 22, marginTop: space.inset } as const;
+  const forgetFromList = (k: KnownAccount) =>
+    showPanel({
+      icon: glyph("person.crop.circle.badge.minus", "person_remove"),
+      title: `Tirar ${k.name} da lista?`,
+      text: "A conta não é apagada. Só deixa de aparecer aqui, e podes voltar a entrar nela com o número e a senha.",
+      choices: [{ label: "Tirar da lista", danger: true, onPress: () => forgetAccount(k.phone) }],
+    });
 
   const subtitleOf = (row: Row) =>
     row.href === "/notificacoes" && unread
@@ -277,6 +295,7 @@ export default function PerfilScreen() {
             accessibilityRole="button"
             accessibilityLabel={row.title}
             onPress={() => {
+              setMenu(false);
               if (row.act === "blocked") return manageBlocked();
               if (row.act === "appearance") return chooseAppearance();
               if (!row.href) return row.info && explain(row.info)();
@@ -304,9 +323,9 @@ export default function PerfilScreen() {
     </View>
   );
   const count = (n: number | null, more = false) => (n === null ? "–" : more ? `${n}+` : String(n));
-  const tabs: { id: "mine" | "saved" | "settings"; label: string }[] = [
+  const tabs: { id: "mine" | "saved" | "storage"; label: string }[] = [
     ...(signedIn ? [{ id: "mine" as const, label: "Publicações" }, { id: "saved" as const, label: "Guardados" }] : []),
-    { id: "settings", label: "Definições" },
+    { id: "storage", label: "Armazenamento" },
   ];
 
   return (
@@ -315,7 +334,46 @@ export default function PerfilScreen() {
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={{ paddingTop: insets.top + space.stack, paddingBottom: insets.bottom + space.group, paddingHorizontal: space.margin }}
     >
-      <Text accessibilityRole="header" style={{ fontSize: 24, fontWeight: "700", color: c.text }}>Perfil</Text>
+      {/* The top bar: whose profile it is (touch it to change account), the alerts and the menu. */}
+      <View style={{ flexDirection: "row", alignItems: "center", minHeight: 48 }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={signedIn && account ? `${account.name}. Mudar de conta` : "Contas"}
+          onPress={() => {
+            tick();
+            setMenu(true);
+          }}
+          style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 6, minHeight: 48 }}
+        >
+          <Text accessibilityRole="header" numberOfLines={1} style={{ flexShrink: 1, fontSize: 24, fontWeight: "700", color: c.text }}>{signedIn && account ? account.name : "Perfil"}</Text>
+          <SymbolView name={glyph("chevron.down", "keyboard_arrow_down")} size={22} tintColor={c.text} />
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={unread ? `Notificações, ${unread} por ler` : "Notificações"}
+          onPress={() => {
+            tick();
+            router.push("/notificacoes");
+          }}
+          hitSlop={6}
+          style={{ width: 46, height: 46, alignItems: "center", justifyContent: "center" }}
+        >
+          <SymbolView name={glyph("bell", "notifications")} size={26} tintColor={c.text} />
+          {unread ? <View style={{ position: "absolute", top: 10, right: 11, width: 10, height: 10, borderRadius: 5, backgroundColor: RED, borderWidth: 2, borderColor: c.page }} /> : null}
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Menu"
+          onPress={() => {
+            tick();
+            setMenu(true);
+          }}
+          hitSlop={6}
+          style={{ width: 46, height: 46, alignItems: "center", justifyContent: "center", marginRight: -8 }}
+        >
+          <SymbolView name={glyph("line.3.horizontal", "menu")} size={28} tintColor={c.text} />
+        </Pressable>
+      </View>
 
       {/* Who is using the app: the photo (touch it to see it big), the name, and the counters of what they did. */}
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.inset, marginTop: space.group }}>
@@ -412,19 +470,8 @@ export default function PerfilScreen() {
           <PostGrid posts={saved.posts} width={width - space.margin * 2} empty="Ainda não guardaste nada. Toca no marcador de uma publicação para a guardares aqui." />
         </View>
       ) : null}
-      {current === "settings" ? (
-        <>
-          <StorageCard />
-          {group(services, PURPLE)}
-          {groups.filter((g) => signedIn || g.title !== "Conta").map((g) => <View key={g.title}>{group(g.rows, c.muted, g.title)}</View>)}
-        </>
-      ) : null}
+      {current === "storage" ? <StorageCard /> : null}
 
-      {signedIn && current === "settings" ? (
-        <Pressable accessibilityRole="button" onPress={leave} style={{ alignItems: "center", paddingTop: space.group, paddingBottom: space.stack }}>
-          <Text style={{ fontSize: 16, fontWeight: "600", color: RED }}>Terminar sessão</Text>
-        </Pressable>
-      ) : null}
       {/* The company, as on the opening screen. */}
       <View accessible accessibilityLabel="from SUWISH" style={{ alignItems: "center", gap: 6, marginTop: space.group }}>
         <Text style={{ fontSize: 13, color: c.muted }}>from</Text>
@@ -434,6 +481,104 @@ export default function PerfilScreen() {
         </View>
         <Text style={{ fontSize: 12, color: c.muted }}>Versão {Constants.expoConfig?.version ?? ""}</Text>
       </View>
+      <Modal visible={menu} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setMenu(false)}>
+        <Pressable accessibilityLabel="Fechar o menu" onPress={() => setMenu(false)} style={{ flex: 1, backgroundColor: "#00000066", alignItems: "flex-end" }}>
+          <Pressable onPress={() => {}} style={{ width: Math.min(width * 0.88, 420), height: "100%", backgroundColor: c.page, borderTopLeftRadius: 28, borderBottomLeftRadius: 28 }}>
+            <ScrollView contentContainerStyle={{ paddingTop: safe.top + space.stack, paddingBottom: safe.bottom + space.group, paddingHorizontal: space.margin }}>
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 48 }}>
+                <Text accessibilityRole="header" style={{ fontSize: 24, fontWeight: "700", color: c.text }}>Menu</Text>
+                <Pressable accessibilityRole="button" accessibilityLabel="Fechar" onPress={() => setMenu(false)} hitSlop={10} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", marginRight: -8 }}>
+                  <SymbolView name={glyph("xmark", "close")} size={22} tintColor={c.text} />
+                </Pressable>
+              </View>
+
+              <Text style={{ fontSize: 13, fontWeight: "600", color: c.muted, marginLeft: space.stack, marginTop: space.inset, textTransform: "uppercase" }}>Contas</Text>
+              <View style={{ ...card, marginTop: space.stack, paddingVertical: space.stack }}>
+                {signedIn && account ? (
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: space.inset, minHeight: 68, paddingHorizontal: space.inset }}>
+                    <AccountAvatar name={account.name} uri={avatar} />
+                    <View style={{ flex: 1 }}>
+                      <Text numberOfLines={1} style={{ fontSize: 16, fontWeight: "700", color: c.text }}>{account.name}</Text>
+                      <Text numberOfLines={1} style={{ fontSize: 13, color: c.muted, marginTop: 2 }}>Conta atual · {myId}</Text>
+                    </View>
+                    <SymbolView name={glyph("checkmark.circle.fill", "check_circle")} size={24} tintColor="#3b3fe0" />
+                  </View>
+                ) : null}
+                {known
+                  .filter((k) => !(signedIn && account && k.phone === account.phone))
+                  .map((k) => (
+                    <Pressable
+                      key={k.phone}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Entrar na conta de ${k.name}`}
+                      onPress={() => {
+                        tick();
+                        setMenu(false);
+                        router.push({ pathname: "/entrar", params: { phone: k.phone } });
+                      }}
+                      onLongPress={() => forgetFromList(k)}
+                      style={{ flexDirection: "row", alignItems: "center", gap: space.inset, minHeight: 68, paddingHorizontal: space.inset }}
+                    >
+                      <AccountAvatar name={k.name} />
+                      <View style={{ flex: 1 }}>
+                        <Text numberOfLines={1} style={{ fontSize: 16, fontWeight: "600", color: c.text }}>{k.name}</Text>
+                        <Text numberOfLines={1} style={{ fontSize: 13, color: c.muted, marginTop: 2 }}>+244 {maskedPhone(k.phone)}</Text>
+                      </View>
+                      <Pressable accessibilityRole="button" accessibilityLabel={`Opções de ${k.name}`} onPress={() => forgetFromList(k)} hitSlop={8} style={{ padding: space.stack }}>
+                        <SymbolView name={glyph("ellipsis", "more_horiz")} size={22} tintColor={c.muted} />
+                      </Pressable>
+                    </Pressable>
+                  ))}
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    tick();
+                    setMenu(false);
+                    router.push("/entrar");
+                  }}
+                  style={{ flexDirection: "row", alignItems: "center", gap: space.inset, minHeight: 60, paddingHorizontal: space.inset }}
+                >
+                  <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.search, alignItems: "center", justifyContent: "center" }}>
+                    <SymbolView name={glyph("plus", "add")} size={22} tintColor={c.text} />
+                  </View>
+                  <Text style={{ flex: 1, fontSize: 16, fontWeight: "600", color: c.text }}>{signedIn ? "Entrar noutra conta" : "Entrar"}</Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    tick();
+                    setMenu(false);
+                    router.push("/criar-conta");
+                  }}
+                  style={{ flexDirection: "row", alignItems: "center", gap: space.inset, minHeight: 60, paddingHorizontal: space.inset }}
+                >
+                  <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: "#3b3fe0", alignItems: "center", justifyContent: "center" }}>
+                    <SymbolView name={glyph("person.badge.plus", "person_add")} size={22} tintColor="#ffffff" />
+                  </View>
+                  <Text style={{ flex: 1, fontSize: 16, fontWeight: "600", color: c.text }}>Criar conta nova</Text>
+                </Pressable>
+              </View>
+
+              {groups.filter((g) => signedIn || g.title !== "Conta").map((g) => <View key={g.title}>{group(g.rows, c.muted, g.title)}</View>)}
+
+              {signedIn ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    setMenu(false);
+                    leave();
+                  }}
+                  style={{ ...card, flexDirection: "row", alignItems: "center", gap: space.inset, minHeight: 56, paddingHorizontal: space.inset }}
+                >
+                  <SymbolView name={glyph("rectangle.portrait.and.arrow.right", "logout")} size={24} tintColor={RED} />
+                  <Text style={{ fontSize: 16, fontWeight: "600", color: RED }}>Terminar sessão</Text>
+                </Pressable>
+              ) : null}
+            </ScrollView>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
       <Modal visible={viewing} transparent animationType="fade" onRequestClose={() => setViewing(false)}>
         <Pressable accessibilityRole="button" accessibilityLabel="Fechar" onPress={() => setViewing(false)} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.92)", alignItems: "center", justifyContent: "center" }}>
           {avatar ? <Image source={{ uri: avatar }} style={{ width: width - 32, height: width - 32, borderRadius: (width - 32) / 2 }} contentFit="cover" /> : null}

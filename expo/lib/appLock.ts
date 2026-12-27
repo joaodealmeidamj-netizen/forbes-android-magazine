@@ -92,10 +92,10 @@ if (Platform.OS !== "web") {
 /** Whether `code` opens the lock; counts wrong tries like the other codes. */
 export const checkLockCode = (code: string) => guarded(SCOPE, () => matches(CODE_KEY, code));
 
-/** Whether the code is right. The lock screen then plays the "done" mark and calls `finishUnlock`. */
+/** Whether the code is right. The lock screen then calls `finishUnlock`. */
 export const unlock = (code: string) => checkLockCode(code);
 
-/** Opens the app, once the "done" mark has played. */
+/** Opens the app. */
 export const finishUnlock = () => set({ locked: false });
 
 /** Asks for the fingerprint, when the person turned it on. True when it was confirmed. */

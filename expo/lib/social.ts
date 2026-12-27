@@ -73,8 +73,8 @@ export function needsAccount(action: string): boolean {
     title: "Cria uma conta Starbook",
     text: `Para ${action}, precisas de uma conta Starbook. É grátis e só leva um minuto. Se já tens conta, entra.`,
     choices: [
-      { label: "Criar conta", onPress: () => router.push("/criar-conta") },
-      { label: "Já tenho conta. Entrar", onPress: () => router.push("/entrar") },
+      { label: "Criar conta", onPress: () => router.push("/numero") },
+      { label: "Já tenho conta. Entrar", onPress: () => router.push("/numero") },
     ],
   });
   return false;

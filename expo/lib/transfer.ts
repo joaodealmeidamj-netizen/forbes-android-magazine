@@ -89,8 +89,8 @@ export function needsAccount(): boolean {
     title: "Cria uma conta para usar a nuvem",
     text: "Sem conta não podes guardar ficheiros na nuvem. Cria uma conta Starbook e ganhas 500 MB grátis. Se já tens conta, entra.",
     choices: [
-      { label: "Criar conta", onPress: () => router.push("/criar-conta") },
-      { label: "Já tenho conta. Entrar", onPress: () => router.push("/entrar") },
+      { label: "Criar conta", onPress: () => router.push("/numero") },
+      { label: "Já tenho conta. Entrar", onPress: () => router.push("/numero") },
     ],
   });
   return false;

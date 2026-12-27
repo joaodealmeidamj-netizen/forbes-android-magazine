@@ -1,5 +1,5 @@
 import { Image } from "expo-image";
-import { router, useLocalSearchParams } from "expo-router";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useState } from "react";
 import { BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, Text, View } from "react-native";
@@ -100,11 +100,11 @@ export default function CriarContaScreen() {
     setStep(to);
   };
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace(onboarding.done ? "/perfil" : "/boas-vindas"));
-  // Coming from the welcome steps, the next one is the access to the files; from Perfil, back to Perfil.
+  const back = () => (router.canGoBack() ? router.back() : router.replace(onboarding.done ? "/numero" : "/boas-vindas"));
+  // Coming from the first opening, the next one is the access to the files; otherwise back to where the person was.
   const done = () => {
-    if (onboarding.done) return back();
-    router.replace("/permissao");
+    if (!onboarding.done) return router.replace("/permissao");
+    return router.canGoBack() ? router.dismissAll() : router.replace("/");
   };
 
   const previous = () => {
@@ -177,6 +177,9 @@ export default function CriarContaScreen() {
       <Text style={{ fontSize: 16, fontWeight: "700", color: options.quiet ? c.text : onBlue }}>{label}</Text>
     </Pressable>
   );
+
+  // An account is only created for a number the number page already asked the server about.
+  if (!phoneKnown && !created) return <Redirect href={onboarding.done ? "/numero" : "/boas-vindas"} />;
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.page }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
@@ -353,13 +356,6 @@ export default function CriarContaScreen() {
             <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, color: "#d64545", marginTop: space.inset, minHeight: 20 }}>{problem}</Text>
             <View style={{ flex: 1 }} />
             {button(busy ? "A criar…" : step === STEPS - 1 ? "Criar conta" : step === 2 && !gender ? "Saltar" : "Seguinte", next, { disabled: busy })}
-            {step === 0 ? (
-              <Pressable accessibilityRole="button" onPress={() => router.replace("/entrar")} style={{ alignItems: "center", minHeight: 48, justifyContent: "center", marginTop: space.stack }}>
-                <Text style={{ fontSize: 15, color: c.muted }}>
-                  Já tens conta? <Text style={{ color: blue, fontWeight: "700" }}>Entrar</Text>
-                </Text>
-              </Pressable>
-            ) : null}
           </View>
         )}
       </ScrollView>

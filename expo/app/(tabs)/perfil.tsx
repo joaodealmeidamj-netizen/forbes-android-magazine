@@ -421,7 +421,7 @@ export default function PerfilScreen() {
               accessibilityLabel="Criar conta Starbook"
               onPress={() => {
                 tick();
-                router.push("/criar-conta");
+                router.push("/numero");
               }}
               style={{ flex: 1, backgroundColor: "#3b3fe0", borderRadius: 20, minHeight: 40, alignItems: "center", justifyContent: "center" }}
             >
@@ -432,7 +432,7 @@ export default function PerfilScreen() {
               accessibilityLabel="Entrar no Starbook"
               onPress={() => {
                 tick();
-                router.push("/entrar");
+                router.push("/numero");
               }}
               style={{ flex: 1, backgroundColor: c.search, borderRadius: 20, minHeight: 40, alignItems: "center", justifyContent: "center" }}
             >
@@ -514,7 +514,7 @@ export default function PerfilScreen() {
                       onPress={() => {
                         tick();
                         setMenu(false);
-                        router.push({ pathname: "/entrar", params: { phone: k.phone } });
+                        router.push({ pathname: "/entrar", params: { phone: k.phone, fixed: "1" } });
                       }}
                       onLongPress={() => forgetFromList(k)}
                       style={{ flexDirection: "row", alignItems: "center", gap: space.inset, minHeight: 68, paddingHorizontal: space.inset }}
@@ -534,7 +534,7 @@ export default function PerfilScreen() {
                   onPress={() => {
                     tick();
                     setMenu(false);
-                    router.push("/entrar");
+                    router.push("/numero");
                   }}
                   style={{ flexDirection: "row", alignItems: "center", gap: space.inset, minHeight: 60, paddingHorizontal: space.inset }}
                 >
@@ -548,7 +548,7 @@ export default function PerfilScreen() {
                   onPress={() => {
                     tick();
                     setMenu(false);
-                    router.push("/criar-conta");
+                    router.push("/numero");
                   }}
                   style={{ flexDirection: "row", alignItems: "center", gap: space.inset, minHeight: 60, paddingHorizontal: space.inset }}
                 >

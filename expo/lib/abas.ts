@@ -109,6 +109,7 @@ const NAMES: Record<string, string> = {
   unidades: "Unidades",
   politica: "Política",
   privacidade: "Privacidade",
+  numero: "Entrar",
   entrar: "Entrar",
   "criar-conta": "Criar conta",
   partilhado: "Conteúdo partilhado",

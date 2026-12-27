@@ -176,6 +176,7 @@ function App({ scheme, onboarded }: { scheme: "light" | "dark"; onboarded: boole
                       />
                     </Stack.Protected>
                     {/* Reached from the welcome steps and from Perfil, so neither guard applies. */}
+                    <Stack.Screen name="numero" />
                     <Stack.Screen name="criar-conta" />
                     <Stack.Screen name="entrar" />
                   </Stack>

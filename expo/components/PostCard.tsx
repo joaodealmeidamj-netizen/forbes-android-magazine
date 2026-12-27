@@ -79,6 +79,8 @@ export function PostCard({ post: loaded, detail = false, onGone }: { post: Post;
   const post = usePost(loaded.id) ?? loaded;
   const [ratio, setRatio] = useState(4 / 3);
   const question = post.type === "question";
+  // A text post is sent with its first line as the title (the server asks for one); that line is already the start of the text, so it is not shown twice.
+  const title = post.title && post.text.startsWith(post.title.replace(/…$/, "")) ? null : post.title;
 
   const open = () => {
     if (detail) return;
@@ -119,10 +121,10 @@ export function PostCard({ post: loaded, detail = false, onGone }: { post: Post;
           </View>
         ) : null}
 
-        <Pressable accessibilityRole={detail ? undefined : "button"} accessibilityLabel={post.title ?? "Abrir publicação"} onPress={open} disabled={detail}>
-          {post.title ? <Text style={{ fontSize: detail ? 20 : 17, lineHeight: detail ? 27 : 23, fontWeight: "700", color: c.text, marginTop: space.stack }}>{post.title}</Text> : null}
+        <Pressable accessibilityRole={detail ? undefined : "button"} accessibilityLabel={title ?? "Abrir publicação"} onPress={open} disabled={detail}>
+          {title ? <Text style={{ fontSize: detail ? 20 : 17, lineHeight: detail ? 27 : 23, fontWeight: "700", color: c.text, marginTop: space.stack }}>{title}</Text> : null}
           {post.text ? (
-            <Text numberOfLines={detail ? undefined : 8} style={{ fontSize: detail ? 17 : 15, lineHeight: detail ? 25 : 22, color: c.text, marginTop: post.title ? 4 : space.stack }}>
+            <Text numberOfLines={detail ? undefined : 8} style={{ fontSize: detail ? 17 : 15, lineHeight: detail ? 25 : 22, color: c.text, marginTop: title ? 4 : space.stack }}>
               {post.text}
             </Text>
           ) : null}

@@ -95,9 +95,9 @@ export function Feed({ filter, header, empty, tabBar = true }: { filter: FeedFil
       data={list ?? []}
       keyExtractor={(post) => post.id}
       renderItem={({ item }) => <PostCard post={item} onGone={() => setList((old) => old?.filter((p) => p.id !== item.id) ?? old)} />}
-      contentContainerStyle={padding}
+      contentContainerStyle={{ ...padding, paddingHorizontal: 0 }}
       keyboardShouldPersistTaps="handled"
-      ListHeaderComponent={header}
+      ListHeaderComponent={header ? <View style={{ paddingHorizontal: space.margin }}>{header}</View> : undefined}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(true); }} tintColor={c.text} />}
       onEndReachedThreshold={0.5}
       onEndReached={() => {
@@ -109,16 +109,16 @@ export function Feed({ filter, header, empty, tabBar = true }: { filter: FeedFil
       ListFooterComponent={more ? <Loading compact size="small" /> : undefined}
       ListEmptyComponent={
         list === null && !error ? (
-          <PostSkeletons />
+          <View style={{ paddingHorizontal: space.margin }}><PostSkeletons /></View>
         ) : error ? (
-          <View style={{ alignItems: "center", paddingVertical: space.pause, gap: space.item }}>
+          <View style={{ paddingHorizontal: space.margin, alignItems: "center", paddingVertical: space.pause, gap: space.item }}>
             <Text style={{ fontSize: 15, color: c.muted, textAlign: "center" }}>{error}</Text>
             <Pressable accessibilityRole="button" onPress={() => void load(true)} hitSlop={10}>
               <Text style={{ fontSize: 15, fontWeight: "700", color: "#4b5be0" }}>Tentar de novo</Text>
             </Pressable>
           </View>
         ) : (
-          <Text style={{ fontSize: 15, color: c.muted, textAlign: "center", paddingVertical: space.pause }}>{empty}</Text>
+          <Text style={{ fontSize: 15, color: c.muted, textAlign: "center", paddingVertical: space.pause, paddingHorizontal: space.margin }}>{empty}</Text>
         )
       }
     />

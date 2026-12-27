@@ -113,17 +113,17 @@ export default function PostScreen() {
         data={comments ?? []}
         keyExtractor={(x) => x.id}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: space.margin, paddingBottom: space.group }}
+        contentContainerStyle={{ paddingBottom: space.group }}
         ListHeaderComponent={
           <View>
             <PostCard post={post} detail onGone={() => router.back()} />
-            <Text style={{ fontSize: 16, fontWeight: "700", color: c.text, marginVertical: space.stack }}>
+            <Text style={{ fontSize: 16, fontWeight: "700", color: c.text, marginVertical: space.item, paddingHorizontal: space.margin }}>
               {post.type === "question" ? "Respostas" : "Comentários"} ({post.comments})
             </Text>
           </View>
         }
         renderItem={({ item }) => (
-          <View style={{ backgroundColor: c.card, borderRadius: 18, padding: space.inset, marginBottom: space.stack, borderWidth: item.best ? 1.5 : 0, borderColor: GREEN }}>
+          <View style={{ backgroundColor: c.card, borderRadius: 18, padding: space.inset, marginHorizontal: space.margin, marginBottom: space.stack, borderWidth: item.best ? 1.5 : 0, borderColor: GREEN }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: space.stack }}>
               {/* Only shown, never opened: a comment's name and photo cannot be tapped either. */}
               <Avatar name={item.author.name} url={item.author.avatarUrl} anonymous={item.anonymous} size={28} />

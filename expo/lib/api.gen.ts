@@ -84,6 +84,17 @@ export function blockPostAuthor(input: BlockPostAuthorInput): Promise<BlockPostA
   return api.post<BlockPostAuthorOutput>(`/api/public/rede/publicacoes/${encodeURIComponent(String(id))}/bloquear`, rest);
 }
 
+export interface CheckPhoneInput {
+  phone: string;
+}
+export interface CheckPhoneOutput {
+  exists: boolean;
+}
+/** Whether an Angolan phone number (9 digits starting with 9) already has an account. Open to anyone, with a limit per address; it only answers yes or no. */
+export function checkPhone(input: CheckPhoneInput): Promise<CheckPhoneOutput> {
+  return api.post<CheckPhoneOutput>(`/api/public/conta/telefone`, input);
+}
+
 export interface CreateAvatarUploadInput {
   mime: "image/jpeg" | "image/png" | "image/webp";
   size: number;

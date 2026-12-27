@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiPublicPerfilRouteImport } from './routes/api/public/perfil'
 import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
+import { Route as ApiPublicContaTelefoneRouteImport } from './routes/api/public/conta.telefone'
 import { Route as ApiPublicNuvemFicheirosRouteImport } from './routes/api/public/nuvem.ficheiros'
 import { Route as ApiPublicNuvemPastasRouteImport } from './routes/api/public/nuvem.pastas'
 import { Route as ApiPublicPerfilAvatarRouteImport } from './routes/api/public/perfil.avatar'
@@ -46,6 +47,11 @@ const ApiPublicPerfilRoute = ApiPublicPerfilRouteImport.update({
 const ApiPublicVersionRoute = ApiPublicVersionRouteImport.update({
   id: '/api/public/version',
   path: '/api/public/version',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicContaTelefoneRoute = ApiPublicContaTelefoneRouteImport.update({
+  id: '/api/public/conta/telefone',
+  path: '/api/public/conta/telefone',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicNuvemFicheirosRoute = ApiPublicNuvemFicheirosRouteImport.update({
@@ -167,6 +173,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/public/perfil': typeof ApiPublicPerfilRouteWithChildren
   '/api/public/version': typeof ApiPublicVersionRoute
+  '/api/public/conta/telefone': typeof ApiPublicContaTelefoneRoute
   '/api/public/nuvem/ficheiros': typeof ApiPublicNuvemFicheirosRouteWithChildren
   '/api/public/nuvem/pastas': typeof ApiPublicNuvemPastasRoute
   '/api/public/perfil/avatar': typeof ApiPublicPerfilAvatarRoute
@@ -192,6 +199,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/public/perfil': typeof ApiPublicPerfilRouteWithChildren
   '/api/public/version': typeof ApiPublicVersionRoute
+  '/api/public/conta/telefone': typeof ApiPublicContaTelefoneRoute
   '/api/public/nuvem/ficheiros': typeof ApiPublicNuvemFicheirosRouteWithChildren
   '/api/public/nuvem/pastas': typeof ApiPublicNuvemPastasRoute
   '/api/public/perfil/avatar': typeof ApiPublicPerfilAvatarRoute
@@ -218,6 +226,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/api/public/perfil': typeof ApiPublicPerfilRouteWithChildren
   '/api/public/version': typeof ApiPublicVersionRoute
+  '/api/public/conta/telefone': typeof ApiPublicContaTelefoneRoute
   '/api/public/nuvem/ficheiros': typeof ApiPublicNuvemFicheirosRouteWithChildren
   '/api/public/nuvem/pastas': typeof ApiPublicNuvemPastasRoute
   '/api/public/perfil/avatar': typeof ApiPublicPerfilAvatarRoute
@@ -245,6 +254,7 @@ export interface FileRouteTypes {
     | '/'
     | '/api/public/perfil'
     | '/api/public/version'
+    | '/api/public/conta/telefone'
     | '/api/public/nuvem/ficheiros'
     | '/api/public/nuvem/pastas'
     | '/api/public/perfil/avatar'
@@ -270,6 +280,7 @@ export interface FileRouteTypes {
     | '/'
     | '/api/public/perfil'
     | '/api/public/version'
+    | '/api/public/conta/telefone'
     | '/api/public/nuvem/ficheiros'
     | '/api/public/nuvem/pastas'
     | '/api/public/perfil/avatar'
@@ -295,6 +306,7 @@ export interface FileRouteTypes {
     | '/'
     | '/api/public/perfil'
     | '/api/public/version'
+    | '/api/public/conta/telefone'
     | '/api/public/nuvem/ficheiros'
     | '/api/public/nuvem/pastas'
     | '/api/public/perfil/avatar'
@@ -321,6 +333,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiPublicPerfilRoute: typeof ApiPublicPerfilRouteWithChildren
   ApiPublicVersionRoute: typeof ApiPublicVersionRoute
+  ApiPublicContaTelefoneRoute: typeof ApiPublicContaTelefoneRoute
   ApiPublicNuvemFicheirosRoute: typeof ApiPublicNuvemFicheirosRouteWithChildren
   ApiPublicNuvemPastasRoute: typeof ApiPublicNuvemPastasRoute
   ApiPublicRedeBloqueiosRoute: typeof ApiPublicRedeBloqueiosRoute
@@ -351,6 +364,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/version'
       fullPath: '/api/public/version'
       preLoaderRoute: typeof ApiPublicVersionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/conta/telefone': {
+      id: '/api/public/conta/telefone'
+      path: '/api/public/conta/telefone'
+      fullPath: '/api/public/conta/telefone'
+      preLoaderRoute: typeof ApiPublicContaTelefoneRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/nuvem/ficheiros': {
@@ -604,6 +624,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiPublicPerfilRoute: ApiPublicPerfilRouteWithChildren,
   ApiPublicVersionRoute: ApiPublicVersionRoute,
+  ApiPublicContaTelefoneRoute: ApiPublicContaTelefoneRoute,
   ApiPublicNuvemFicheirosRoute: ApiPublicNuvemFicheirosRouteWithChildren,
   ApiPublicNuvemPastasRoute: ApiPublicNuvemPastasRoute,
   ApiPublicRedeBloqueiosRoute: ApiPublicRedeBloqueiosRoute,

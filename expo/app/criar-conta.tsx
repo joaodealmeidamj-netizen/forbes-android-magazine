@@ -1,5 +1,5 @@
 import { Image } from "expo-image";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useState } from "react";
 import { BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, Text, View } from "react-native";
@@ -22,6 +22,7 @@ const strengthColor = ["#d4d4d8", "#d64545", "#f0a020", "#3aa76d", "#17915a"];
 const genders = ["Feminino", "Masculino", "Prefiro não dizer"];
 
 const STEPS = 6;
+const PHONE_STEP = 3;
 const reduce = ReduceMotion.System;
 
 /** What each question says. After the name, it speaks to the person by it. */
@@ -53,16 +54,23 @@ export default function CriarContaScreen() {
   const c = useSurface();
   const { myId } = useCloud();
   const onboarding = useOnboarding();
+  const params = useLocalSearchParams<{ phone?: string; fixed?: string }>();
   const [step, setStep] = useState(0);
   const [forward, setForward] = useState(true);
-  const progress = useSharedValue(1 / STEPS);
+  const progress = useSharedValue(1 / (params.fixed === "1" ? STEPS - 1 : STEPS));
   const [first, setFirst] = useState("");
   const [last, setLast] = useState("");
   const [day, setDay] = useState("");
   const [month, setMonth] = useState("");
   const [year, setYear] = useState("");
   const [gender, setGender] = useState("");
-  const [phone, setPhone] = useState("");
+  // From the first page the number is already confirmed (and has no account), so its question is skipped.
+  const [phone, setPhone] = useState(params.phone ? phoneDigits(params.phone) : "");
+  const phoneKnown = params.fixed === "1" && validPhone(params.phone ?? "");
+  const total = phoneKnown ? STEPS - 1 : STEPS;
+  const after = (n: number) => (phoneKnown && n + 1 === PHONE_STEP ? n + 2 : n + 1);
+  const before = (n: number) => (phoneKnown && n - 1 === PHONE_STEP ? n - 2 : n - 1);
+  const position = (n: number) => (phoneKnown && n > PHONE_STEP ? n - 1 : n);
   const [password, setPassword] = useState("");
   const [agreed, setAgreed] = useState(false);
   const [problem, setProblem] = useState("");
@@ -84,14 +92,15 @@ export default function CriarContaScreen() {
   const q = question(step, first);
   const bar = useAnimatedStyle(() => ({ width: `${progress.value * 100}%` }));
   useEffect(() => {
-    progress.value = withTiming((step + 1) / STEPS, { duration: 260 });
-  }, [step, progress]);
+    progress.value = withTiming((position(step) + 1) / total, { duration: 260 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, progress, total]);
   const go = (to: number) => {
     setForward(to > step);
     setStep(to);
   };
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace("/perfil"));
+  const back = () => (router.canGoBack() ? router.back() : router.replace(onboarding.done ? "/perfil" : "/boas-vindas"));
   // Coming from the welcome steps, the next one is the access to the files; from Perfil, back to Perfil.
   const done = () => {
     if (onboarding.done) return back();
@@ -101,7 +110,7 @@ export default function CriarContaScreen() {
   const previous = () => {
     setProblem("");
     if (step === 0) return back();
-    go(step - 1);
+    go(before(step));
   };
 
   // The phone's back button goes one question back, not out of the whole sign-up.
@@ -112,7 +121,7 @@ export default function CriarContaScreen() {
       if (step === 0) return false;
       setProblem("");
       setForward(false);
-      setStep(step - 1);
+      setStep(before(step));
       return true;
     });
     return () => sub.remove();
@@ -151,7 +160,7 @@ export default function CriarContaScreen() {
     const wrong = mistake();
     setProblem(wrong);
     if (wrong) return;
-    if (step < STEPS - 1) go(step + 1);
+    if (step < STEPS - 1) go(after(step));
     else void submit();
   };
 
@@ -199,7 +208,7 @@ export default function CriarContaScreen() {
               <Pressable accessibilityRole="button" accessibilityLabel={step === 0 ? "Voltar" : "Pergunta anterior"} onPress={previous} hitSlop={12} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", marginLeft: -8 }}>
                 <SymbolView name={glyph("chevron.left", "arrow_back")} size={26} tintColor={c.text} />
               </Pressable>
-              <View accessibilityRole="progressbar" accessibilityLabel={`Pergunta ${step + 1} de ${STEPS}`} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: c.search, overflow: "hidden" }}>
+              <View accessibilityRole="progressbar" accessibilityLabel={`Pergunta ${position(step) + 1} de ${total}`} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: c.search, overflow: "hidden" }}>
                 <Animated.View style={[{ height: 4, borderRadius: 2, backgroundColor: blue }, bar]} />
               </View>
             </View>

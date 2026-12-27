@@ -174,6 +174,40 @@
       }
     },
     {
+      "name": "checkPhone",
+      "method": "POST",
+      "path": "/api/public/conta/telefone",
+      "file": "src/routes/api/public/conta.telefone.ts",
+      "summary": "Whether an Angolan phone number (9 digits starting with 9) already has an account. Open to anyone, with a limit per address; it only answers yes or no.",
+      "public": true,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "maxLength": 20
+          }
+        },
+        "required": [
+          "phone"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "exists": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "exists"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "createAvatarUpload",
       "method": "POST",
       "path": "/api/public/perfil/avatar",
@@ -1725,6 +1759,7 @@
     "src/lib/nuvem.server.ts": "sha256:21d31343974f9eedccdb8c14158be8be7d0fc4e2751c87b2da43a40af62cc5bf",
     "src/lib/rede.server.ts": "sha256:c26cb7721ea2a2875724d70d7aebc3d8d6ba18be6e09204b2e6d26f2d43159a8",
     "src/lib/supabase-auth-api.server.ts": "sha256:c86f204e028cd834405e3e73045f139f12f423650c89774eb2a4857ccac9904e",
+    "src/routes/api/public/conta.telefone.ts": "sha256:738ea8d3db3a0eeb4a3e76254c8bf7fd6dbf7f53cbe58bb7884a4a3480700ed6",
     "src/routes/api/public/nuvem.ficheiros.$id.ts": "sha256:25686fb6cf8690604d2d0afa9151585271ee81b13c21d581677868ff5f598903",
     "src/routes/api/public/nuvem.ficheiros.concluir.ts": "sha256:d668433ec7a67a963a31d79b965a857118abfeec2f25eb171a600e7784489a96",
     "src/routes/api/public/nuvem.ficheiros.ts": "sha256:436716d99d02bff8f225a641567795bf72dee25d41bcbac3eb7d8fb40c7c6f48",

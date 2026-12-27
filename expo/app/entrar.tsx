@@ -20,7 +20,9 @@ export default function EntrarScreen() {
   const { myId } = useCloud();
   const onboarding = useOnboarding();
   // Coming from the account list, the number is already filled in.
-  const { phone } = useLocalSearchParams<{ phone?: string }>();
+  const { phone, fixed } = useLocalSearchParams<{ phone?: string; fixed?: string }>();
+  // From the first page the number is already confirmed: only the password is asked.
+  const onlyPassword = fixed === "1" && Boolean(phone);
   const [who, setWho] = useState(phone ?? "");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -28,11 +30,11 @@ export default function EntrarScreen() {
 
   const blue = "#4b5be0";
   const onBlue = "#ffffff";
-  const back = () => (router.canGoBack() ? router.back() : router.replace("/perfil"));
+  const back = () => (router.canGoBack() ? router.back() : router.replace(onboarding.done ? "/perfil" : "/boas-vindas"));
 
   const submit = async () => {
     if (busy) return;
-    if (!who.trim() || !password) return setError("Escreve o número ou o Starbook ID, e a senha.");
+    if (!who.trim() || !password) return setError(onlyPassword ? "Escreve a tua senha." : "Escreve o número ou o Starbook ID, e a senha.");
     setBusy(true);
     setError("");
     try {
@@ -65,10 +67,24 @@ export default function EntrarScreen() {
           <SymbolView name={glyph("chevron.left", "arrow_back")} size={26} tintColor={c.text} />
         </Pressable>
 
-        <Text accessibilityRole="header" style={{ fontFamily: serif, fontSize: 34, color: c.text, marginTop: space.inset }}>Entrar no Starbook</Text>
-        <Text style={{ fontSize: 15, color: c.muted, marginTop: space.stack }}>Usa o teu número de telefone ou a tua Starbook ID, com a senha.</Text>
-
-        <Field label="Número de telefone ou Starbook ID" value={who} onChangeText={setWho} placeholder="9XX XXX XXX ou OMN1234567" autoComplete="username" />
+        {onlyPassword ? (
+          <>
+            <Text accessibilityRole="header" style={{ fontFamily: serif, fontSize: 34, color: c.text, marginTop: space.inset }}>Bem-vindo de volta</Text>
+            <Text style={{ fontSize: 16, color: c.muted, marginTop: space.stack }}>Já tens conta com este número. Escreve a senha para entrares.</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: c.card, borderRadius: 16, paddingHorizontal: space.inset, minHeight: 58, marginTop: space.margin }}>
+              <Text style={{ fontSize: 18, fontWeight: "700", color: c.text }}>+244 {(phone ?? "").replace(/(\d{3})(?=\d)/g, "$1 ").trim()}</Text>
+              <Pressable accessibilityRole="button" onPress={back} hitSlop={10}>
+                <Text style={{ fontSize: 15, fontWeight: "600", color: blue }}>Mudar</Text>
+              </Pressable>
+            </View>
+          </>
+        ) : (
+          <>
+            <Text accessibilityRole="header" style={{ fontFamily: serif, fontSize: 34, color: c.text, marginTop: space.inset }}>Entrar no Starbook</Text>
+            <Text style={{ fontSize: 15, color: c.muted, marginTop: space.stack }}>Usa o teu número de telefone ou a tua Starbook ID, com a senha.</Text>
+            <Field label="Número de telefone ou Starbook ID" value={who} onChangeText={setWho} placeholder="9XX XXX XXX ou OMN1234567" autoComplete="username" />
+          </>
+        )}
         <Field label="Senha" secret value={password} onChangeText={setPassword} placeholder="A tua senha" autoComplete="current-password" autoFocus={Boolean(phone)} onSubmitEditing={submit} />
 
         {error ? (
@@ -87,11 +103,11 @@ export default function EntrarScreen() {
         </Pressable>
 
         <View style={{ flex: 1 }} />
-        <Pressable accessibilityRole="button" onPress={() => router.replace("/criar-conta")} style={{ alignItems: "center", minHeight: 48, justifyContent: "center", marginTop: space.group }}>
+        {onlyPassword ? null : <Pressable accessibilityRole="button" onPress={() => router.replace("/criar-conta")} style={{ alignItems: "center", minHeight: 48, justifyContent: "center", marginTop: space.group }}>
           <Text style={{ fontSize: 15, color: c.muted }}>
             Ainda não tens conta? <Text style={{ color: blue, fontWeight: "700" }}>Criar conta</Text>
           </Text>
-        </Pressable>
+        </Pressable>}
       </ScrollView>
     </KeyboardAvoidingView>
   );

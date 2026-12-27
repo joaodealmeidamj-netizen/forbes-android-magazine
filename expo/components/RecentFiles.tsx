@@ -5,6 +5,7 @@ import { recentFiles, useDevice } from "@/lib/device";
 import { glyph, useSurface } from "@/lib/folders";
 import { space } from "@/lib/theme";
 
+import { FileSkeleton } from "./FileSkeleton";
 import { Loading } from "./Loading";
 import { openFile } from "./openFile";
 import { Thumb } from "./Thumb";
@@ -21,7 +22,7 @@ export function RecentFiles({ count = 5, empty = "Ainda sem ficheiros" }: { coun
   const c = useSurface();
   const device = useDevice();
   const files = recentFiles(device, count);
-  if (!files.length && device.loading) return <Loading compact size="small" label="A procurar ficheiros…" />;
+  if (!files.length && device.loading) return <FileSkeleton count={3} />;
   if (!files.length) return <Text style={{ fontSize: 15, color: c.muted, paddingVertical: space.inset }}>{empty}</Text>;
   return (
     <View>

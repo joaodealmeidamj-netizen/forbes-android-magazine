@@ -10,6 +10,7 @@ import { FolderArt } from "@/components/FileArt";
 import { useToast } from "@/components/ui/Toast";
 import { shortDate, sizeText } from "@/lib/device";
 import { type Glyph, glyph, useSurface } from "@/lib/folders";
+import { FileSkeleton } from "@/components/FileSkeleton";
 import { Loading } from "@/components/Loading";
 import { tick } from "@/lib/haptics";
 import { type FxKind, withFx } from "@/lib/actionFx";
@@ -333,7 +334,7 @@ export default function ExplorarScreen() {
         }
         ListEmptyComponent={
           entries === null && !error ? (
-            <Loading label="A abrir a pasta…" />
+            <FileSkeleton count={8} label="A abrir a pasta…" />
           ) : (
             <Text style={{ fontSize: 16, color: c.muted, textAlign: "center", paddingVertical: space.pause }}>{error ?? "Pasta vazia"}</Text>
           )

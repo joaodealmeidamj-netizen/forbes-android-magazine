@@ -12,6 +12,7 @@ import { mediaLibrary, useStorageAccess } from "@/lib/storage";
 import { space } from "@/lib/theme";
 
 import { FolderArt } from "./FileArt";
+import { FileSkeleton } from "./FileSkeleton";
 import { Loading } from "./Loading";
 import { openFile } from "./openFile";
 import { Thumb } from "./Thumb";
@@ -153,7 +154,7 @@ export function FolderFiles({
   else if (isMedia && device.access === "denied") {
     empty = message("O acesso aos ficheiros está desligado. Liga-o nas definições da Omnia.", { label: "Abrir definições", onPress: () => Linking.openSettings() });
   } else if (isMedia && device.access === "unavailable") empty = message("Os ficheiros do telefone só se veem na aplicação instalada.");
-  else if (device.loading) empty = <Loading label="A procurar ficheiros…" />;
+  else if (device.loading) empty = <FileSkeleton count={8} label="A procurar ficheiros…" />;
   else empty = message(emptyTitle);
 
   const albumsTitle = folderId === "fotografias" || folderId === "videos" ? "Álbuns" : "Pastas";

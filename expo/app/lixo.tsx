@@ -3,6 +3,7 @@ import { SymbolView } from "expo-symbols";
 import { FlatList, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { FileSkeleton } from "@/components/FileSkeleton";
 import { Loading } from "@/components/Loading";
 import { lookOf } from "@/lib/fileLook";
 import { glyph, useSurface } from "@/lib/folders";
@@ -100,7 +101,7 @@ export default function LixoScreen() {
         }
         ListEmptyComponent={
           items === null ? (
-            <Loading />
+            <FileSkeleton count={6} />
           ) : (
             <View style={{ alignItems: "center", paddingVertical: space.pause }}>
               <SymbolView name={icons.trash} size={56} tintColor={c.muted} />

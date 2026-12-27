@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { FlatList, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { FileSkeleton } from "@/components/FileSkeleton";
 import { Loading } from "@/components/Loading";
 import { shortDate } from "@/lib/device";
 import { lookOf, openEntry } from "@/lib/fileLook";
@@ -163,7 +164,7 @@ export default function LimpezaScreen() {
           error ? (
             <Text style={{ fontSize: 16, color: c.muted, textAlign: "center", paddingVertical: space.pause }}>{error}</Text>
           ) : report === null ? (
-            <Loading label="A analisar o armazenamento. Pode demorar um pouco." />
+            <FileSkeleton count={8} label="A analisar o armazenamento. Pode demorar um pouco." />
           ) : (
             <Text style={{ fontSize: 16, color: c.muted, textAlign: "center", paddingVertical: space.pause }}>Nada para limpar aqui.</Text>
           )

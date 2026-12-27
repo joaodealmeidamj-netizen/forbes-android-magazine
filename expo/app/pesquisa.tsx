@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, Text, TextInput, View, type GestureResponderEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { FileSkeleton } from "@/components/FileSkeleton";
 import { Loading } from "@/components/Loading";
 import { shortDate } from "@/lib/device";
 import { lookOf, openEntry } from "@/lib/fileLook";
@@ -136,7 +137,7 @@ export default function PesquisaScreen() {
             <Text style={{ fontSize: 15, color: c.muted }}>Para pesquisar nos ficheiros do telefone, dá acesso aos ficheiros na página Ficheiros.</Text>
           ) : sorted ? (
             searching && sorted.length === 0 ? (
-              <Loading compact label="A pesquisar…" />
+              <FileSkeleton count={6} label="A pesquisar…" />
             ) : error ? (
               <Text style={{ fontSize: 15, color: c.muted }}>{error}</Text>
             ) : sorted.length === 0 ? (

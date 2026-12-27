@@ -77,7 +77,7 @@ export function Feed({ filter, header, empty, tabBar = true }: { filter: FeedFil
         {header}
         <View style={{ alignItems: "center", paddingVertical: space.pause, gap: space.item }}>
           <SymbolView name={glyph("person.crop.circle.badge.plus", "person_add")} size={56} tintColor={c.muted} />
-          <Text style={{ fontSize: 19, fontWeight: "700", color: c.text, textAlign: "center" }}>Entra para ver a Omnia</Text>
+          <Text style={{ fontSize: 19, fontWeight: "700", color: c.text, textAlign: "center" }}>Entra para veres o Starbook</Text>
           <Text style={{ fontSize: 15, color: c.muted, textAlign: "center" }}>Com uma conta grátis vês o que as pessoas publicam, dás estrelas, comentas e publicas também.</Text>
           <Pressable accessibilityRole="button" onPress={() => router.push("/criar-conta")} style={{ backgroundColor: "#4b5be0", borderRadius: 18, minHeight: 50, paddingHorizontal: space.group, alignItems: "center", justifyContent: "center", marginTop: space.stack }}>
             <Text style={{ fontSize: 16, fontWeight: "700", color: "#ffffff" }}>Criar conta</Text>

@@ -1,4 +1,3 @@
-import { Image } from "expo-image";
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
@@ -6,6 +5,7 @@ import { Pressable, Text, View } from "react-native";
 
 import { Communities } from "@/components/Communities";
 import { Feed } from "@/components/Feed";
+import { serif } from "@/lib/fonts";
 import { type Glyph, glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
 import { needsAccount } from "@/lib/social";
@@ -53,7 +53,7 @@ export default function HomeScreen() {
   const header = (
     <View style={{ marginBottom: space.item }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-        <Image source={require("../../assets/omnia-symbol.png")} accessibilityRole="header" accessibilityLabel="Omnia" contentFit="contain" tintColor={colors.foreground} style={{ width: 56, height: 52 }} />
+        <Text accessibilityRole="header" accessibilityLabel="Starbook" style={{ fontFamily: serif, fontSize: 30, color: colors.foreground }}>Starbook</Text>
         <View style={{ flexDirection: "row", gap: space.item }}>
           <RoundButton icon={icons.search} label="Pesquisar" onPress={() => router.push("/pesquisa")} />
           <RoundButton icon={icons.saved} label="Guardados" onPress={() => needsAccount("ver os teus guardados") && router.push("/guardados")} />

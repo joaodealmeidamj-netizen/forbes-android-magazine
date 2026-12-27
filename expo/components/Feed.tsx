@@ -5,6 +5,7 @@ import { FlatList, Pressable, RefreshControl, Text, View } from "react-native";
 
 import { Loading } from "@/components/Loading";
 import { PostCard } from "@/components/PostCard";
+import { PostSkeletons } from "@/components/PostSkeleton";
 import { useAccount } from "@/lib/account";
 import * as api from "@/lib/api.gen";
 import { glyph, useSurface } from "@/lib/folders";
@@ -69,7 +70,7 @@ export function Feed({ filter, header, empty, tabBar = true }: { filter: FeedFil
 
   const padding = { paddingTop: tabBar ? insets.top + space.stack : space.stack, paddingBottom: tabBar ? insets.bottom + 90 : space.group, paddingHorizontal: space.margin };
 
-  if (!loaded) return <Loading />;
+  if (!loaded) return <View style={{ ...padding, flex: 1 }}>{header}<PostSkeletons /></View>;
   if (!signedIn) {
     return (
       <View style={{ ...padding, flex: 1 }}>
@@ -108,7 +109,7 @@ export function Feed({ filter, header, empty, tabBar = true }: { filter: FeedFil
       ListFooterComponent={more ? <Loading compact size="small" /> : undefined}
       ListEmptyComponent={
         list === null && !error ? (
-          <Loading label="A carregar…" />
+          <PostSkeletons />
         ) : error ? (
           <View style={{ alignItems: "center", paddingVertical: space.pause, gap: space.item }}>
             <Text style={{ fontSize: 15, color: c.muted, textAlign: "center" }}>{error}</Text>

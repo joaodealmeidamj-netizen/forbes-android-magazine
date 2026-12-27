@@ -135,7 +135,6 @@ function App({ scheme, onboarded }: { scheme: "light" | "dark"; onboarded: boole
                     <Stack.Protected guard={!onboarded} redirectTo={{ name: "(tabs)" }}>
                       <Stack.Screen name="boas-vindas" />
                       <Stack.Screen name="permissao" />
-                      <Stack.Screen name="utilizar" />
                     </Stack.Protected>
                     <Stack.Protected guard={onboarded} redirectTo={{ name: "boas-vindas" }}>
                       <Stack.Screen name="(tabs)" />

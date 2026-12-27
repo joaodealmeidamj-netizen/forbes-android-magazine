@@ -12,8 +12,10 @@ import { birthText, checkBirth, MIN_AGE } from "@/lib/birth";
 import { useCloud } from "@/lib/cloud";
 import { glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
-import { finishOnboarding, useOnboarding } from "@/lib/onboarding";
-import { space, useAppColorScheme } from "@/lib/theme";
+import { pickAvatar, removeAvatar, setAvatarFromFile, useAvatar } from "@/lib/avatar";
+import { serif } from "@/lib/fonts";
+import { useOnboarding } from "@/lib/onboarding";
+import { space } from "@/lib/theme";
 
 const strengthText = ["", "Fraca", "Razoável", "Boa", "Forte"];
 const strengthColor = ["#d4d4d8", "#d64545", "#f0a020", "#3aa76d", "#17915a"];
@@ -49,7 +51,6 @@ const digitsOnly = (text: string, max: number) => text.replace(/\D/g, "").slice(
 export default function CriarContaScreen() {
   const insets = useSafeAreaInsets();
   const c = useSurface();
-  const dark = useAppColorScheme() === "dark";
   const { myId } = useCloud();
   const onboarding = useOnboarding();
   const [step, setStep] = useState(0);
@@ -68,8 +69,9 @@ export default function CriarContaScreen() {
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState(false);
 
-  const blue = dark ? "#74b0ff" : "#1d6fe0";
-  const onBlue = dark ? "#0d0d0d" : "#ffffff";
+  const blue = "#4b5be0";
+  const onBlue = "#ffffff";
+  const photo = useAvatar();
   const strength = passwordStrength(password);
   const rules = [
     { ok: password.length >= 8, text: "8 ou mais caracteres" },
@@ -90,11 +92,10 @@ export default function CriarContaScreen() {
   };
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/perfil"));
-  // Coming from the welcome steps, finishing the account also finishes them.
+  // Coming from the welcome steps, the next one is the access to the files; from Perfil, back to Perfil.
   const done = () => {
     if (onboarding.done) return back();
-    finishOnboarding();
-    router.replace("/");
+    router.replace("/permissao");
   };
 
   const previous = () => {
@@ -135,6 +136,8 @@ export default function CriarContaScreen() {
     setBusy(true);
     try {
       await createAccount(fullName, phone, password, { birthDate: birthText(Number(day), Number(month), Number(year)), ...(gender && gender !== genders[2] ? { gender } : {}) });
+      // The photo chosen while writing the name also goes to the server now that there is an account.
+      if (photo) await setAvatarFromFile(photo).catch(() => {});
       setCreated(true);
     } catch (e) {
       setProblem(e instanceof Error ? e.message : "Não foi possível criar a conta. Tenta de novo.");
@@ -171,11 +174,11 @@ export default function CriarContaScreen() {
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + space.stack, paddingBottom: insets.bottom + space.group, paddingHorizontal: space.margin }}>
         {created ? (
           <View style={{ flex: 1, justifyContent: "center" }}>
-            <Text accessibilityRole="header" style={{ fontSize: 30, fontWeight: "700", letterSpacing: -0.5, color: c.text }}>Bem-vindo, {first.trim()}.</Text>
+            <Text accessibilityRole="header" style={{ fontFamily: serif, fontSize: 34, color: c.text }}>Bem-vindo, {first.trim()}.</Text>
             <Text style={{ fontSize: 16, color: c.muted, marginTop: space.stack }}>A tua conta está criada. Esta é a tua Omnia ID.</Text>
 
             {/* The one thing to remember: the person's own card, with the symbol, the name and the ID. */}
-            <Animated.View entering={ZoomIn.duration(420).reduceMotion(reduce)} style={{ backgroundColor: "#1d6fe0", borderRadius: 26, padding: space.margin, marginTop: space.group, minHeight: 210, justifyContent: "space-between" }}>
+            <Animated.View entering={ZoomIn.duration(420).reduceMotion(reduce)} style={{ backgroundColor: "#3b3fe0", borderRadius: 26, padding: space.margin, marginTop: space.group, minHeight: 210, justifyContent: "space-between" }}>
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
                 <Image source={require("../assets/omnia-symbol.png")} contentFit="contain" tintColor="#ffffff" style={{ width: 40, height: 43 }} />
                 <Text style={{ fontSize: 15, fontWeight: "600", color: "#ffffffcc" }}>Omnia ID</Text>
@@ -188,7 +191,7 @@ export default function CriarContaScreen() {
 
             <Text style={{ fontSize: 14, color: c.muted, marginTop: space.inset }}>Entras com o teu número e a senha. Dá a ID a quem te quiser enviar ficheiros.</Text>
             {button("Partilhar a minha ID", () => void Share.share({ message: `A minha Omnia ID é ${myId}. Envia-me ficheiros pela Omnia.` }).catch(() => {}), { quiet: true })}
-            {button("Entrar na Omnia", done)}
+            {button(onboarding.done ? "Entrar na Omnia" : "Continuar", done)}
           </View>
         ) : (
           <View style={{ flex: 1 }}>
@@ -202,12 +205,31 @@ export default function CriarContaScreen() {
             </View>
 
             <Animated.View key={step} entering={(forward ? FadeInRight : FadeInLeft).duration(220).reduceMotion(reduce)}>
-            <Text accessibilityRole="header" style={{ fontSize: 30, fontWeight: "700", letterSpacing: -0.5, color: c.text, marginTop: space.group }}>{q.title}</Text>
+            <Text accessibilityRole="header" style={{ fontFamily: serif, fontSize: 32, lineHeight: 38, color: c.text, marginTop: space.group }}>{q.title}</Text>
             {q.hint ? <Text style={{ fontSize: 16, color: c.muted, marginTop: space.stack }}>{q.hint}</Text> : null}
 
             {step === 0 ? (
               <View>
-                <Field label="Nome" value={first} onChangeText={(t) => { setFirst(t); setProblem(""); }} placeholder="Nome" autoComplete="name-given" autoCapitalize="words" autoFocus returnKeyType="next" />
+                <View style={{ alignItems: "center", marginTop: space.margin }}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={photo ? "Mudar a fotografia de perfil" : "Escolher fotografia de perfil"}
+                    onPress={() => {
+                      tick();
+                      void pickAvatar().catch(() => setProblem("Não foi possível escolher a fotografia. Tenta outra."));
+                    }}
+                    style={{ width: 112, height: 112, borderRadius: 56, backgroundColor: c.card, alignItems: "center", justifyContent: "center", overflow: "visible", borderWidth: photo ? 0 : 2, borderStyle: "dashed", borderColor: c.search }}
+                  >
+                    {photo ? <Image source={{ uri: photo }} contentFit="cover" style={{ width: 112, height: 112, borderRadius: 56 }} /> : <SymbolView name={glyph("person", "person")} size={48} tintColor={c.muted} />}
+                    <View style={{ position: "absolute", right: -2, bottom: -2, width: 36, height: 36, borderRadius: 18, backgroundColor: blue, alignItems: "center", justifyContent: "center", borderWidth: 3, borderColor: c.page }}>
+                      <SymbolView name={glyph("camera.fill", "photo_camera")} size={16} tintColor="#ffffff" />
+                    </View>
+                  </Pressable>
+                  <Pressable accessibilityRole="button" disabled={!photo} onPress={() => void removeAvatar()} hitSlop={8} style={{ minHeight: 32, justifyContent: "center" }}>
+                    <Text style={{ fontSize: 13, color: c.muted }}>{photo ? "Tirar a fotografia" : "Fotografia de perfil (opcional)"}</Text>
+                  </Pressable>
+                </View>
+                <Field label="Nome" value={first} onChangeText={(t) => { setFirst(t); setProblem(""); }} placeholder="Nome" autoComplete="name-given" autoCapitalize="words" returnKeyType="next" />
                 <Field label="Apelido" value={last} onChangeText={(t) => { setLast(t); setProblem(""); }} placeholder="Apelido" autoComplete="name-family" autoCapitalize="words" returnKeyType="next" onSubmitEditing={next} />
               </View>
             ) : null}

@@ -9,14 +9,14 @@ import { lockedFor, signIn } from "@/lib/account";
 import { useCloud } from "@/lib/cloud";
 import { glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
-import { finishOnboarding, useOnboarding } from "@/lib/onboarding";
-import { space, useAppColorScheme } from "@/lib/theme";
+import { serif } from "@/lib/fonts";
+import { useOnboarding } from "@/lib/onboarding";
+import { space } from "@/lib/theme";
 
 /** Signs in with the phone number or the Omnia ID, and the password. */
 export default function EntrarScreen() {
   const insets = useSafeAreaInsets();
   const c = useSurface();
-  const dark = useAppColorScheme() === "dark";
   const { myId } = useCloud();
   const onboarding = useOnboarding();
   const [who, setWho] = useState("");
@@ -24,8 +24,8 @@ export default function EntrarScreen() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const blue = dark ? "#74b0ff" : "#1d6fe0";
-  const onBlue = dark ? "#0d0d0d" : "#ffffff";
+  const blue = "#4b5be0";
+  const onBlue = "#ffffff";
   const back = () => (router.canGoBack() ? router.back() : router.replace("/perfil"));
 
   const submit = async () => {
@@ -36,7 +36,8 @@ export default function EntrarScreen() {
     try {
       const answer = await signIn(who, password, myId);
       if (answer === "ok") {
-        if (!onboarding.done) finishOnboarding();
+        // In the first opening the access to the files comes next; otherwise back to where the person was.
+        if (!onboarding.done) return router.replace("/permissao");
         return router.canGoBack() ? router.back() : router.replace("/");
       }
       setError(
@@ -62,7 +63,7 @@ export default function EntrarScreen() {
           <SymbolView name={glyph("chevron.left", "arrow_back")} size={26} tintColor={c.text} />
         </Pressable>
 
-        <Text accessibilityRole="header" style={{ fontSize: 30, fontWeight: "700", color: c.text, marginTop: space.inset }}>Entrar na Omnia</Text>
+        <Text accessibilityRole="header" style={{ fontFamily: serif, fontSize: 34, color: c.text, marginTop: space.inset }}>Entrar na Omnia</Text>
         <Text style={{ fontSize: 15, color: c.muted, marginTop: space.stack }}>Usa o teu número de telefone ou a tua Omnia ID, com a senha.</Text>
 
         <Field label="Número de telefone ou Omnia ID" value={who} onChangeText={setWho} placeholder="9XX XXX XXX ou OMN1234567" autoComplete="username" />

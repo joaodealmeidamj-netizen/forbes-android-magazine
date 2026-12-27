@@ -2,7 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Crypto from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
 import { useSyncExternalStore } from "react";
-import { Platform } from "react-native";
+import { AppState, Platform } from "react-native";
 
 import { getMyProfile, setMyName } from "./api.gen";
 import { clearCloudAccount, refreshCloud, sameId, setMyId } from "./cloud";
@@ -20,6 +20,8 @@ type State = { loaded: boolean; account: Account | null; signedIn: boolean; hasC
 
 const ACCOUNT_KEY = "omnia.account";
 const CODE_KEY = "omnia.cloud.code";
+// Kept on the phone while someone is signed in, so a start without internet does not look like a signed-out phone.
+const SESSION_KEY = "omnia.session";
 
 const MAX_TRIES = 5;
 const LOCK_SECONDS = 60;
@@ -80,21 +82,50 @@ function loadProfile(): Promise<void> {
   return loading;
 }
 
-Promise.all([read(ACCOUNT_KEY), read(CODE_KEY), supabase.auth.getSession()])
-  .then(([account, code, { data }]) => {
-    set({ loaded: true, account: account ? (JSON.parse(account) as Account) : null, hasCloudCode: Boolean(code), signedIn: Boolean(data.session) });
-    if (data.session) void loadProfile();
+// Like WhatsApp, the account stays on the phone: opening the app without internet (or with a weak connection)
+// never signs anyone out. Only "Terminar sessão", or the server refusing the session for good, does.
+const markSignedIn = () => void write(SESSION_KEY, "1").catch(() => {});
+const markSignedOut = () => void erase(SESSION_KEY).catch(() => {});
+
+Promise.all([
+  read(ACCOUNT_KEY),
+  read(CODE_KEY),
+  read(SESSION_KEY).catch(() => null),
+  // Without internet the session cannot be renewed and this answers "no session" even though one is saved.
+  supabase.auth.getSession().then(({ data }) => Boolean(data.session)).catch(() => false),
+])
+  .then(([account, code, flag, live]) => {
+    const saved = account ? (JSON.parse(account) as Account) : null;
+    const signedIn = live || (flag === "1" && saved !== null);
+    set({ loaded: true, account: saved, hasCloudCode: Boolean(code), signedIn });
+    if (signedIn) {
+      if (live && flag !== "1") markSignedIn();
+      void loadProfile();
+    }
   })
   .catch(() => set({ loaded: true }));
 
 supabase.auth.onAuthStateChange((event, session) => {
   if (!state.loaded) return;
-  const signedIn = Boolean(session);
-  if (signedIn === state.signedIn) return;
-  set({ signedIn });
+  // A missing session while renewing (no internet) is not a sign-out: only an explicit SIGNED_OUT is.
+  if (event === "SIGNED_OUT") {
+    markSignedOut();
+    if (!state.signedIn) return;
+    set({ signedIn: false });
+    clearCloudAccount();
+    return;
+  }
+  if (!session) return;
+  markSignedIn();
+  if (state.signedIn) return;
+  set({ signedIn: true });
   // Deferred: asking the server from inside this callback would wait on the session it is still writing.
-  if (signedIn) setTimeout(() => void loadProfile(), 0);
-  else clearCloudAccount();
+  setTimeout(() => void loadProfile(), 0);
+});
+
+// Back in the app (or back online): the profile is read again, quietly, so what the phone shows catches up.
+AppState.addEventListener("change", (next) => {
+  if (next === "active" && state.loaded && state.signedIn) void loadProfile();
 });
 
 /** Whether someone is signed in to the Omnia Cloud on this phone. */
@@ -167,6 +198,7 @@ export function passwordStrength(password: string): number {
 export async function createAccount(name: string, phone: string, password: string, more: { birthDate?: string; gender?: string } = {}): Promise<void> {
   const made = await createCloudAccount({ name, phone: phoneDigits(phone), password, ...more });
   if (!made.ok) throw new Error(made.error);
+  markSignedIn();
   set({ signedIn: true, account: { name: name.trim(), phone: phoneDigits(phone), createdAt: Date.now(), ...more } });
   await loadProfile();
 }
@@ -199,6 +231,7 @@ export async function signIn(who: string, password: string, _omniaId?: string): 
   }
   const answer = await tryPassword(phone, password);
   if (answer === "ok") {
+    markSignedIn();
     set({ signedIn: true });
     await loadProfile();
   }
@@ -206,7 +239,8 @@ export async function signIn(who: string, password: string, _omniaId?: string): 
 }
 
 export async function signOut(): Promise<void> {
-  await signOutOfCloud();
+  markSignedOut();
+  await signOutOfCloud().catch(() => {});
   set({ signedIn: false });
   clearCloudAccount();
 }

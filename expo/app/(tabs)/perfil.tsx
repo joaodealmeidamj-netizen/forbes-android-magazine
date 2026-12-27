@@ -1,14 +1,18 @@
+import Constants from "expo-constants";
 import { Image } from "expo-image";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { useCallback, useState } from "react";
+import { Modal, Pressable, ScrollView, Share, Text, useWindowDimensions, View } from "react-native";
 
 import { Loading } from "@/components/Loading";
+import { PostGrid, useMyPosts } from "@/components/ProfilePosts";
 import { setDisplayName, signOut, useAccount } from "@/lib/account";
 import * as api from "@/lib/api.gen";
 import { errorText } from "@/lib/social";
 import { pickAvatar, removeAvatar, useAvatar } from "@/lib/avatar";
 import { useUnreadCount } from "@/lib/alerts";
+import { APPEARANCES, setAppearance, useAppearance } from "@/lib/appearance";
 import { useAppLock } from "@/lib/appLock";
 import { useCloud } from "@/lib/cloud";
 import { useDevice } from "@/lib/device";
@@ -22,20 +26,43 @@ import { space } from "@/lib/theme";
 const PURPLE = "#7a78dc";
 const RED = "#d64545";
 
-type Row = { title: string; subtitle?: string; icon: Glyph; href?: "/bloqueio" | "/privacidade" | "/politica" | "/ficheiros" | "/notificacoes"; info?: InfoId; act?: "blocked" };
+type Row = { title: string; subtitle?: string; icon: Glyph; href?: "/bloqueio" | "/privacidade" | "/politica" | "/ficheiros" | "/notificacoes" | "/guardados" | "/amigos"; info?: InfoId; act?: "blocked" | "appearance" };
 
 const services: Row[] = [
   { title: "Armazenamento", subtitle: "Gerir espaço e ficheiros", icon: glyph("externaldrive", "hard_drive"), href: "/ficheiros" },
 ];
 
-const settings: Row[] = [
-  { title: "Notificações", icon: glyph("bell", "notifications"), href: "/notificacoes" },
-  { title: "Pessoas bloqueadas", icon: glyph("hand.raised", "block"), act: "blocked" },
-  { title: "Bloqueio da app", icon: glyph("lock", "lock"), href: "/bloqueio" },
-  { title: "Privacidade e segurança", icon: glyph("checkmark.shield", "verified_user"), href: "/privacidade" },
-  { title: "Idioma e região", icon: glyph("globe", "language"), info: "idioma" },
-  { title: "Ajuda e suporte", icon: glyph("questionmark.circle", "help"), info: "ajuda" },
-  { title: "Sobre a Omnia", icon: glyph("info.circle", "info"), href: "/politica" },
+// The settings, in groups, so each thing is easy to find.
+const groups: { title: string; rows: Row[] }[] = [
+  {
+    title: "Conta",
+    rows: [
+      { title: "Guardados", subtitle: "As publicações que guardaste", icon: glyph("bookmark", "bookmark"), href: "/guardados" },
+      { title: "Pessoas bloqueadas", icon: glyph("hand.raised", "block"), act: "blocked" },
+    ],
+  },
+  {
+    title: "Privacidade e segurança",
+    rows: [
+      { title: "Bloqueio da app", icon: glyph("lock", "lock"), href: "/bloqueio" },
+      { title: "Privacidade e segurança", icon: glyph("checkmark.shield", "verified_user"), href: "/privacidade" },
+    ],
+  },
+  {
+    title: "Preferências",
+    rows: [
+      { title: "Notificações", icon: glyph("bell", "notifications"), href: "/notificacoes" },
+      { title: "Aparência", icon: glyph("circle.lefthalf.filled", "contrast"), act: "appearance" },
+      { title: "Idioma e região", icon: glyph("globe", "language"), info: "idioma" },
+    ],
+  },
+  {
+    title: "Sobre",
+    rows: [
+      { title: "Ajuda e suporte", icon: glyph("questionmark.circle", "help"), info: "ajuda" },
+      { title: "Sobre a Omnia", icon: glyph("info.circle", "info"), href: "/politica" },
+    ],
+  },
 ];
 
 /** The real state of the phone's storage: used, free, and what it means. */
@@ -88,26 +115,45 @@ function StorageCard() {
     { name: "Documentos", bytes: sum(device.documents), color: "#2f86de" },
   ].filter((p) => p.bytes > 0);
 
+  // The bar shows the same parts as the list below; what the libraries do not account for is "Outros" (apps, system).
+  const rest = used - parts.reduce((total, p) => total + p.bytes, 0);
+  const segments = rest > usage.total * 0.01 ? [...parts, { name: "Outros", bytes: rest, color: "#8b93a1" }] : parts;
+
   return (
     <View style={card}>
       {head}
       <Text style={{ fontSize: 14, color: c.muted, marginTop: space.inset }}>
         <Text style={{ fontSize: 30, fontWeight: "700", color: c.text }}>{bytesText(used)}</Text> de {bytesText(usage.total)} utilizados
       </Text>
-      <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: percent }} style={{ height: 8, borderRadius: 4, backgroundColor: c.search, marginTop: space.inset, overflow: "hidden" }}>
-        <View style={{ width: `${Math.max(share * 100, used > 0 ? 1 : 0)}%`, height: 8, backgroundColor: state.color }} />
+      <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: percent }} style={{ height: 10, borderRadius: 5, backgroundColor: c.search, marginTop: space.inset, overflow: "hidden", flexDirection: "row" }}>
+        {segments.map((p) => (
+          <View key={p.name} style={{ width: `${Math.max((p.bytes / usage.total) * 100, 0.6)}%`, height: 10, backgroundColor: p.color }} />
+        ))}
       </View>
       <Text style={{ fontSize: 13, color: c.muted, marginTop: space.stack }}>
         {percent}% do espaço utilizado · {bytesText(usage.free)} livres
       </Text>
       <Text style={{ fontSize: 14, fontWeight: "600", color: state.color, marginTop: space.stack }}>{state.text}</Text>
-      {parts.map((p) => (
+      {segments.map((p) => (
         <View key={p.name} style={{ flexDirection: "row", alignItems: "center", gap: space.item, marginTop: space.stack }}>
           <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: p.color }} />
           <Text style={{ flex: 1, fontSize: 14, color: c.text }}>{p.name}</Text>
           <Text style={{ fontSize: 14, color: c.muted }}>{bytesText(p.bytes)}</Text>
         </View>
       ))}
+      {share >= 0.75 ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Libertar espaço"
+          onPress={() => {
+            tick();
+            router.push("/limpeza");
+          }}
+          style={{ marginTop: space.inset, backgroundColor: state.color, borderRadius: 20, minHeight: 44, alignItems: "center", justifyContent: "center" }}
+        >
+          <Text style={{ fontSize: 15, fontWeight: "600", color: "#ffffff" }}>Libertar espaço</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -168,6 +214,34 @@ export default function PerfilScreen() {
     });
   };
   const { myId } = useCloud();
+  const appearance = useAppearance();
+  const { width } = useWindowDimensions();
+  const [tab, setTab] = useState<"mine" | "saved" | "settings" | null>(null);
+  const [viewing, setViewing] = useState(false);
+  const mine = useMyPosts("mine");
+  const saved = useMyPosts("saved");
+  const [joined, setJoined] = useState<number | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      void mine.reload();
+      void saved.reload();
+      if (signedIn) api.listCommunities().then((r) => setJoined(r.communities.filter((x) => x.joined).length)).catch(() => {});
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [signedIn]),
+  );
+  const current = tab ?? (signedIn ? "mine" : "settings");
+  const starsReceived = (mine.posts ?? []).reduce((total, p) => total + p.stars, 0);
+  const chooseAppearance = () =>
+    showPanel({
+      icon: glyph("circle.lefthalf.filled", "contrast"),
+      title: "Aparência",
+      text: "Escolhe como a Omnia se vê. A escolha fica guardada neste telefone.",
+      choices: APPEARANCES.map((a) => ({ label: a.value === appearance ? `${a.label} ✓` : a.label, onPress: () => setAppearance(a.value) })),
+    });
+  const shareProfile = () => {
+    tick();
+    void Share.share({ message: `${account?.name ?? "Eu"} está na Omnia. Omnia ID: ${myId}` }).catch(() => {});
+  };
   const leave = () => {
     tick();
     showPanel({
@@ -182,33 +256,58 @@ export default function PerfilScreen() {
   };
   const card = { backgroundColor: c.card, borderRadius: 22, marginTop: space.inset } as const;
 
-  const subtitleOf = (row: Row) => (row.href === "/notificacoes" && unread ? `${unread} por ler` : row.href === "/bloqueio" ? (lock.enabled ? "Ligado" : "Desligado") : row.subtitle);
+  const subtitleOf = (row: Row) =>
+    row.href === "/notificacoes" && unread
+      ? `${unread} por ler`
+      : row.href === "/bloqueio"
+        ? lock.enabled
+          ? "Ligado"
+          : "Desligado"
+        : row.act === "appearance"
+          ? (APPEARANCES.find((a) => a.value === appearance)?.label ?? "")
+          : row.subtitle;
 
-  const group = (rows: Row[], color: string) => (
-    <View style={{ ...card, paddingVertical: space.stack }}>
-      {rows.map((row) => (
-        <Pressable
-          key={row.title}
-          accessibilityRole="button"
-          accessibilityLabel={row.title}
-          onPress={() => {
-            if (row.act === "blocked") return manageBlocked();
-            if (!row.href) return row.info && explain(row.info)();
-            tick();
-            router.push(row.href);
-          }}
-          style={{ flexDirection: "row", alignItems: "center", gap: space.inset, minHeight: subtitleOf(row) ? 62 : 52, paddingHorizontal: space.inset }}
-        >
-          <SymbolView name={row.icon} size={24} tintColor={color} />
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: 16, fontWeight: "500", color: c.text }}>{row.title}</Text>
-            {subtitleOf(row) ? <Text style={{ fontSize: 13, color: c.muted, marginTop: 2 }}>{subtitleOf(row)}</Text> : null}
-          </View>
-          <SymbolView name={glyph("chevron.right", "chevron_right")} size={20} tintColor={c.muted} />
-        </Pressable>
-      ))}
+  const group = (rows: Row[], color: string, title?: string) => (
+    <View style={{ marginTop: space.inset }}>
+      {title ? <Text style={{ fontSize: 13, fontWeight: "600", color: c.muted, marginLeft: space.stack, marginBottom: -space.stack + 2, textTransform: "uppercase" }}>{title}</Text> : null}
+      <View style={{ ...card, marginTop: space.stack, paddingVertical: space.stack }}>
+        {rows.map((row) => (
+          <Pressable
+            key={row.title}
+            accessibilityRole="button"
+            accessibilityLabel={row.title}
+            onPress={() => {
+              if (row.act === "blocked") return manageBlocked();
+              if (row.act === "appearance") return chooseAppearance();
+              if (!row.href) return row.info && explain(row.info)();
+              tick();
+              router.push(row.href);
+            }}
+            style={{ flexDirection: "row", alignItems: "center", gap: space.inset, minHeight: subtitleOf(row) ? 62 : 52, paddingHorizontal: space.inset }}
+          >
+            <SymbolView name={row.icon} size={24} tintColor={color} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 16, fontWeight: "500", color: c.text }}>{row.title}</Text>
+              {subtitleOf(row) ? <Text style={{ fontSize: 13, color: c.muted, marginTop: 2 }}>{subtitleOf(row)}</Text> : null}
+            </View>
+            <SymbolView name={glyph("chevron.right", "chevron_right")} size={20} tintColor={c.muted} />
+          </Pressable>
+        ))}
+      </View>
     </View>
   );
+
+  const stat = (value: string, label: string) => (
+    <View style={{ flex: 1, alignItems: "center" }}>
+      <Text style={{ fontSize: 20, fontWeight: "700", color: c.text }}>{value}</Text>
+      <Text style={{ fontSize: 13, color: c.muted, marginTop: 2 }}>{label}</Text>
+    </View>
+  );
+  const count = (n: number | null, more = false) => (n === null ? "–" : more ? `${n}+` : String(n));
+  const tabs: { id: "mine" | "saved" | "settings"; label: string }[] = [
+    ...(signedIn ? [{ id: "mine" as const, label: "Publicações" }, { id: "saved" as const, label: "Guardados" }] : []),
+    { id: "settings", label: "Definições" },
+  ];
 
   return (
     <ScrollView
@@ -218,25 +317,47 @@ export default function PerfilScreen() {
     >
       <Text accessibilityRole="header" style={{ fontSize: 24, fontWeight: "700", color: c.text }}>Perfil</Text>
 
-      {/* Who is using the app: avatar and name on the left, one small button on the right. */}
+      {/* Who is using the app: the photo (touch it to see it big), the name, and the counters of what they did. */}
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.inset, marginTop: space.group }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Mudar a fotografia de perfil" onPress={editProfile}>
-          <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: c.search, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-            {avatar ? <Image source={{ uri: avatar }} style={{ width: 64, height: 64 }} contentFit="cover" /> : <SymbolView name={glyph("person", "person")} size={32} tintColor={c.muted} />}
+        <Pressable accessibilityRole="button" accessibilityLabel={avatar ? "Ver a fotografia de perfil" : "Escolher fotografia de perfil"} onPress={() => (avatar ? setViewing(true) : editProfile())}>
+          <View style={{ width: 88, height: 88, borderRadius: 44, backgroundColor: c.search, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+            {avatar ? <Image source={{ uri: avatar }} style={{ width: 88, height: 88 }} contentFit="cover" /> : <SymbolView name={glyph("person", "person")} size={42} tintColor={c.muted} />}
           </View>
-          <View style={{ position: "absolute", right: -2, bottom: -2, width: 24, height: 24, borderRadius: 12, backgroundColor: "#3b3fe0", alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: c.page }}>
-            <SymbolView name={glyph("camera.fill", "photo_camera")} size={12} tintColor="#ffffff" />
-          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Mudar a fotografia de perfil"
+            onPress={editProfile}
+            hitSlop={8}
+            style={{ position: "absolute", right: -2, bottom: -2, width: 28, height: 28, borderRadius: 14, backgroundColor: "#3b3fe0", alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: c.page }}
+          >
+            <SymbolView name={glyph("camera.fill", "photo_camera")} size={14} tintColor="#ffffff" />
+          </Pressable>
         </Pressable>
-        <View style={{ flex: 1 }}>
-          <Text numberOfLines={1} style={{ fontSize: 22, fontWeight: "700", color: c.text }}>{signedIn && account ? account.name : "Olá"}</Text>
-          <Text numberOfLines={1} style={{ fontSize: 14, color: c.muted, marginTop: 2 }}>{signedIn ? `Omnia ID · ${myId}` : "Omnia ID · Não associado"}</Text>
-          <Pressable accessibilityRole="button" onPress={editProfile} hitSlop={8}>
-            <Text style={{ fontSize: 14, color: c.muted, marginTop: 4 }}>Editar perfil</Text>
+        {signedIn ? (
+          <View style={{ flex: 1, flexDirection: "row" }}>
+            {stat(count(mine.posts && mine.posts.length), "publicações")}
+            {stat(count(mine.posts && starsReceived), "estrelas")}
+            {stat(count(joined), "comunidades")}
+          </View>
+        ) : null}
+      </View>
+
+      <Text numberOfLines={1} style={{ fontSize: 20, fontWeight: "700", color: c.text, marginTop: space.item }}>{signedIn && account ? account.name : "Olá"}</Text>
+      <Text numberOfLines={1} style={{ fontSize: 14, color: c.muted, marginTop: 2 }}>{signedIn ? `Omnia ID · ${myId}` : "Omnia ID · Não associado"}</Text>
+
+      {signedIn ? (
+        <View style={{ flexDirection: "row", gap: space.stack, marginTop: space.item }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Editar perfil" onPress={editProfile} style={{ flex: 1, backgroundColor: c.search, borderRadius: 20, minHeight: 40, alignItems: "center", justifyContent: "center" }}>
+            <Text style={{ fontSize: 15, fontWeight: "600", color: c.text }}>Editar perfil</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Partilhar perfil" onPress={shareProfile} style={{ flex: 1, backgroundColor: c.search, borderRadius: 20, minHeight: 40, alignItems: "center", justifyContent: "center" }}>
+            <Text style={{ fontSize: 15, fontWeight: "600", color: c.text }}>Partilhar perfil</Text>
           </Pressable>
         </View>
-        {signedIn ? null : (
-          <View style={{ gap: 6, alignItems: "flex-end" }}>
+      ) : (
+        <View style={{ marginTop: space.item, gap: space.stack }}>
+          <Text style={{ fontSize: 14, color: c.muted }}>Com uma conta Omnia podes publicar, comentar, dar estrelas, guardar publicações e entrar em comunidades.</Text>
+          <View style={{ flexDirection: "row", gap: space.stack }}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Criar conta Omnia"
@@ -244,7 +365,7 @@ export default function PerfilScreen() {
                 tick();
                 router.push("/criar-conta");
               }}
-              style={{ backgroundColor: "#3b3fe0", borderRadius: 20, minHeight: 40, paddingHorizontal: space.inset, justifyContent: "center" }}
+              style={{ flex: 1, backgroundColor: "#3b3fe0", borderRadius: 20, minHeight: 40, alignItems: "center", justifyContent: "center" }}
             >
               <Text style={{ fontSize: 15, fontWeight: "600", color: "#ffffff" }}>Criar conta</Text>
             </Pressable>
@@ -255,20 +376,51 @@ export default function PerfilScreen() {
                 tick();
                 router.push("/entrar");
               }}
-              hitSlop={8}
+              style={{ flex: 1, backgroundColor: c.search, borderRadius: 20, minHeight: 40, alignItems: "center", justifyContent: "center" }}
             >
-              <Text style={{ fontSize: 14, fontWeight: "600", color: c.muted }}>Entrar</Text>
+              <Text style={{ fontSize: 15, fontWeight: "600", color: c.text }}>Entrar</Text>
             </Pressable>
           </View>
-        )}
+        </View>
+      )}
+
+      {/* Publicações, Guardados and Definições, one under the other as tabs. */}
+      <View accessibilityRole="tablist" style={{ flexDirection: "row", marginTop: space.margin, borderBottomWidth: 1, borderBottomColor: c.search }}>
+        {tabs.map((t) => (
+          <Pressable
+            key={t.id}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: current === t.id }}
+            onPress={() => {
+              tick();
+              setTab(t.id);
+            }}
+            style={{ flex: 1, alignItems: "center", paddingVertical: space.item, borderBottomWidth: 2, borderBottomColor: current === t.id ? c.text : "transparent", marginBottom: -1 }}
+          >
+            <Text style={{ fontSize: 15, fontWeight: current === t.id ? "700" : "500", color: current === t.id ? c.text : c.muted }}>{t.label}</Text>
+          </Pressable>
+        ))}
       </View>
 
-      <StorageCard />
+      {current === "mine" ? (
+        <View style={{ marginTop: space.inset }}>
+          <PostGrid posts={mine.posts} width={width - space.margin * 2} empty="Ainda não publicaste nada. Toca em + no Início para a tua primeira publicação." />
+        </View>
+      ) : null}
+      {current === "saved" ? (
+        <View style={{ marginTop: space.inset }}>
+          <PostGrid posts={saved.posts} width={width - space.margin * 2} empty="Ainda não guardaste nada. Toca no marcador de uma publicação para a guardares aqui." />
+        </View>
+      ) : null}
+      {current === "settings" ? (
+        <>
+          <StorageCard />
+          {group(services, PURPLE)}
+          {groups.filter((g) => signedIn || g.title !== "Conta").map((g) => <View key={g.title}>{group(g.rows, c.muted, g.title)}</View>)}
+        </>
+      ) : null}
 
-      {group(services, PURPLE)}
-      {group(settings, c.muted)}
-
-      {signedIn ? (
+      {signedIn && current === "settings" ? (
         <Pressable accessibilityRole="button" onPress={leave} style={{ alignItems: "center", paddingTop: space.group, paddingBottom: space.stack }}>
           <Text style={{ fontSize: 16, fontWeight: "600", color: RED }}>Terminar sessão</Text>
         </Pressable>
@@ -280,7 +432,13 @@ export default function PerfilScreen() {
           <Image source={require("../../assets/suwish-mark.png")} contentFit="contain" style={{ width: 26, height: 25 }} />
           <Image source={require("../../assets/suwish-name.png")} contentFit="contain" tintColor={c.text} style={{ width: 102, height: 16 }} />
         </View>
+        <Text style={{ fontSize: 12, color: c.muted }}>Versão {Constants.expoConfig?.version ?? ""}</Text>
       </View>
+      <Modal visible={viewing} transparent animationType="fade" onRequestClose={() => setViewing(false)}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Fechar" onPress={() => setViewing(false)} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.92)", alignItems: "center", justifyContent: "center" }}>
+          {avatar ? <Image source={{ uri: avatar }} style={{ width: width - 32, height: width - 32, borderRadius: (width - 32) / 2 }} contentFit="cover" /> : null}
+        </Pressable>
+      </Modal>
     </ScrollView>
   );
 }

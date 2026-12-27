@@ -25,7 +25,9 @@ import { ExpandHost } from "../components/ui/ExpandCard";
 import { useAskNotificationsOnce } from "../lib/askNotifications";
 import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
 import { useOnboarding } from "../lib/onboarding";
+import { captureRoot } from "../lib/abas";
 import { navigationThemes, useAppColorScheme } from "../lib/theme";
+import { AbasHost } from "../components/AbasHost";
 import { PanelHost } from "../components/PanelHost";
 import { LockScreen } from "../components/LockScreen";
 import { PasscodeHost } from "../components/PasscodeHost";
@@ -119,6 +121,8 @@ function App({ scheme, onboarded }: { scheme: "light" | "dark"; onboarded: boole
                 <ReduceMotionSync />
                 <OSBridge />
                 <StatusBar style="auto" />
+                {/* The view a picture is taken of for the cards of the abas. */}
+                <View ref={captureRoot} collapsable={false} style={{ flex: 1 }}>
                 <ExpandHost>
                   <LovableApiGate>
                   <Stack
@@ -179,6 +183,8 @@ function App({ scheme, onboarded }: { scheme: "light" | "dark"; onboarded: boole
                   </Stack>
                   </LovableApiGate>
                 </ExpandHost>
+                </View>
+                <AbasHost />
                 <PanelHost />
                 <PasscodeHost />
                 <LockScreen />

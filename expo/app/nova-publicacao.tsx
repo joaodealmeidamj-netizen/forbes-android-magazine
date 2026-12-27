@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import * as api from "@/lib/api.gen";
 import { type MediaFile, requestAccess, useDevice } from "@/lib/device";
+import { useAnonymousAba } from "@/lib/abas";
 import { glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
 import { errorText, fail } from "@/lib/social";
@@ -49,6 +50,8 @@ export default function NewPostScreen() {
   const { width, height } = useWindowDimensions();
   const params = useLocalSearchParams<{ community?: string; communityName?: string }>();
   const device = useDevice();
+  // A photo always shows who published it, so an anonymous aba cannot publish one.
+  const inAnon = useAnonymousAba();
   const [chosen, setChosen] = useState<string | null>(null);
   const [step, setStep] = useState<"choose" | "write">("choose");
   const [text, setText] = useState("");
@@ -166,7 +169,8 @@ export default function NewPostScreen() {
   }
 
   let body;
-  if (device.access === "unknown") body = message("Para escolheres uma imagem, a Omnia precisa de acesso às fotografias do telefone.", { label: "Permitir acesso", onPress: () => void requestAccess() });
+  if (inAnon) body = message("Fotografias mostram sempre quem as publicou, por isso não se publicam numa aba anónima. Podes publicar uma pergunta ou um artigo.");
+  else if (device.access === "unknown") body = message("Para escolheres uma imagem, a Omnia precisa de acesso às fotografias do telefone.", { label: "Permitir acesso", onPress: () => void requestAccess() });
   else if (device.access === "denied") body = message("O acesso às fotografias está desligado. Liga-o nas definições da Omnia.", { label: "Abrir definições", onPress: () => void Linking.openSettings() });
   else if (device.access === "unavailable") body = message("As fotografias do telefone só se veem na aplicação instalada.");
   else if (photos.length === 0) body = message("Ainda não há fotografias no telefone.");
@@ -210,7 +214,7 @@ export default function NewPostScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.page }}>
-      {top("Nova publicação", "close", "Seguinte", selected !== null, () => {
+      {top("Nova publicação", "close", "Seguinte", selected !== null && !inAnon, () => {
         tick();
         setStep("write");
       })}

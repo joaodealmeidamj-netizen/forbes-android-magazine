@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ScreenTop } from "@/components/ScreenTop";
 import * as api from "@/lib/api.gen";
+import { useAnonymousAba } from "@/lib/abas";
 import { glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
 import { type Community, errorText, fail } from "@/lib/social";
@@ -63,10 +64,13 @@ export default function CreateScreen() {
   const needsTitle = kind !== "photo";
   // Anonymous is for forums and questions; a photo is always shown with its name.
   const canBeAnonymous = kind !== "photo";
+  // In an anonymous aba everything is published as "Anónimo", and a photo, which always shows who made it, is not.
+  const inAnon = useAnonymousAba();
   const ready = !busy && (kind === "photo" ? image !== null : title.trim().length > 0);
 
   const publish = async () => {
     if (!ready) return;
+    if (inAnon && kind === "photo") return setProblem("Fotografias mostram sempre quem as publicou. Numa aba anónima publica uma pergunta ou um artigo.");
     setBusy(true);
     setProblem(null);
     try {
@@ -81,7 +85,7 @@ export default function CreateScreen() {
         if (sent.status >= 300) throw new Error("upload");
         imagePath = ticket.path;
       }
-      await api.createPost({ type: kind, ...(needsTitle ? { title: title.trim() } : title.trim() ? { title: title.trim() } : {}), text: text.trim(), ...(imagePath ? { imagePath } : {}), ...(community ? { communityId: community } : {}), anonymous: canBeAnonymous && anonymous });
+      await api.createPost({ type: kind, ...(needsTitle ? { title: title.trim() } : title.trim() ? { title: title.trim() } : {}), text: text.trim(), ...(imagePath ? { imagePath } : {}), ...(community ? { communityId: community } : {}), anonymous: canBeAnonymous && (anonymous || inAnon) });
       router.back();
     } catch (e) {
       setProblem(errorText(e));
@@ -148,10 +152,10 @@ export default function CreateScreen() {
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 16, fontWeight: "600", color: c.text }}>Publicar como anónimo</Text>
               <Text style={{ fontSize: 13, color: c.muted, marginTop: 2 }}>
-                {anonymous ? "Os outros veem “Anónimo”. A Omnia guarda quem publicou, só para tratar abusos." : "Os outros veem o nome que escolheste. O teu telefone e o teu ID Omnia nunca aparecem."}
+                {anonymous || inAnon ? "Os outros veem “Anónimo”. A Omnia guarda quem publicou, só para tratar abusos." : "Os outros veem o nome que escolheste. O teu telefone e o teu ID Omnia nunca aparecem."}
               </Text>
             </View>
-            <Switch accessibilityLabel="Publicar como anónimo" value={anonymous} onValueChange={(v) => { tick(); setAnonymous(v); }} />
+            <Switch accessibilityLabel="Publicar como anónimo" disabled={inAnon} value={anonymous || inAnon} onValueChange={(v) => { tick(); setAnonymous(v); }} />
           </View>
         ) : null}
 

@@ -10,6 +10,7 @@ import { ScreenTop } from "@/components/ScreenTop";
 import { Avatar } from "@/components/Avatar";
 import { timeAgo } from "@/lib/alerts";
 import * as api from "@/lib/api.gen";
+import { useAnonymousAba } from "@/lib/abas";
 import { glyph, useSurface } from "@/lib/folders";
 import { tick } from "@/lib/haptics";
 import { showPanel } from "@/lib/panel";
@@ -29,6 +30,8 @@ export default function PostScreen() {
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [anonymous, setAnonymous] = useState(false);
+  // In an anonymous aba every comment is "Anónimo".
+  const inAnon = useAnonymousAba();
 
   const load = useCallback(async () => {
     try {
@@ -50,9 +53,10 @@ export default function PostScreen() {
   const send = async () => {
     const body = text.trim();
     if (!body || sending || !post || !needsAccount("comentar")) return;
+    if (inAnon && post.type === "photo") return fail("Não é possível comentar", "Numa aba anónima não se comenta fotografias, porque mostram sempre quem comentou.");
     setSending(true);
     try {
-      const made = await api.addComment({ id, text: body, anonymous: anonymous && post.type !== "photo" });
+      const made = await api.addComment({ id, text: body, anonymous: (anonymous || inAnon) && post.type !== "photo" });
       setComments((old) => [...(old ?? []), made]);
       patchPost(id, { comments: post.comments + 1 });
       setText("");
@@ -168,7 +172,7 @@ export default function PostScreen() {
         {post.type !== "photo" ? (
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingBottom: space.stack }}>
             <Text style={{ fontSize: 14, fontWeight: "600", color: c.muted }}>{post.type === "question" ? "Responder como anónimo" : "Comentar como anónimo"}</Text>
-            <Switch accessibilityLabel="Comentar como anónimo" value={anonymous} onValueChange={(v) => { tick(); setAnonymous(v); }} />
+            <Switch accessibilityLabel="Comentar como anónimo" disabled={inAnon} value={anonymous || inAnon} onValueChange={(v) => { tick(); setAnonymous(v); }} />
           </View>
         ) : null}
         <View style={{ flexDirection: "row", alignItems: "flex-end", gap: space.item }}>

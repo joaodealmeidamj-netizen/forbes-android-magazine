@@ -8,6 +8,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-na
 import Svg, { Circle, Path } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { openSwitcher, useAbas } from "@/lib/abas";
 import { useAvatar } from "@/lib/avatar";
 import { tick } from "@/lib/haptics";
 import { tempo } from "@/lib/motion";
@@ -114,6 +115,8 @@ export function FloatingTabBar({
   const dark = useAppColorScheme() === "dark";
   const insets = useSafeAreaInsets();
   useToastClearance(BAR_HEIGHT + BAR_GAP);
+  const { tabs, activeId } = useAbas();
+  const inAnonymous = Boolean(tabs.find((t) => t.id === activeId)?.anonymous);
 
   const capsule = {
     backgroundColor: dark ? "#242426" : "#ffffff",
@@ -264,6 +267,20 @@ export function FloatingTabBar({
               })}
             </View>
           </View>
+          {/* Abas: the number of Omnias open; a tap shows them all. */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Abas: ${tabs.length} ${tabs.length === 1 ? "aberta" : "abertas"}`}
+            onPress={() => {
+              tick();
+              void openSwitcher();
+            }}
+            style={[capsule, { width: BAR_HEIGHT, height: BAR_HEIGHT, borderRadius: BAR_HEIGHT / 2, alignItems: "center", justifyContent: "center" }]}
+          >
+            <View style={{ width: 28, height: 28, borderRadius: 8, borderWidth: 2.2, borderColor: inAnonymous ? "#7a78dc" : colors.foreground, alignItems: "center", justifyContent: "center" }}>
+              <Text style={{ fontSize: 13, fontWeight: "800", color: inAnonymous ? "#7a78dc" : colors.foreground }}>{tabs.length > 99 ? "99+" : tabs.length}</Text>
+            </View>
+          </Pressable>
           {action ? (
             <Pressable
               accessibilityRole="button"
